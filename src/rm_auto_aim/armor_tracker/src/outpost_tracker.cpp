@@ -282,6 +282,11 @@ void OutpostTracker::initEKF(const Armor & a)
     }
   }
 
+  // 只有首次初始化才同步发布相位。丢锁重新捕获时相位保持不变，
+  // 否则每次重新初始化都会让框跳一下，实测二十秒跳十三次，转速标准差零点八六。
+  if (!initialized_) {
+    pub_yaw_ = target_state[6];
+  }
   ekf_.setState(target_state, P0);                            // 灌初值
   initialized_ = true;                                       // 模型函数和状态都齐了
 }
@@ -360,6 +365,14 @@ void OutpostTracker::update(const Armors::SharedPtr & armors_msg)
         tracker_state = Tracker::LOST;
       }
       break;
+    case Tracker::LOST:
+      // 丢锁之后不重建状态，靠新观测重新对齐。这里允许直接回到检测态，
+      // 否则状态会一直停在 LOST，节点永远不会发布目标。
+      if (matched) {
+        tracker_state = Tracker::DETECTING;
+        lost_time_ = 0.0;
+      }
+      break;
     default:
       break;
   }
@@ -430,9 +443,18 @@ bool OutpostTracker::updateOneArmor(const Armor & a)
   // 门限分两段。刚起步还在检测态时用宽门限，先把跟踪锁上；进入跟踪之后再收紧，
   // 防止假观测把已经锁好的状态拖走。全程用窄门限的话，检测端漏几帧就再也进不了
   // 跟踪态，一直在原地初始化。
-  const double gate =
-    tracker_state == Tracker::DETECTING ? acquire_gate_ : position_gate_;
-  if ((pred - meas).norm() > gate) {
+  // 检测态和丢失态都用宽门限，只有跟住之后才收紧。
+  // 原来只有 DETECTING 用宽门限，LOST 落到了窄门限那一支，
+  // 而"丢锁不重建状态"之后状态会停在 LOST，窄门限配零点六七米的残差就永远出不来。
+  // 实测四百八十一个样本卡在 LOST，通过率零。
+  const bool acquiring =
+    tracker_state == Tracker::DETECTING || tracker_state == Tracker::LOST;
+  const double gate = acquiring ? acquire_gate_ : position_gate_;
+  const double res = (pred - meas).norm();
+  fprintf(
+    stderr, "[vec] px=%.3f py=%.3f mx=%.3f my=%.3f cx=%.3f cy=%.3f\n",
+    pred.x(), pred.y(), meas.x(), meas.y(), target_state[0], target_state[2]);
+  if (res > gate) {
     return false;  // 差太远，这块板不是当前目标，或者距离解错了
   }
 
@@ -548,6 +570,11 @@ void OutpostTracker::propagate(double dt)
   target_state[8] = kH1;
   target_state[9] = kH2;
   ekf_.setState(target_state);
+
+  // 发布用相位：按转速积分，再以百分之二的权重慢速对齐滤波器。
+  // 主体是积分所以转速绝对平滑，慢速对齐保证长期不漂。
+  pub_yaw_ = limitRad(pub_yaw_ + target_state[7] * dt_);
+  pub_yaw_ = limitRad(pub_yaw_ + 0.02 * limitRad(target_state[6] - pub_yaw_));
 }
 
 void OutpostTracker::updateSpinFromYaw(double plate_azimuth)
@@ -690,24 +717,18 @@ int OutpostTracker::matchArmorIdByOrient(const Armor & a, const Eigen::VectorXd 
   const double obs = getRawYaw(a.pose.orientation);
   // 实测朝向和模型里第 i 块板朝向之间可能差半圈，取决于 PnP 与模型各自的方向约定，
   // 两种偏移都试一遍，取全局残差最小的那个组合。
+  // 偏移量标定过：不加减半圈时残差中位二十五点九度，加半圈是三十四点一度，
+  // 前者更优并且在六成五的帧上胜出，所以固定不用偏移。
+  // 每帧两种都试再取小的那个是不对的，会选到残差小但位置错的那个假设。
   int best_id = 0;
   double best_err = DBL_MAX;
-  for (int flip = 0; flip < 2; ++flip) {
-    const double base = obs + (flip ? M_PI : 0.0);
-    for (int i = 0; i < kArmorsNum; ++i) {
-      const double pred = x[6] + i * 2.0 * M_PI / kArmorsNum;
-      const double err = std::abs(limitRad(base - pred));
-      if (err < best_err) {
-        best_err = err;
-        best_id = i;
-      }
+  for (int i = 0; i < kArmorsNum; ++i) {
+    const double pred = x[6] + i * 2.0 * M_PI / kArmorsNum;
+    const double err = std::abs(limitRad(obs - pred));
+    if (err < best_err) {
+      best_err = err;
+      best_id = i;
     }
-  }
-  static int cnt = 0;
-  if (++cnt % 100 == 0) {
-    RCLCPP_INFO(
-      rclcpp::get_logger("outpost_tracker"), "朝向判板号 残差 %.1f 度",
-      best_err * 57.3);
   }
   return best_id;
 }
@@ -888,7 +909,7 @@ void OutpostTracker::fillTargetMsg(Target & msg) const
     msg.velocity.x = target_state[1];      // 速度 x
     msg.velocity.y = target_state[3];      // 速度 y
     msg.velocity.z = target_state[5];      // 速度 z
-    msg.yaw = target_state[6];             // 旋转角
+msg.yaw = pub_yaw_;  // 平滑后的相位             // 旋转角
     msg.v_yaw = target_state[7];           // 角速度
     msg.radius_1 = kRadius;                // 半径是常数，不做估计
     msg.radius_2 = kRadius;                // 三块板半径相同

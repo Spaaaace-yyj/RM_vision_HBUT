@@ -71,6 +71,9 @@ public:
   // 转向锁定了没有。没锁定之前云台不能动，一动相机位置就变，观测不准。
   bool directionLocked() const { return spin_direction_ != 0; }
 
+  // 首次初始化过没有。首次要建状态，之后丢锁只需要重新对齐，不能重建。
+  bool initialized() const { return initialized_; }
+
   /// 转向符号。仿真里前哨站逆时针转，但本模型 yaw 的正方向与它相反，所以是 -1。
   /// 自动判方向依赖板朝向，而我们的朝向估计基本是噪声，判反了命中率直接归零，
   /// 所以做成参数，实测一下定死。
@@ -86,6 +89,12 @@ public:
   std::string tracked_id;
   Eigen::VectorXd target_state;   ///< 10 维状态
   bool initialized_ = false;      ///< initEKF 跑过没有，没跑过不能预测
+
+  // 发布出去的相位。自己按转速积分，再慢慢跟滤波器对齐。
+  // 直接用滤波器的 yaw 会看到锯齿：一百赫兹的预测是平滑的，但十几赫兹的观测
+  // 更新每帧往回拉一点，两者叠起来就是一段快一段慢。积分方式没有滞后，
+  // 因为它本身就按正确转速在走，只是慢速纠正绝对相位。
+  double pub_yaw_ = 0.0;
 
   // 锁定的圆心。前哨站钉在地上，圆心物理上不动，丢锁重新捕获时不该把它扔掉。
   bool center_locked_ = false;

@@ -293,7 +293,8 @@ void ArmorTrackerNode::armorsCallback(const auto_aim_interfaces::msg::Armors::Sh
   // ===== 前哨站路径：使用专用 OutpostTracker（三块不同高度板）=====
   if (outpost_mode_ && outpost_tracker_) {
     // 这里只做融合，发布交给固定频率的定时器。检测断帧的时候框照样按预测走。
-    if (outpost_tracker_->tracker_state == Tracker::LOST) {
+    if (outpost_tracker_->tracker_state == Tracker::LOST &&
+      !outpost_tracker_->initialized()) {
       // 重新初始化限频。原来每帧都调，检测抖一下就换一个观测重开，
       // 圆心和 yaw 跟着被反复重置，画面上就是跳变和方向反转。
       // 两百毫秒一次，既跟得上目标，又不会拿单帧噪声当基准。
