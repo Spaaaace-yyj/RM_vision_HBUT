@@ -197,10 +197,14 @@ void OutpostTracker::initEKF(const Armor & a)
   // 从这里开始搭 10 维匀速模型。过程噪声的构造和四板一样，把加速度噪声按 dt
   // 展开到位置和速度上。早先这里用默认构造的 EKF，噪声矩阵压根没设，圆心估计
   // 抖得厉害，x 在两米一到四米七之间跳，云台拿着错的 yaw 追板，越追越偏。
-  const double dt = dt_;  // 周期
+  // 周期直接用成员 dt_，下面两个 lambda 里各自读一次
 
   auto 
-  f = [dt](const Eigen::VectorXd & x) -> Eigen::VectorXd {  // 状态转移
+  f = [this](const Eigen::VectorXd & x) -> Eigen::VectorXd {  // 状态转移
+    // 必须读成员 dt_，不能按值捕获 dt。之前写成 [dt]，把构造时的 0.02 拷了进去，
+    // 于是每帧都按 0.02 秒推进，而实际定时器间隔是 0.0135 秒，转速被放大 1.48 倍，
+    // 实测 dyaw 恰好等于 v_yaw 乘 0.02。圆心也因此每帧超前，一直压不下去。
+    const double dt = dt_;
       Eigen::VectorXd x_new = x;                 // 拷一份出来改
       x_new(0) += x(1) * dt;                     // 圆心 x 往前走
       x_new(2) += x(3) * dt;                     // 圆心 y 往前走
@@ -209,7 +213,8 @@ void OutpostTracker::initEKF(const Armor & a)
       return x_new;
     };
 
-  auto j_f = [dt](const Eigen::VectorXd &) -> Eigen::MatrixXd {  // 转移的雅可比
+  auto j_f = [this](const Eigen::VectorXd &) -> Eigen::MatrixXd {  // 转移的雅可比
+    const double dt = dt_;
       Eigen::MatrixXd F = Eigen::MatrixXd::Identity(kStateDim, kStateDim);  // 单位阵起步
       F(0, 1) = dt;                              // x 对 vx
       F(2, 3) = dt;                              // y 对 vy
@@ -401,11 +406,42 @@ bool OutpostTracker::updateOneArmor(const Armor & a)
     return false;
   }
 
-  // 喂一帧板朝向来判转向。用朝向不用方位角：朝向不经过圆心，不受圆心误差影响。
-  voteSpinDirection(getRawYaw(a.pose.orientation));
+  // 转向用实测板相对圆心的方位角变化来判。
+  // 朝向那条路废弃了：实测每帧只变 0.015 弧度，和噪声同量级，投票结果每次启动都不同。
+  // 方位角是位置量，板位置精度毫米级，圆心现在也准，信噪比高一个数量级。
+  if (spin_direction_ == 0 && spin_sign_ == 0.0) {
+    const double az = std::atan2(
+      a.pose.position.y - target_state[2], a.pose.position.x - target_state[0]);
+    if (last_az_valid_) {
+      const double d = limitRad(az - last_az_pos_);
+      if (std::abs(d) < 0.5) {  // 换板时跳一百二十度，滤掉
+        if (d > 1e-3) {
+          ++az_pos_;
+        } else if (d < -1e-3) {
+          ++az_neg_;
+        }
+        if (az_pos_ + az_neg_ >= 20) {
+          // 板方位角增大对应模型里 yaw 增大，也就是正转
+          spin_direction_ = (az_pos_ > az_neg_) ? 1 : -1;
+          RCLCPP_INFO(
+            rclcpp::get_logger("outpost_tracker"), "转向锁定为 %s  正%d 负%d",
+            spin_direction_ > 0 ? "正" : "负", az_pos_, az_neg_);
+          az_pos_ = 0;
+          az_neg_ = 0;
+        }
+      }
+    }
+    last_az_pos_ = az;
+    last_az_valid_ = true;
+  }
 
-  // 板号改为照四板的做法，用实测朝向每帧绝对判定，不再靠高度增量维护。
-  const int id = matchArmorIdByOrient(a, target_state);
+  // 板号按实测高度判。
+  // 试过照四板用朝向判，实测残差在正负六十度内均匀分布，标准差三十四点九度，
+  // 和均匀分布的理论值三十四点六度一致，说明朝向对板号没有任何信息量。
+  // 板只有二十几像素，平面位姿退化，PnP 出的朝向和真值基本无关。
+  // 高度不同：三块板实测中位 0.206 / 0.316 / 0.423，间距 0.11 对理论 0.102，
+  // 分得很开，而且高度是 odom 下的量，云台怎么转都不受影响。
+  const int id = matchArmorId(a, target_state);
 
   // 用板号轮换顺序判转向。三块板高度不同，板号是唯一的，它按什么顺序换就说明了
   // 目标往哪边转。实测逆时针时是 0 变 2 变 1 变 0，也就是每次减一；反过来是加一。
@@ -550,7 +586,14 @@ void OutpostTracker::propagate(double dt)
   if (dt > 1e-4 && dt < 0.5) {
     dt_ = dt;  // 用调用方给的真实时间步
   }
+  const double yaw_before = target_state[6];
   target_state = ekf_.predict();
+  static int pc = 0;
+  if (++pc % 50 == 0) {
+    fprintf(
+      stderr, "[prop] dt=%.5f dyaw=%.5f vyaw=%.3f\n", dt_, limitRad(target_state[6] - yaw_before),
+      target_state[7]);
+  }
 
   // 和 update 里保持一致的三个强制项：转速大小、转速方向、两个高度差
   if (spin_sign_ != 0.0) {
@@ -571,10 +614,11 @@ void OutpostTracker::propagate(double dt)
   target_state[9] = kH2;
   ekf_.setState(target_state);
 
-  // 发布用相位：按转速积分，再以百分之二的权重慢速对齐滤波器。
-  // 主体是积分所以转速绝对平滑，慢速对齐保证长期不漂。
-  pub_yaw_ = limitRad(pub_yaw_ + target_state[7] * dt_);
-  pub_yaw_ = limitRad(pub_yaw_ + 0.02 * limitRad(target_state[6] - pub_yaw_));
+  pub_yaw_ = target_state[6];  // 发布相位就是滤波器相位，只有一处积分
+
+  // 发布相位直接取滤波器状态，不再自己积分。
+  // 之前在这里又积分了一次，和滤波器 predict 里的推进叠加，实测转速跑到四点半，
+  // 是命令值二点五一三的将近两倍，圆心也被拖着偏。yaw 只能有一个积分环节。
 }
 
 void OutpostTracker::updateSpinFromYaw(double plate_azimuth)
@@ -722,14 +766,18 @@ int OutpostTracker::matchArmorIdByOrient(const Armor & a, const Eigen::VectorXd 
   // 每帧两种都试再取小的那个是不对的，会选到残差小但位置错的那个假设。
   int best_id = 0;
   double best_err = DBL_MAX;
+  double best_signed = 0.0;
   for (int i = 0; i < kArmorsNum; ++i) {
     const double pred = x[6] + i * 2.0 * M_PI / kArmorsNum;
-    const double err = std::abs(limitRad(obs - pred));
+    const double signed_err = limitRad(obs - pred);
+    const double err = std::abs(signed_err);
     if (err < best_err) {
       best_err = err;
+      best_signed = signed_err;
       best_id = i;
     }
   }
+  fprintf(stderr, "[phase] err=%+.1f id=%d\n", best_signed * 57.3, best_id);
   return best_id;
 }
 
