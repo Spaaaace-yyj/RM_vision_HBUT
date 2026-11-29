@@ -163,7 +163,8 @@ private:
   // 增量维护的板号。换板时加一或减一，不再每帧拿绝对高度去比。
   // 绝对高度会随底盘高度和 odom 漂移整体平移，只有相对跳变和高低顺序靠得住。
   int tracked_id_est_ = -1;          // 当前板号，负一表示还没锚定
-  double last_meas_z_ = 0.0;         // 上一帧的实测高度
+  double last_meas_z_ = 0.0;
+  mutable int last_id_ = -1;  ///< 上一帧板号，用于连续性约束         // 上一帧的实测高度
   double id_z_sum_[3] = {0.0, 0.0, 0.0};  // 每个板号的高度累计
   int id_z_cnt_[3] = {0, 0, 0};           // 每个板号的样本数
   int updateTrackedId(double z_meas, double az_meas);

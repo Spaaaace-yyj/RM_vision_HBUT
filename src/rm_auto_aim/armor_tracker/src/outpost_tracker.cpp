@@ -240,7 +240,11 @@ void OutpostTracker::initEKF(const Armor & a)
       // 圆心必须钉住。日志实测：噪声给大之后，滤波器用平移圆心去解释板绕圈的轨迹，
       // 预测和实测几乎完全重合，但 yaw 一直趴在零附近不动，xc 在四米一到四米四九之间跳。
       // 前哨站是钉在地上的，圆心物理上不动，压小之后只剩转 yaw 一条路可走。
-      const double v1 = 0.01;                    // 圆心和高度噪声
+      // 圆心放开。之前三次实验都被混杂因素污染：最早转速也在估，圆心会吸收旋转；
+      // 后来灯条几何还有二十八像素误差；最近那次仿真转速是 1.0 而模型用 2.513，
+      // 圆心被每秒四十厘米的失配拖着跑。现在四个条件第一次同时成立。
+      // 取 0.5，比参考实现的 10 保守，先看圆心跨度是变小还是变大。
+      const double v1 = 0.5;                    // 圆心和高度噪声
       const double v2 = s2qyaw_;                 // 角度噪声
       const double a = std::pow(t, 4) / 4.0;     // t 的四次项系数
       const double b = std::pow(t, 3) / 2.0;     // t 的三次项系数
@@ -483,9 +487,14 @@ bool OutpostTracker::updateOneArmor(const Armor & a)
   // 原来只有 DETECTING 用宽门限，LOST 落到了窄门限那一支，
   // 而"丢锁不重建状态"之后状态会停在 LOST，窄门限配零点六七米的残差就永远出不来。
   // 实测四百八十一个样本卡在 LOST，通过率零。
-  const bool acquiring =
-    tracker_state == Tracker::DETECTING || tracker_state == Tracker::LOST;
-  const double gate = acquiring ? acquire_gate_ : position_gate_;
+    // 门限跟丢帧时间自适应。板每秒走 0.28 米，固定 0.1 米的门限只对应
+  // 零点三六秒容差，检测间隔一抖整帧就被拒，然后自由漂、再被猛拉一次，
+  // 这就是慢周期极限环的直接来源。按距上次接受观测的时间放大门限。
+  const double dt_since_ok = std::max(0.0, lost_time_);
+  const double gate =
+    (tracker_state == Tracker::DETECTING || tracker_state == Tracker::LOST)
+      ? acquire_gate_
+      : position_gate_ + 0.35 * dt_since_ok;
   const double res = (pred - meas).norm();
   fprintf(
     stderr, "[vec] px=%.3f py=%.3f mx=%.3f my=%.3f cx=%.3f cy=%.3f\n",
@@ -778,6 +787,13 @@ int OutpostTracker::matchArmorIdByOrient(const Armor & a, const Eigen::VectorXd 
     }
   }
   fprintf(stderr, "[phase] err=%+.1f id=%d\n", best_signed * 57.3, best_id);
+  // 板号连续性约束。三块板间隔一百二十度，从当前这块跳到隔两格的下一块，
+  // 物理上要一秒以上，而检测帧间隔只有几十毫秒，正常不可能发生。
+  // 出现就是高度误判，一次误判会把圆心甩出半米，这就是"圆心完全错"的来源。
+  if (last_id_ >= 0 && (best_id - last_id_ + kArmorsNum) % kArmorsNum == 2) {
+    return last_id_;
+  }
+  last_id_ = best_id;
   return best_id;
 }
 
