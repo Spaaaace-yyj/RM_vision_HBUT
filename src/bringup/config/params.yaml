@@ -167,9 +167,13 @@
     max_move_yaw: 20.0
     # 前哨站云台固定朝圆心、不追板，需要放宽才能开火。
     fire_angle_threshold: 0.5
+    # 前哨站最高的那块板单独多抬多少米。它比相机高，云台瞄它时弹着点偏低打不中，
+    # 往上抬一点让俯仰够得着。板高 0.125 米，抬 0.06 米仍然落在板内。
+    # 测试用的经验值，一路加到能打中为止。正经做法是走弹道解算，见代码注释。
+    outpost_top_lift: 0.0
     timestamp_offset: 0.005
     # shoot_speed: 14.4
-    shoot_speed: 26.0
+    shoot_speed: 25.0
 
     x_gain: 0.0
     y_gain: 0.0

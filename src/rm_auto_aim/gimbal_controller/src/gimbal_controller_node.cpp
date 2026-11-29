@@ -622,6 +622,18 @@ void GimbalControllerNode::TargetCallback(auto_aim_interfaces::msg::Target::Shar
         //击打装甲板的世界坐标
         double x, y, z;
 
+        // 最高那块板单独多抬一点。这是测试用的经验补偿，不是弹道解算。
+        // 它比相机高，云台瞄它时实际俯仰比指令低，弹着点一直在板下方。
+        // 只在选中的是最高那块时才抬，中下两块完全不受影响。
+        // 正确做法是按弹速、飞行时间、重力下坠算出需要的抬枪角，而不是加固定偏移。
+        if (outpost_mode_ && a_n == 3 && index == static_cast<int>(a_n) - 1) {
+            const double lift = std::max(0.0, get_parameter_or("outpost_top_lift", 0.10));
+            points_a[index].z += lift;
+            points_a_pre[index].z += lift;
+            RCLCPP_INFO_THROTTLE(
+                get_logger(), *get_clock(), 2000, "打最高那块板，俯仰补 %.2f 米", lift);
+        }
+
         if (is_track_)
         {
             x = points_a_pre[index].x;
