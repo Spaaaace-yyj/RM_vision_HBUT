@@ -50,8 +50,8 @@ constexpr double kStableThresh = 5e-3;
 // 丢帧阈值改成按时间。检测帧间隔实测二十五到五百毫秒不等，按帧数算没有意义。
 // 阈值要比最坏帧间隔宽裕。实测最长断帧五百七十六毫秒，取八百毫秒，
 // 断一两帧不至于降级。检测态给两秒，因为刚起步时观测本来就稀。
-constexpr double kDetectLostTime = 0.5;   // 检测态丢这么久就回 LOST，保持快速重试
-constexpr double kTrackLostTime = 0.8;    // 跟踪态丢这么久降为临时丢失
+constexpr double kDetectLostTime = 1.0;   // 检测态丢这么久就回 LOST，保持快速重试
+constexpr double kTrackLostTime = 3.0;    // 临时丢失超过这么久才彻底判丢，丢一两秒不重建
 
 // 反推转速用的滑窗长度和合理性范围。十二帧在二十五赫兹下约半秒。
 // 单帧 yaw 变化超过 0.3 弧度基本就是板号跳了 120 度，不能算进平均。
@@ -119,10 +119,8 @@ void OutpostTracker::init(const Armors::SharedPtr & armors_msg)
 
   tracked_id = tracked_armor.number;   // 记下板号
 
-  // 初始化路径也要喂一份朝向样本。方向投票原来只挂在 updateOneArmor 里，
-  // 而跟踪器卡在 LOST 时根本不会走到那里，形成死锁：要有方向才能跟，要跟才能判方向。
-  // 这里在初始化时也喂，LOST 期间每两百毫秒能攒一个样本，六七秒就能投票。
-  voteSpinDirection(getRawYaw(tracked_armor.pose.orientation));
+  // 初始化不再喂朝向投票。检测端那个朝向优化转的是俯仰不是偏航，喂进去只会
+  // 用噪声抢先锁一个错方向，而方向一旦非零，可靠的方位角投票就再也进不去。
   RCLCPP_INFO(
     rclcpp::get_logger("outpost_tracker"), "初始化，用板 %.2f 米处的观测",
     Eigen::Vector3d(
@@ -131,6 +129,11 @@ void OutpostTracker::init(const Armors::SharedPtr & armors_msg)
   initEKF(tracked_armor);              // 用这块板起滤波
   tracker_state = Tracker::DETECTING;  // 先进检测态
   lost_time_ = 0.0;                    // 丢失计时清零，否则刚初始化就被旧时长判丢
+  detect_count_ = 0;                   // 跨帧计数器全部清掉，别把上一段的状态带进来
+  lost_count_ = 0;
+  mismatch_count_ = 0;
+  last_model_id = -1;
+  last_az_valid_ = false;
 }
 
 void OutpostTracker::initEKF(const Armor & a)
@@ -152,23 +155,21 @@ void OutpostTracker::initEKF(const Armor & a)
   double xc = xa + r * std::cos(yaw);  // 圆心 x
   double yc = ya + r * std::sin(yaw);  // 圆心 y
 
-  // 圆心物理上是钉死的。如果之前锁过一次，就沿用旧圆心，只按高度重解相位。
-  // 不这样做的话，每次丢锁重新捕获都从一块板重推圆心，推出来的值必然和上次不同，
-  // 画面上就是圆心在跳，转速也跟着忽快忽慢。
+  // 圆心物理上是钉死的。如果之前锁过一次，而且这个锁定值和眼前这块板还对得上，
+  // 就沿用旧圆心，只按板相对圆心的方位角重解相位。板到圆心的水平距离本来应当
+  // 等于半径，差得远说明锁定值是上一处场景留下来的，直接丢掉重算。
+  // 之前这里没有校验，锁定值偏了四米之后还一直沿用，门限把所有观测都拒了，
+  // 状态永久卡死。
+  if (center_locked_) {
+    const double d_locked = std::hypot(xa - locked_xc_, ya - locked_yc_);
+    if (std::abs(d_locked - kRadius) > 0.6) {
+      center_locked_ = false;
+    }
+  }
   if (center_locked_) {
     xc = locked_xc_;
     yc = locked_yc_;
-    const double dz_arr[kArmorsNum] = {0.0, kH1, kH2};  // 三块板各自的高度差
-    int best_id = 0;                                    // 按高度判板号
-    double best = DBL_MAX;
-    for (int i = 0; i < kArmorsNum; ++i) {
-      const double d = std::abs(locked_za_ + dz_arr[i] - za);
-      if (d < best) {
-        best = d;
-        best_id = i;
-      }
-    }
-    yaw = std::atan2(yc - ya, xc - xa) - best_id * 2.0 * M_PI / kArmorsNum;
+    yaw = std::atan2(yc - ya, xc - xa);  // 这块板相对圆心的方位角就是它的相位
     last_yaw_ = yaw;
   }
 
@@ -180,8 +181,10 @@ void OutpostTracker::initEKF(const Armor & a)
   // 前哨站一直在转，所以预测必须跟着转，不能停在原地，否则板转到背面看不见的时候
   // 云台会对着一个不存在的静止相位一直打。
   const double spin = 0.0;
-  const double za_state = center_locked_ ? locked_za_ : za;  // 圆心锁定时高度也沿用
-  target_state << xc, 0.0, yc, 0.0, za_state, 0.0, yaw, spin, kH1, kH2;  // 灌初值
+  const double za_state = za;  // 高度永远用实测，锁只管水平圆心
+  // 两个高度差从零开始，交给滤波器从观测里学。看到的这块是 0 号板，它的高度
+  // 就是基准高度，另外两块相对它的高度差一开始不知道，先当等高。
+  target_state << xc, 0.0, yc, 0.0, za_state, 0.0, yaw, spin, 0.0, 0.0;  // 灌初值
 
   // 初始协方差。位置和高度给中等，速度必须给得很小。
   //
@@ -189,10 +192,10 @@ void OutpostTracker::initEKF(const Armor & a)
   // 安上一个很大的速度，之后圆心按这个速度一路漂走，漂远了门限就拒掉所有观测，
   // 跟踪断掉重来，再漂一次。前哨站是固定在地上的，速度本来就该是零。
   Eigen::MatrixXd P0 = Eigen::MatrixXd::Identity(kStateDim, kStateDim);  // 先给单位阵
-  P0.diagonal() << 0.5, 0.1, 0.5, 0.1,    // 圆心位置和速度，速度方差取 0.1
-    0.25, 0.1,                            // 高度和速度，同样压住
-    1.0, 25.0,                            // 角度和角速度
-    1e-9, 1e-9;                           // 两个高度差必须钉死，见下面的说明
+  P0.diagonal() << 0.04, 0.01, 0.04, 0.01,  // 圆心位置和速度
+    0.04, 0.01,                              // 高度和速度
+    0.25, 6.25,                              // 角度和角速度
+    0.1, 0.1;                                // 两个高度差，留给观测去学
 
   // 从这里开始搭 10 维匀速模型。过程噪声的构造和四板一样，把加速度噪声按 dt
   // 展开到位置和速度上。早先这里用默认构造的 EKF，噪声矩阵压根没设，圆心估计
@@ -233,18 +236,11 @@ void OutpostTracker::initEKF(const Armor & a)
 
   auto u_q = [this]() -> Eigen::MatrixXd {
       const double t = dt_;
-      // 过程噪声怎么分配，是这套滤波能不能用的关键。前哨站钉在地面上，圆心基本
-      // 不动；四板的圆心会跟着车跑。照四板那样给大的圆心噪声，滤波器就会用平移
-      // 圆心去解释板上位置的变化，yaw 转不起来，v_yaw 永远学不到。实测那时 yaw
-      // 斜率只有每秒零点零二弧度，真实是一弧度每秒。所以这里把圆心压死。
-      // 圆心必须钉住。日志实测：噪声给大之后，滤波器用平移圆心去解释板绕圈的轨迹，
-      // 预测和实测几乎完全重合，但 yaw 一直趴在零附近不动，xc 在四米一到四米四九之间跳。
-      // 前哨站是钉在地上的，圆心物理上不动，压小之后只剩转 yaw 一条路可走。
-      // 圆心放开。之前三次实验都被混杂因素污染：最早转速也在估，圆心会吸收旋转；
-      // 后来灯条几何还有二十八像素误差；最近那次仿真转速是 1.0 而模型用 2.513，
-      // 圆心被每秒四十厘米的失配拖着跑。现在四个条件第一次同时成立。
-      // 取 0.5，比参考实现的 10 保守，先看圆心跨度是变小还是变大。
-      const double v1 = 0.5;                    // 圆心和高度噪声
+      // 过程噪声按参考实现给。前哨站钉在地面上，圆心几乎不动，q_xy 给 0.01；
+      // 高度比圆心更稳，q_z 给 0.001。之前圆心噪声给 0.5，滤波器会把观测残差
+      // 用平移圆心去吃掉，相位反而不动，圆心自己带着全车跑。
+      const double v1 = q_xy_;                   // 圆心噪声
+      const double vz = q_z_;                    // 高度噪声
       const double v2 = s2qyaw_;                 // 角度噪声
       const double a = std::pow(t, 4) / 4.0;     // t 的四次项系数
       const double b = std::pow(t, 3) / 2.0;     // t 的三次项系数
@@ -259,8 +255,10 @@ void OutpostTracker::initEKF(const Armor & a)
       };
       fill_cv_noise(0, 1, v1);  // 圆心 x 和 vx
       fill_cv_noise(2, 3, v1);  // 圆心 y 和 vy
-      fill_cv_noise(4, 5, v1);  // 高度和 vz
+      fill_cv_noise(4, 5, vz);  // 高度和 vz
       fill_cv_noise(6, 7, v2);  // 角度和角速度，和四板用同一套噪声
+      q(8, 8) = a * q_dz_;      // 两个高度差按随机游走，慢慢跟观测
+      q(9, 9) = a * q_dz_;
       // 这里原来有一行 q(7, 7) = 1e-6，把转速维几乎锁死，理由是当初估出来的转速
       // 只有真值的三成。那个结论是在检测端七成假观测、圆心冻在错误位置的时候得出的。
       // 现在观测干净了，圆心也准了，转速应当交回滤波器自己估。
@@ -273,23 +271,11 @@ void OutpostTracker::initEKF(const Armor & a)
     };
 
   ekf_ = ExtendedKalmanFilter(f, h, j_f, j_h, u_q, u_r, P0);  // 建滤波器
-  // 初始化和板号判定必须自洽。
-  //
-  // 上面算 yaw 时用的是板的方位角，隐含假设"看到的这块是 0 号板"。但板号现在由
-  // 朝向判定，可能返回 1 或 2。一旦不一致，模型里那块板就跑到一百二十度外，
-  // 预测和实测差零点四八米，滤波器被硬拽，下一帧板号又变，来回震荡，
-  // 最后撞上判丢阈值。实测初始化后零点五秒内必然掉 LOST，刷了三百多次。
-  //
-  // 这里在灌初值前先用同一套判据算出板号，把 yaw 转过去，让模型里第 k 块板
-  // 正好落在实测点上。圆心不动，只转相位。
-  {
-    const int kid = matchArmorIdByOrient(a, target_state);
-    if (kid != 0) {
-      target_state[6] =
-        limitRad(target_state[6] - kid * 2.0 * M_PI / kArmorsNum);
-      last_yaw_ = target_state[6];
-    }
-  }
+  // 这里原来按板朝向算一个板号，再把相位平移过去。问题是检测端那个朝向优化
+  // 转的是俯仰不是偏航，判出来的板号没有意义，相位平移之后高度又没有跟着平移，
+  // 模型里三块板的标称高度整体错一档，观测全被门限拒掉。现在直接把看到的这块
+  // 当成 0 号板，相位、圆心、高度都从同一块板推出来，初始状态自洽。
+  // 板号的完整做法要等朝向修好之后再做，见第二批第三批。
 
   // 只有首次初始化才同步发布相位。丢锁重新捕获时相位保持不变，
   // 否则每次重新初始化都会让框跳一下，实测二十秒跳十三次，转速标准差零点八六。
@@ -307,9 +293,10 @@ void OutpostTracker::update(const Armors::SharedPtr & armors_msg)
   // 真实帧间隔。节点传进来的 dt 是写死的 0.02，实际跑起来是二十五赫兹左右，
   // 反推转速必须用真实间隔，不然后面差一倍。
   const double stamp = armors_msg->header.stamp.sec + armors_msg->header.stamp.nanosec * 1e-9;
+  double raw_dt = 0.0;
   if (last_stamp_ > 0 && stamp > last_stamp_) {
-    const double d = stamp - last_stamp_;
-    if (d > 1e-3 && d < 0.5) frame_dt_ = d;
+    raw_dt = stamp - last_stamp_;
+    if (raw_dt > 1e-3 && raw_dt < 0.5) frame_dt_ = raw_dt;
   }
   last_stamp_ = stamp;
 
@@ -322,7 +309,9 @@ void OutpostTracker::update(const Armors::SharedPtr & armors_msg)
   // 检测输出间隔中位三十八毫秒、尾部五百多毫秒，跟着检测节拍预测的话，
   // 框会停一下再猛冲一段，看起来就是转速时快时慢。
 
-  lost_time_ += frame_dt_;  // 先按丢帧累加，匹配上之后再清零
+  // 丢帧时长按消息时间戳的真实间隔累加。帧间隔上限 0.5 秒只用来卡滤波的 dt，
+  // 不能拿它算丢失时间，不然一次半秒的断帧只记成几十毫秒，三秒的超时会被拉长。
+  lost_time_ += std::min(raw_dt, 1.0);
 
   bool matched = false;       // 本帧有没有匹配上
   int same_id_count = 0;      // 同号板的个数
@@ -336,6 +325,18 @@ void OutpostTracker::update(const Armors::SharedPtr & armors_msg)
       matched = true;             // 标记匹配上了
       tracked_armor = armor;      // 记下这块板
     }
+  }
+
+  // 连续失配的软恢复。门限之外的观测不进滤波器，但连着几帧都对不上说明模型和
+  // 实际已经错开了。这时候只把转速和方向清掉，圆心和相位全部保留，让方位角投票
+  // 重新把方向找回来。和参考实现一样，不因为几帧对不上就把整个状态扔掉。
+  // 连续失配先只记账，不做任何清理。实测清 spin_direction_ 会让 directionLocked
+  // 变假，节点立刻停发目标，云台整块跳过；同时 propagate 把 v_yaw 压成零，
+  // 相位冻住，门限只会拒得更狠。软恢复要等方向重投票机制做完再上。
+  if (matched) {
+    mismatch_count_ = 0;
+  } else {
+    ++mismatch_count_;
   }
 
   // 状态机
@@ -359,9 +360,7 @@ void OutpostTracker::update(const Armors::SharedPtr & armors_msg)
       break;
     case Tracker::TRACKING:  // 跟踪态
       if (!matched) {
-        if (lost_time_ > kTrackLostTime) {    // 丢掉超过这个时长才降级
-          tracker_state = Tracker::TEMP_LOST;
-        }
+        tracker_state = Tracker::TEMP_LOST;   // 一帧没跟上先降级，找回来立刻回跟踪
       } else {
         lost_time_ = 0.0;                     // 有板就清零
       }
@@ -369,8 +368,9 @@ void OutpostTracker::update(const Armors::SharedPtr & armors_msg)
     case Tracker::TEMP_LOST:  // 临时丢失
       if (matched) {
         lost_count_ = 0;
+        lost_time_ = 0.0;                    // 不清的话恢复后一帧漏检又会超时
         tracker_state = Tracker::TRACKING;   // 找回来了
-      } else if (lost_time_ > kTrackLostTime * 3) {  // 再丢这么久就真没了
+      } else if (lost_time_ > kTrackLostTime) {  // 再丢这么久就真没了
         tracker_state = Tracker::LOST;
       }
       break;
@@ -439,13 +439,12 @@ bool OutpostTracker::updateOneArmor(const Armor & a)
     last_az_valid_ = true;
   }
 
-  // 板号按实测高度判。
-  // 试过照四板用朝向判，实测残差在正负六十度内均匀分布，标准差三十四点九度，
-  // 和均匀分布的理论值三十四点六度一致，说明朝向对板号没有任何信息量。
-  // 板只有二十几像素，平面位姿退化，PnP 出的朝向和真值基本无关。
-  // 高度不同：三块板实测中位 0.206 / 0.316 / 0.423，间距 0.11 对理论 0.102，
-  // 分得很开，而且高度是 odom 下的量，云台怎么转都不受影响。
-  const int id = matchArmorId(a, target_state);
+  // 板号按位置判。三块板的候选位置在圆周上相隔一百二十度，弦长零点四八米，
+  // 比门限和观测噪声都大得多，只要相位跟得住就能唯一确定。
+  // 之前按高度判，高度又靠板号反推基准高度，两者互相污染，错一格就锁死，
+  // 实测跑了六十秒基准高度漂到零点三二，中板高板有四成帧被标成零号一号。
+  // 用位置判就没有这个循环：位置只依赖相位，相位只靠方位角观测。
+  const int id = matchArmorIdByPos(a, target_state);
 
   // 用板号轮换顺序判转向。三块板高度不同，板号是唯一的，它按什么顺序换就说明了
   // 目标往哪边转。实测逆时针时是 0 变 2 变 1 变 0，也就是每次减一；反过来是加一。
@@ -483,22 +482,20 @@ bool OutpostTracker::updateOneArmor(const Armor & a)
   // 门限分两段。刚起步还在检测态时用宽门限，先把跟踪锁上；进入跟踪之后再收紧，
   // 防止假观测把已经锁好的状态拖走。全程用窄门限的话，检测端漏几帧就再也进不了
   // 跟踪态，一直在原地初始化。
-  // 检测态和丢失态都用宽门限，只有跟住之后才收紧。
-  // 原来只有 DETECTING 用宽门限，LOST 落到了窄门限那一支，
-  // 而"丢锁不重建状态"之后状态会停在 LOST，窄门限配零点六七米的残差就永远出不来。
-  // 实测四百八十一个样本卡在 LOST，通过率零。
-    // 门限跟丢帧时间自适应。板每秒走 0.28 米，固定 0.1 米的门限只对应
-  // 零点三六秒容差，检测间隔一抖整帧就被拒，然后自由漂、再被猛拉一次，
-  // 这就是慢周期极限环的直接来源。按距上次接受观测的时间放大门限。
-  const double dt_since_ok = std::max(0.0, lost_time_);
+  // 检测态和丢失态用宽门限，跟住之后收紧到 position_gate_。
+  // 门限固定，不再按丢帧时间放大。实测残差中位零点四米，门限给小了大部分观测都
+  // 进不来，状态一直得不到修正，反而会掉进重建循环。参考实现这里给的是零点八米，
+  // 板号由高度保证，门限只负责挡掉离谱的观测。
   const double gate =
     (tracker_state == Tracker::DETECTING || tracker_state == Tracker::LOST)
       ? acquire_gate_
-      : position_gate_ + 0.35 * dt_since_ok;
+      : position_gate_;
   const double res = (pred - meas).norm();
   fprintf(
-    stderr, "[vec] px=%.3f py=%.3f mx=%.3f my=%.3f cx=%.3f cy=%.3f\n",
-    pred.x(), pred.y(), meas.x(), meas.y(), target_state[0], target_state[2]);
+    stderr,
+    "[vec] px=%.3f py=%.3f mx=%.3f my=%.3f cx=%.3f cy=%.3f pz=%.3f mz=%.3f id=%d za=%.3f\n",
+    pred.x(), pred.y(), meas.x(), meas.y(), target_state[0], target_state[2],
+    pred.z(), meas.z(), id, target_state[4]);
   if (res > gate) {
     return false;  // 差太远，这块板不是当前目标，或者距离解错了
   }
@@ -552,12 +549,10 @@ bool OutpostTracker::updateOneArmor(const Armor & a)
   }
   target_state[7] = (spin_direction_ == 0) ? 0.0 : spin_direction_ * spin_mag;
 
-  // 两个高度差按回常数。这两个量是前哨站的机械尺寸，不是待估参数。
-  // 实测放任它去估会塌成零，三块板的理论高度变成同一个值，判板号就永远返回零号，
-  // 进而方向投票失效、yaw 找不到参照、转速转不起来。日志里高度从 0.42 跳到 0.20
-  // 板号还是零，就是这个原因。
-  target_state[8] = kH1;
-  target_state[9] = kH2;
+  // 两个高度差是状态量，不再每帧写回常数。限幅正负零点二五米，
+  // 和参考实现一致，防止某次误观测把它拉飞。
+  target_state[8] = std::clamp(target_state[8], -0.25, 0.25);
+  target_state[9] = std::clamp(target_state[9], -0.25, 0.25);
 
   // 记住这次收敛到的圆心，丢锁重新捕获时沿用，避免圆心跳变
   locked_xc_ = target_state[0];
@@ -619,8 +614,8 @@ void OutpostTracker::propagate(double dt)
   // 等板号换两次判出方向之后再按真实转速转。
   const double spin_mag = std::abs(initial_v_yaw_);  // 大小写死，只用参数
   target_state[7] = (spin_direction_ == 0) ? 0.0 : spin_direction_ * spin_mag;
-  target_state[8] = kH1;
-  target_state[9] = kH2;
+  target_state[8] = std::clamp(target_state[8], -0.25, 0.25);
+  target_state[9] = std::clamp(target_state[9], -0.25, 0.25);
   ekf_.setState(target_state);
 
   pub_yaw_ = target_state[6];  // 发布相位就是滤波器相位，只有一处积分
@@ -876,6 +871,25 @@ int OutpostTracker::updateTrackedId(double z_meas, double az_meas)
   return tracked_id_est_;
 }
 
+int OutpostTracker::matchArmorIdByPos(const Armor & a, const Eigen::VectorXd & x) const
+{
+  // 只看水平面。三块板的候选位置在圆周上相隔一百二十度，弦长零点四八米，
+  // 远比高度差零点一零二米好分。高度交给状态去学，不参与板号。
+  const double mx = a.pose.position.x;
+  const double my = a.pose.position.y;
+  int best = 0;
+  double best_d = DBL_MAX;
+  for (int i = 0; i < kArmorsNum; ++i) {
+    const Eigen::Vector3d p = hArmorXYZ(x, i);
+    const double d = std::hypot(p.x() - mx, p.y() - my);
+    if (d < best_d) {
+      best_d = d;
+      best = i;
+    }
+  }
+  return best;
+}
+
 int OutpostTracker::matchArmorId(const Armor & a, const Eigen::VectorXd & x) const
 {
   // 判板号只能看高度，不能看位置。三块板规格一模一样，任一时刻基本只看得到一块，
@@ -945,17 +959,27 @@ Eigen::Vector4d OutpostTracker::makeArmorYpdaMeasurement(const Armor & a) const
 
 Eigen::Matrix4d OutpostTracker::makeYpdaMeasurementNoiseR(const Eigen::Vector3d & armor_xyz) const
 {
-  // 噪声按距离放大。同样是几个像素的误差，距离越远折成角度就越离谱。只取对角，
-  // 没考虑方位和俯仰的相关性，现在的精度下够用。
+  // 观测是方位、俯仰、斜距、板朝向。方位和俯仰的误差来自像素，折算成角度和距离
+  // 无关，所以给常数。距离的误差和距离平方成正比，板越斜误差越大，用斜角再放大一点。
+  // 之前三个量都乘了距离平方，方位噪声在四米处到了十四度，距离噪声到了四米，
+  // 等于把观测全部放空，滤波器只能自由飞。四板那边同样是常数加对数缩放。
   const double distance = std::max(armor_xyz.norm(), 1e-3);  // 斜距
+  const double az_meas = std::atan2(armor_xyz.y(), armor_xyz.x());      // 实测方位
+  const double az_center = std::atan2(target_state[2], target_state[0]);  // 圆心方位
+  double skew = az_meas - az_center;                         // 板偏离视线的角度
+  while (skew > M_PI) {
+    skew -= 2.0 * M_PI;
+  }
+  while (skew < -M_PI) {
+    skew += 2.0 * M_PI;
+  }
   Eigen::Matrix4d R = Eigen::Matrix4d::Zero();               // 先清零
-  R(0, 0) = r_azimuth_ * distance * distance;                // 方位角噪声
-  R(1, 1) = r_pitch_ * distance * distance;                  // 俯仰角噪声
-  R(2, 2) = r_distance_base_ * distance * distance;          // 斜距噪声
-  // 第四维是解算出来的板朝向，这一维基本不能信。能看到的那块板正对相机，板绕
-  // 自身法线的旋转不可观测，解出来是噪声，实测在负八十七度到负三十五度之间跳。
-  // 按正常权重喂进去，v_yaw 会被硬压到零，所以干脆不用，方差放到极大。
-  R(3, 3) = 1e6;                                             // 等于废弃这一维
+  R(0, 0) = r_azimuth_;                                      // 方位角噪声
+  R(1, 1) = r_pitch_;                                        // 俯仰角噪声
+  R(2, 2) = r_distance_base_ * distance * distance * (skew * skew + 1.0);  // 斜距噪声
+  // 第四维是解算出来的板朝向，现在还不能信，方差放到极大，等第二批把检测端的
+  // 偏航优化修好之后再打开。
+  R(3, 3) = 1e6;
   return R;
 }
 

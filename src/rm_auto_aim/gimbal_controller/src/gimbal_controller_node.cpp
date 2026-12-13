@@ -221,6 +221,7 @@ GimbalControllerNode::AimReference GimbalControllerNode::calcAimReferenceAtTime(
     double dz,
     double v_yaw,
     size_t a_n,
+    const std::vector<double> & dz_list,
     bool apply_pitch_gain)
 {
     AimReference ref;
@@ -268,6 +269,14 @@ GimbalControllerNode::AimReference GimbalControllerNode::calcAimReferenceAtTime(
 
     double r = use_second_pair ? r2 : r1;
     double z = za_pre + (use_second_pair ? dz : 0.0);
+    if (outpost_mode_ && a_n == 3) {
+      // 前哨站三块板高度不同，取被选中那块的高度偏移。偏移量由跟踪器估出来，
+      // 不能写死：三块板的编号是随初始化那块板转的，写死等于把高度绑死在编号上。
+      const double off = best_index < static_cast<int>(dz_list.size())
+                           ? dz_list[best_index]
+                           : kOutpostHeight[best_index];
+      z = za_pre + off;
+    }
     double armor_yaw = yaw_pre + best_index * (2.0 * M_PI / static_cast<double>(a_n));
 
     double x = xc_pre - r * std::cos(armor_yaw);
@@ -314,6 +323,7 @@ bool GimbalControllerNode::buildOpenSourceStyleMpcTrajectory(
     double dz,
     double v_yaw,
     size_t a_n,
+    const std::vector<double> & dz_list,
     std::vector<double>& yaw_ref_relative,
     std::vector<double>& pitch_ref,
     double& yaw0,
@@ -336,7 +346,8 @@ bool GimbalControllerNode::buildOpenSourceStyleMpcTrajectory(
         double pos_t = pos_center_time + (static_cast<double>(i - mpc_half_horizon_) * mpc_dt_);
         double yaw_t = yaw_center_time + (static_cast<double>(i - mpc_half_horizon_) * mpc_dt_);
         auto ref = calcAimReferenceAtTime(
-            pos_t, yaw_t, yaw, r1, r2, xc, yc, za, vx, vy, vz, dz, v_yaw, a_n, true);
+            pos_t, yaw_t, yaw, r1, r2, xc, yc, za, vx, vy, vz, dz, v_yaw, a_n,
+            dz_list, true);
 
         if (i == mpc_half_horizon_)
         {
@@ -480,9 +491,9 @@ void GimbalControllerNode::TargetCallback(auto_aim_interfaces::msg::Target::Shar
             }
             else if (outpost_mode_ && a_n == 3)
             {
-                // 前哨站：三块装甲板高度各不相同，按板序号取固定高度偏移
+                // 前哨站：三块装甲板高度各不相同，偏移量用跟踪器估的，取不到再退回标称值
                 r = r1;
-                p_a.z = za + kOutpostHeight[i];
+                p_a.z = za + (i < msg->dz_list.size() ? msg->dz_list[i] : kOutpostHeight[i]);
             }
             else
             {
@@ -547,9 +558,9 @@ void GimbalControllerNode::TargetCallback(auto_aim_interfaces::msg::Target::Shar
             }
             else if (outpost_mode_ && a_n == 3)
             {
-                // 前哨站：三块装甲板高度各不相同，按板序号取固定高度偏移
+                // 前哨站：三块装甲板高度各不相同，偏移量用跟踪器估的，取不到再退回标称值
                 r = r1;
-                p_a.z = za + kOutpostHeight[i];
+                p_a.z = za + (i < msg->dz_list.size() ? msg->dz_list[i] : kOutpostHeight[i]);
             }
             else
             {
@@ -694,6 +705,7 @@ void GimbalControllerNode::TargetCallback(auto_aim_interfaces::msg::Target::Shar
             dz,
             v_yaw,
             a_n,
+            msg->dz_list,
             yaw_ref_relative,
             pitch_ref,
             yaw0,

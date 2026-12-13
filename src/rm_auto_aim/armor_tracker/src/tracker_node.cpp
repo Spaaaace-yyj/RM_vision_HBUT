@@ -121,8 +121,11 @@ ArmorTrackerNode::ArmorTrackerNode(const rclcpp::NodeOptions & options)
       declare_parameter("outpost_v_yaw", 0.8 * M_PI));
     // 前哨站专用更新门限。四板用的是 tracker.max_match_distance，是另一个参数，
     // 这里单独起一个名字，保证调前哨站不会连带改到四板。
+    // 前哨站专用更新门限。四板用的是 tracker.max_match_distance，是另一个参数，
+    // 这里单独起一个名字，保证调前哨站不会连带改到四板。
+    // 这个参数必须和 params.yaml 一致，否则 header 里的默认值永远是摆设。
     outpost_tracker_->setPositionGate(
-      declare_parameter("outpost_match_distance", 0.1));
+      declare_parameter("outpost_match_distance", 0.3));
     // 检测态的入场门限故意放松，先让跟踪锁上，之后再用上面那个窄门限守住
     outpost_tracker_->setAcquireGate(
       declare_parameter("outpost_acquire_distance", 1.0));
@@ -293,17 +296,19 @@ void ArmorTrackerNode::armorsCallback(const auto_aim_interfaces::msg::Armors::Sh
   // ===== 前哨站路径：使用专用 OutpostTracker（三块不同高度板）=====
   if (outpost_mode_ && outpost_tracker_) {
     // 这里只做融合，发布交给固定频率的定时器。检测断帧的时候框照样按预测走。
-    if (outpost_tracker_->tracker_state == Tracker::LOST &&
-      !outpost_tracker_->initialized()) {
-      // 重新初始化限频。原来每帧都调，检测抖一下就换一个观测重开，
-      // 圆心和 yaw 跟着被反复重置，画面上就是跳变和方向反转。
-      // 两百毫秒一次，既跟得上目标，又不会拿单帧噪声当基准。
+    // 丢锁之后只要这一帧看到板就重建状态。原来这里还要求从未初始化过，
+    // 而 initialized_ 置真之后没有任何地方复位，于是第一次初始化之后永远
+    // 不会再重建，状态一旦漂出门限就永久卡死，只能重启节点。
+    // 重建限频两百毫秒，既跟得上目标，又不会拿单帧噪声当基准。
+    if (outpost_tracker_->tracker_state == Tracker::LOST && !armors_msg->armors.empty()) {
       const rclcpp::Time now_time = this->now();
       if (last_outpost_init_.nanoseconds() == 0 ||
         (now_time - last_outpost_init_).seconds() > 0.2)
       {
         outpost_tracker_->init(armors_msg);
         last_outpost_init_ = now_time;
+      } else {
+        outpost_tracker_->update(armors_msg);
       }
     } else {
       outpost_tracker_->update(armors_msg);

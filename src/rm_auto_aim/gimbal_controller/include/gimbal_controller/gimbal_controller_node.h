@@ -162,6 +162,7 @@ private:
         double dz,
         double v_yaw,
         size_t a_n,
+        const std::vector<double> & dz_list,
         bool apply_pitch_gain);
 
     bool buildOpenSourceStyleMpcTrajectory(
@@ -179,6 +180,7 @@ private:
         double dz,
         double v_yaw,
         size_t a_n,
+        const std::vector<double> & dz_list,
         std::vector<double>& yaw_ref_relative,
         std::vector<double>& pitch_ref,
         double& yaw0,

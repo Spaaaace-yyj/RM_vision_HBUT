@@ -108,6 +108,7 @@ private:
   void initEKF(const Armor & a);
   bool updateOneArmor(const Armor & a);
   int matchArmorId(const Armor & a, const Eigen::VectorXd & x) const;
+  int matchArmorIdByPos(const Armor & a, const Eigen::VectorXd & x) const;
 
   Eigen::Vector3d hArmorXYZ(const Eigen::VectorXd & x, int id) const;
   Eigen::Vector4d hArmorYPDA(const Eigen::VectorXd & x, int id) const;
@@ -138,7 +139,7 @@ private:
   int spin_direction_ = 0;            // 1 逆时针，-1 顺时针，0 还没判出来
   std::vector<double> direction_data_;
 
-  double position_gate_ = 0.1;        // 跟踪态门限 [m]，收紧防拖
+  double position_gate_ = 0.8;        // 跟踪态门限 [m]，和参考实现一致
   double acquire_gate_ = 1.0;         // 检测态门限 [m]，放松好锁上
   bool fix_spin_ = false;             // 是否强制转速，默认关闭，让滤波器自己估
   double spin_sign_ = 0.0;            // 0 表示自动估转速，非零表示手动压住
@@ -193,19 +194,25 @@ private:
   int handover_count_ = 0;        // 累计换板次数
 
   int lost_count_ = 0;
+  int mismatch_count_ = 0;            // 连续失配帧数，超过阈值只清转速和方向
   double last_yaw_ = 0.0;
   int last_model_id = -1;
 
   // 过程噪声参数（CV 模型，与四板 Tracker 相同形式）
-  double s2qxyz_ = 30.0;
+  double s2qxyz_ = 30.0;             // 参数传进来但圆心不用它，见 outpost_tracker.cpp 的说明
   double s2qyaw_ = 10.0;
+  // 参考实现在 25 Hz 下用 q_xy 0.01 q_z 0.001。我们是 100 Hz 预测，
+  // 同一个 q 每秒的扩散只有四分之一，所以乘四换算过来。
+  double q_xy_ = 0.04;               // 圆心平移过程噪声，前哨站钉在地上
+  double q_z_ = 0.004;               // 高度过程噪声，比圆心还小
+  double q_dz_ = 0.001;              // 两个高度差的过程噪声
   double dt_ = 0.02;
   double initial_v_yaw_ = 0.0;   // 前哨站转速先验 [rad/s]
 
   // 测量噪声参数
-  double r_azimuth_ = 4e-3;
-  double r_pitch_ = 4e-3;
-  double r_distance_base_ = 1.0;
+  double r_azimuth_ = 0.01;          // 方位角观测方差 rad^2，约 5.7 度
+  double r_pitch_ = 0.003;           // 俯仰角观测方差 rad^2，约 3.1 度
+  double r_distance_base_ = 0.0125;  // 距离观测方差系数，乘距离平方
   double r_yaw_base_ = 9e-2;
 };
 

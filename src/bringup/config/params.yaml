@@ -94,7 +94,7 @@
     # 前哨站更新门限。检测态放松好锁上，跟踪态收紧防拖走。
     # 转速二点五弧度每秒时一块板零点八四秒扫过一百二十度，门限太紧会跟不上。
     outpost_acquire_distance: 1.0
-    outpost_match_distance: 0.1
+    outpost_match_distance: 0.3
 
     # 最大装甲板距离，超过这个距离直接滤掉
     max_armor_distance: 10.0
