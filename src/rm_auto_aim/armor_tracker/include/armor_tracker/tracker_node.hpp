@@ -26,7 +26,6 @@
 #include "auto_aim_interfaces/msg/tracker_info.hpp"
 #include "auto_aim_interfaces/msg/debug_tracker.hpp"
 
-
 namespace rm_auto_aim
 {
 class OutpostTracker;
@@ -103,8 +102,9 @@ private:
   //debug
   rclcpp::Publisher<auto_aim_interfaces::msg::DebugTracker>::SharedPtr debug_tracker_pub_;
 
-};
+  
 
-}  // namespace rm_auto_aim
+} ; // namespace rm_auto_aim
 
+}
 #endif  // ARMOR_PROCESSOR__PROCESSOR_NODE_HPP_

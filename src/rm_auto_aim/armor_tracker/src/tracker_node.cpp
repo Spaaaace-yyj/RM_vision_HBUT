@@ -195,6 +195,9 @@ ArmorTrackerNode::ArmorTrackerNode(const rclcpp::NodeOptions & options)
   debug_tracker_pub_ = this->create_publisher<auto_aim_interfaces::msg::DebugTracker>(
     "/debug/tracker", rclcpp::QoS(rclcpp::KeepLast(10)).reliable().durability_volatile());
 
+  
+
+
   // Visualization Marker Publisher
   // See http://wiki.ros.org/rviz/DisplayTypes/Marker
   position_marker_.ns = "position";

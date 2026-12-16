@@ -1,0 +1,53 @@
+[0.007s] Invoking command in '/home/hu/outpost_dev/src/rm_auto_aim/gimbal_controller/build/gimbal_controller': CMAKE_PREFIX_PATH=/opt/ros/humble /usr/bin/cmake /home/hu/outpost_dev/src/rm_auto_aim/gimbal_controller -DCMAKE_INSTALL_PREFIX=/home/hu/outpost_dev/src/rm_auto_aim/gimbal_controller/install/gimbal_controller
+[0.126s] -- The C compiler identification is GNU 11.4.0
+[0.173s] -- The CXX compiler identification is GNU 11.4.0
+[0.183s] -- Detecting C compiler ABI info
+[0.245s] -- Detecting C compiler ABI info - done
+[0.249s] -- Check for working C compiler: /usr/bin/cc - skipped
+[0.250s] -- Detecting C compile features
+[0.251s] -- Detecting C compile features - done
+[0.253s] -- Detecting CXX compiler ABI info
+[0.316s] -- Detecting CXX compiler ABI info - done
+[0.320s] -- Check for working CXX compiler: /usr/bin/c++ - skipped
+[0.320s] -- Detecting CXX compile features
+[0.320s] -- Detecting CXX compile features - done
+[0.326s] -- Found ament_cmake: 1.3.14 (/opt/ros/humble/share/ament_cmake/cmake)
+[0.421s] -- Found Python3: /usr/bin/python3 (found version "3.10.12") found components: Interpreter 
+[0.483s] -- Found rclcpp: 16.0.21 (/opt/ros/humble/share/rclcpp/cmake)
+[0.520s] -- Found rosidl_generator_c: 3.1.9 (/opt/ros/humble/share/rosidl_generator_c/cmake)
+[0.524s] -- Found rosidl_adapter: 3.1.9 (/opt/ros/humble/share/rosidl_adapter/cmake)
+[0.532s] -- Found rosidl_generator_cpp: 3.1.9 (/opt/ros/humble/share/rosidl_generator_cpp/cmake)
+[0.542s] -- Using all available rosidl_typesupport_c: rosidl_typesupport_fastrtps_c;rosidl_typesupport_introspection_c
+[0.555s] -- Using all available rosidl_typesupport_cpp: rosidl_typesupport_fastrtps_cpp;rosidl_typesupport_introspection_cpp
+[0.588s] -- Found rmw_implementation_cmake: 6.1.4 (/opt/ros/humble/share/rmw_implementation_cmake/cmake)
+[0.590s] -- Found rmw_fastrtps_cpp: 6.2.10 (/opt/ros/humble/share/rmw_fastrtps_cpp/cmake)
+[0.669s] -- Found OpenSSL: /usr/lib/x86_64-linux-gnu/libcrypto.so (found version "3.0.2")  
+[0.687s] -- Found FastRTPS: /opt/ros/humble/include  
+[0.718s] -- Using RMW implementation 'rmw_fastrtps_cpp' as default
+[0.725s] -- Looking for pthread.h
+[0.781s] -- Looking for pthread.h - found
+[0.782s] -- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+[0.838s] -- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+[0.838s] -- Found Threads: TRUE  
+[0.883s] -- Found geometry_msgs: 4.9.2 (/opt/ros/humble/share/geometry_msgs/cmake)
+[0.894s] -- Found visualization_msgs: 4.9.2 (/opt/ros/humble/share/visualization_msgs/cmake)
+[0.928s] [31mCMake Error at CMakeLists.txt:14 (find_package):
+[0.928s]   By not providing "Findauto_aim_interfaces.cmake" in CMAKE_MODULE_PATH this
+[0.928s]   project has asked CMake to find a package configuration file provided by
+[0.928s]   "auto_aim_interfaces", but CMake did not find one.
+[0.929s] 
+[0.929s]   Could not find a package configuration file provided by
+[0.929s]   "auto_aim_interfaces" with any of the following names:
+[0.929s] 
+[0.929s]     auto_aim_interfacesConfig.cmake
+[0.929s]     auto_aim_interfaces-config.cmake
+[0.929s] 
+[0.929s]   Add the installation prefix of "auto_aim_interfaces" to CMAKE_PREFIX_PATH
+[0.929s]   or set "auto_aim_interfaces_DIR" to a directory containing one of the above
+[0.929s]   files.  If "auto_aim_interfaces" provides a separate development package or
+[0.929s]   SDK, be sure it has been installed.
+[0.929s] 
+[0.929s] [0m
+[0.929s] -- Configuring incomplete, errors occurred!
+[0.929s] See also "/home/hu/outpost_dev/src/rm_auto_aim/gimbal_controller/build/gimbal_controller/CMakeFiles/CMakeOutput.log".
+[0.938s] Invoked command in '/home/hu/outpost_dev/src/rm_auto_aim/gimbal_controller/build/gimbal_controller' returned '1': CMAKE_PREFIX_PATH=/opt/ros/humble /usr/bin/cmake /home/hu/outpost_dev/src/rm_auto_aim/gimbal_controller -DCMAKE_INSTALL_PREFIX=/home/hu/outpost_dev/src/rm_auto_aim/gimbal_controller/install/gimbal_controller

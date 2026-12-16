@@ -1,0 +1,14 @@
+/gimbal_controller:
+  ros__parameters:
+    rk4:
+      v0: 26.0
+      g: 9.80089
+      mass: 0.003
+      radius: 0.008
+      rho: 1.205
+      cd: 0.0           
+      max_iter: 20
+      pitch_min: -0.35
+      pitch_max: 0.35
+
+  

@@ -1,0 +1,68 @@
+[0.000000] (-) TimerEvent: {}
+[0.000240] (gimbal_controller) JobQueued: {'identifier': 'gimbal_controller', 'dependencies': OrderedDict()}
+[0.000307] (gimbal_controller) JobStarted: {'identifier': 'gimbal_controller'}
+[0.006462] (gimbal_controller) JobProgress: {'identifier': 'gimbal_controller', 'progress': 'cmake'}
+[0.006974] (gimbal_controller) Command: {'cmd': ['/usr/bin/cmake', '/home/hu/outpost_dev/src/rm_auto_aim/gimbal_controller', '-DCMAKE_INSTALL_PREFIX=/home/hu/outpost_dev/src/rm_auto_aim/gimbal_controller/install/gimbal_controller'], 'cwd': '/home/hu/outpost_dev/src/rm_auto_aim/gimbal_controller/build/gimbal_controller', 'env': OrderedDict([('GJS_DEBUG_TOPICS', 'JS ERROR;JS LOG'), ('EGL_PLATFORM', 'wayland'), ('LESSOPEN', '| /usr/bin/lesspipe %s'), ('LANGUAGE', 'zh_CN:zh'), ('USER', 'hu'), ('XDG_SESSION_TYPE', 'wayland'), ('GIT_ASKPASS', '/usr/share/code/resources/app/extensions/git/dist/askpass.sh'), ('SHLVL', '1'), ('LD_LIBRARY_PATH', '/opt/ros/humble/opt/rviz_ogre_vendor/lib:/opt/ros/humble/lib/x86_64-linux-gnu:/opt/ros/humble/lib'), ('HOME', '/home/hu'), ('CHROME_DESKTOP', 'com.microsoft.VSCode.desktop'), ('OLDPWD', '/home/hu/outpost_dev/src/rm_auto_aim/gimbal_controller/src'), ('TERM_PROGRAM_VERSION', '1.141.0'), ('DESKTOP_SESSION', 'ubuntu'), ('NVM_BIN', '/home/hu/.nvm/versions/node/v18.20.8/bin'), ('NVM_INC', '/home/hu/.nvm/versions/node/v18.20.8/include/node'), ('GIO_LAUNCHED_DESKTOP_FILE', '/usr/share/applications/com.microsoft.VSCode.desktop'), ('ROS_PYTHON_VERSION', '3'), ('GNOME_SHELL_SESSION_MODE', 'ubuntu'), ('GTK_MODULES', 'gail:atk-bridge'), ('VSCODE_GIT_ASKPASS_MAIN', '/usr/share/code/resources/app/extensions/git/dist/askpass-main.js'), ('VSCODE_GIT_ASKPASS_NODE', '/usr/share/code/code'), ('MANAGERPID', '1642'), ('PYDEVD_DISABLE_FILE_VALIDATION', '1'), ('SYSTEMD_EXEC_PID', '1826'), ('BUNDLED_DEBUGPY_PATH', '/home/hu/.vscode/extensions/ms-python.debugpy-2026.6.0-linux-x64/bundled/libs/debugpy'), ('IM_CONFIG_CHECK_ENV', '1'), ('VSCODE_PYTHON_AUTOACTIVATE_GUARD', '1'), ('DBUS_SESSION_BUS_ADDRESS', 'unix:path=/run/user/1000/bus'), ('COLORTERM', 'truecolor'), ('GIO_LAUNCHED_DESKTOP_FILE_PID', '3393'), ('NVM_DIR', '/home/hu/.nvm'), ('IM_CONFIG_PHASE', '1'), ('WAYLAND_DISPLAY', 'wayland-0'), ('ROS_DISTRO', 'humble'), ('LOGNAME', 'hu'), ('JOURNAL_STREAM', '8:22546'), ('_', '/usr/bin/colcon'), ('ROS_VERSION', '2'), ('XDG_SESSION_CLASS', 'user'), ('USERNAME', 'hu'), ('TERM', 'xterm-256color'), ('GNOME_DESKTOP_SESSION_ID', 'this-is-deprecated'), ('FC_FONTATIONS', '1'), ('ROS_LOCALHOST_ONLY', '0'), ('PATH', '/home/hu/.local/share/pnpm/bin:/home/hu/.local/bin:/home/hu/.local/share/pnpm/bin:/home/hu/.nvm/versions/node/v18.20.8/bin:/opt/ros/humble/bin:/home/hu/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/snap/bin:/home/hu/.vscode/extensions/ms-python.debugpy-2026.6.0-linux-x64/bundled/scripts/noConfigScripts'), ('SESSION_MANAGER', 'local/hu:@/tmp/.ICE-unix/1797,unix/hu:/tmp/.ICE-unix/1797'), ('INVOCATION_ID', '93ab71c96d314308b98a58046a015a76'), ('XDG_MENU_PREFIX', 'gnome-'), ('GNOME_SETUP_DISPLAY', ':1'), ('XDG_RUNTIME_DIR', '/run/user/1000'), ('DISPLAY', ':0'), ('VSCODE_DEBUGPY_ADAPTER_ENDPOINTS', '/home/hu/.vscode/extensions/ms-python.debugpy-2026.6.0-linux-x64/.noConfigDebugAdapterEndpoints/endpoint-b203f059200fa066.txt'), ('LANG', 'zh_CN.UTF-8'), ('XDG_CURRENT_DESKTOP', 'ubuntu:GNOME'), ('PYTHONSTARTUP', '/home/hu/.config/Code/User/workspaceStorage/ca930f265ad3d258b5b39992b1c57da4/ms-python.python/pythonrc.py'), ('XMODIFIERS', '@im=ibus'), ('XDG_SESSION_DESKTOP', 'ubuntu'), ('XAUTHORITY', '/run/user/1000/.mutter-Xwaylandauth.FNTOZ3'), ('LS_COLORS', 'rs=0:di=01;34:ln=01;36:mh=00:pi=40;33:so=01;35:do=01;35:bd=40;33;01:cd=40;33;01:or=40;31;01:mi=00:su=37;41:sg=30;43:ca=30;41:tw=30;42:ow=34;42:st=37;44:ex=01;32:*.tar=01;31:*.tgz=01;31:*.arc=01;31:*.arj=01;31:*.taz=01;31:*.lha=01;31:*.lz4=01;31:*.lzh=01;31:*.lzma=01;31:*.tlz=01;31:*.txz=01;31:*.tzo=01;31:*.t7z=01;31:*.zip=01;31:*.z=01;31:*.dz=01;31:*.gz=01;31:*.lrz=01;31:*.lz=01;31:*.lzo=01;31:*.xz=01;31:*.zst=01;31:*.tzst=01;31:*.bz2=01;31:*.bz=01;31:*.tbz=01;31:*.tbz2=01;31:*.tz=01;31:*.deb=01;31:*.rpm=01;31:*.jar=01;31:*.war=01;31:*.ear=01;31:*.sar=01;31:*.rar=01;31:*.alz=01;31:*.ace=01;31:*.zoo=01;31:*.cpio=01;31:*.7z=01;31:*.rz=01;31:*.cab=01;31:*.wim=01;31:*.swm=01;31:*.dwm=01;31:*.esd=01;31:*.jpg=01;35:*.jpeg=01;35:*.mjpg=01;35:*.mjpeg=01;35:*.gif=01;35:*.bmp=01;35:*.pbm=01;35:*.pgm=01;35:*.ppm=01;35:*.tga=01;35:*.xbm=01;35:*.xpm=01;35:*.tif=01;35:*.tiff=01;35:*.png=01;35:*.svg=01;35:*.svgz=01;35:*.mng=01;35:*.pcx=01;35:*.mov=01;35:*.mpg=01;35:*.mpeg=01;35:*.m2v=01;35:*.mkv=01;35:*.webm=01;35:*.webp=01;35:*.ogm=01;35:*.mp4=01;35:*.m4v=01;35:*.mp4v=01;35:*.vob=01;35:*.qt=01;35:*.nuv=01;35:*.wmv=01;35:*.asf=01;35:*.rm=01;35:*.rmvb=01;35:*.flc=01;35:*.avi=01;35:*.fli=01;35:*.flv=01;35:*.gl=01;35:*.dl=01;35:*.xcf=01;35:*.xwd=01;35:*.yuv=01;35:*.cgm=01;35:*.emf=01;35:*.ogv=01;35:*.ogx=01;35:*.aac=00;36:*.au=00;36:*.flac=00;36:*.m4a=00;36:*.mid=00;36:*.midi=00;36:*.mka=00;36:*.mp3=00;36:*.mpc=00;36:*.ogg=00;36:*.ra=00;36:*.wav=00;36:*.oga=00;36:*.opus=00;36:*.spx=00;36:*.xspf=00;36:'), ('VSCODE_GIT_IPC_HANDLE', '/run/user/1000/vscode-git-a4bfdd6a3e.sock'), ('TERM_PROGRAM', 'vscode'), ('SSH_AGENT_LAUNCHER', 'gnome-keyring'), ('SSH_AUTH_SOCK', '/run/user/1000/keyring/ssh'), ('AMENT_PREFIX_PATH', '/opt/ros/humble'), ('SHELL', '/bin/bash'), ('QT_ACCESSIBILITY', '1'), ('GDMSESSION', 'ubuntu'), ('LESSCLOSE', '/usr/bin/lesspipe %s %s'), ('GJS_DEBUG_OUTPUT', 'stderr'), ('VSCODE_GIT_ASKPASS_EXTRA_ARGS', ''), ('QT_IM_MODULE', 'ibus'), ('PWD', '/home/hu/outpost_dev/src/rm_auto_aim/gimbal_controller/build/gimbal_controller'), ('XDG_CONFIG_DIRS', '/etc/xdg/xdg-ubuntu:/etc/xdg'), ('NVM_CD_FLAGS', ''), ('XDG_DATA_DIRS', '/usr/share/ubuntu:/usr/local/share/:/usr/share/:/var/lib/snapd/desktop'), ('PYTHONPATH', '/opt/ros/humble/lib/python3.10/site-packages:/opt/ros/humble/local/lib/python3.10/dist-packages'), ('COLCON', '1'), ('PNPM_HOME', '/home/hu/.local/share/pnpm'), ('CMAKE_PREFIX_PATH', '/opt/ros/humble')]), 'shell': False}
+[0.099536] (-) TimerEvent: {}
+[0.125961] (gimbal_controller) StdoutLine: {'line': b'-- The C compiler identification is GNU 11.4.0\n'}
+[0.172837] (gimbal_controller) StdoutLine: {'line': b'-- The CXX compiler identification is GNU 11.4.0\n'}
+[0.182952] (gimbal_controller) StdoutLine: {'line': b'-- Detecting C compiler ABI info\n'}
+[0.199631] (-) TimerEvent: {}
+[0.245529] (gimbal_controller) StdoutLine: {'line': b'-- Detecting C compiler ABI info - done\n'}
+[0.249630] (gimbal_controller) StdoutLine: {'line': b'-- Check for working C compiler: /usr/bin/cc - skipped\n'}
+[0.250318] (gimbal_controller) StdoutLine: {'line': b'-- Detecting C compile features\n'}
+[0.250863] (gimbal_controller) StdoutLine: {'line': b'-- Detecting C compile features - done\n'}
+[0.253336] (gimbal_controller) StdoutLine: {'line': b'-- Detecting CXX compiler ABI info\n'}
+[0.299731] (-) TimerEvent: {}
+[0.315698] (gimbal_controller) StdoutLine: {'line': b'-- Detecting CXX compiler ABI info - done\n'}
+[0.319826] (gimbal_controller) StdoutLine: {'line': b'-- Check for working CXX compiler: /usr/bin/c++ - skipped\n'}
+[0.319974] (gimbal_controller) StdoutLine: {'line': b'-- Detecting CXX compile features\n'}
+[0.320234] (gimbal_controller) StdoutLine: {'line': b'-- Detecting CXX compile features - done\n'}
+[0.326571] (gimbal_controller) StdoutLine: {'line': b'-- Found ament_cmake: 1.3.14 (/opt/ros/humble/share/ament_cmake/cmake)\n'}
+[0.399848] (-) TimerEvent: {}
+[0.420841] (gimbal_controller) StdoutLine: {'line': b'-- Found Python3: /usr/bin/python3 (found version "3.10.12") found components: Interpreter \n'}
+[0.483503] (gimbal_controller) StdoutLine: {'line': b'-- Found rclcpp: 16.0.21 (/opt/ros/humble/share/rclcpp/cmake)\n'}
+[0.499960] (-) TimerEvent: {}
+[0.520267] (gimbal_controller) StdoutLine: {'line': b'-- Found rosidl_generator_c: 3.1.9 (/opt/ros/humble/share/rosidl_generator_c/cmake)\n'}
+[0.524448] (gimbal_controller) StdoutLine: {'line': b'-- Found rosidl_adapter: 3.1.9 (/opt/ros/humble/share/rosidl_adapter/cmake)\n'}
+[0.531771] (gimbal_controller) StdoutLine: {'line': b'-- Found rosidl_generator_cpp: 3.1.9 (/opt/ros/humble/share/rosidl_generator_cpp/cmake)\n'}
+[0.542260] (gimbal_controller) StdoutLine: {'line': b'-- Using all available rosidl_typesupport_c: rosidl_typesupport_fastrtps_c;rosidl_typesupport_introspection_c\n'}
+[0.555027] (gimbal_controller) StdoutLine: {'line': b'-- Using all available rosidl_typesupport_cpp: rosidl_typesupport_fastrtps_cpp;rosidl_typesupport_introspection_cpp\n'}
+[0.588112] (gimbal_controller) StdoutLine: {'line': b'-- Found rmw_implementation_cmake: 6.1.4 (/opt/ros/humble/share/rmw_implementation_cmake/cmake)\n'}
+[0.590523] (gimbal_controller) StdoutLine: {'line': b'-- Found rmw_fastrtps_cpp: 6.2.10 (/opt/ros/humble/share/rmw_fastrtps_cpp/cmake)\n'}
+[0.600028] (-) TimerEvent: {}
+[0.669173] (gimbal_controller) StdoutLine: {'line': b'-- Found OpenSSL: /usr/lib/x86_64-linux-gnu/libcrypto.so (found version "3.0.2")  \n'}
+[0.687235] (gimbal_controller) StdoutLine: {'line': b'-- Found FastRTPS: /opt/ros/humble/include  \n'}
+[0.700153] (-) TimerEvent: {}
+[0.718046] (gimbal_controller) StdoutLine: {'line': b"-- Using RMW implementation 'rmw_fastrtps_cpp' as default\n"}
+[0.725385] (gimbal_controller) StdoutLine: {'line': b'-- Looking for pthread.h\n'}
+[0.781548] (gimbal_controller) StdoutLine: {'line': b'-- Looking for pthread.h - found\n'}
+[0.781869] (gimbal_controller) StdoutLine: {'line': b'-- Performing Test CMAKE_HAVE_LIBC_PTHREAD\n'}
+[0.800235] (-) TimerEvent: {}
+[0.837698] (gimbal_controller) StdoutLine: {'line': b'-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success\n'}
+[0.838455] (gimbal_controller) StdoutLine: {'line': b'-- Found Threads: TRUE  \n'}
+[0.883648] (gimbal_controller) StdoutLine: {'line': b'-- Found geometry_msgs: 4.9.2 (/opt/ros/humble/share/geometry_msgs/cmake)\n'}
+[0.893887] (gimbal_controller) StdoutLine: {'line': b'-- Found visualization_msgs: 4.9.2 (/opt/ros/humble/share/visualization_msgs/cmake)\n'}
+[0.900337] (-) TimerEvent: {}
+[0.928314] (gimbal_controller) StderrLine: {'line': b'\x1b[31mCMake Error at CMakeLists.txt:14 (find_package):\n'}
+[0.928609] (gimbal_controller) StderrLine: {'line': b'  By not providing "Findauto_aim_interfaces.cmake" in CMAKE_MODULE_PATH this\n'}
+[0.928698] (gimbal_controller) StderrLine: {'line': b'  project has asked CMake to find a package configuration file provided by\n'}
+[0.928766] (gimbal_controller) StderrLine: {'line': b'  "auto_aim_interfaces", but CMake did not find one.\n'}
+[0.928832] (gimbal_controller) StderrLine: {'line': b'\n'}
+[0.928894] (gimbal_controller) StderrLine: {'line': b'  Could not find a package configuration file provided by\n'}
+[0.928953] (gimbal_controller) StderrLine: {'line': b'  "auto_aim_interfaces" with any of the following names:\n'}
+[0.929033] (gimbal_controller) StderrLine: {'line': b'\n'}
+[0.929097] (gimbal_controller) StderrLine: {'line': b'    auto_aim_interfacesConfig.cmake\n'}
+[0.929154] (gimbal_controller) StderrLine: {'line': b'    auto_aim_interfaces-config.cmake\n'}
+[0.929211] (gimbal_controller) StderrLine: {'line': b'\n'}
+[0.929266] (gimbal_controller) StderrLine: {'line': b'  Add the installation prefix of "auto_aim_interfaces" to CMAKE_PREFIX_PATH\n'}
+[0.929323] (gimbal_controller) StderrLine: {'line': b'  or set "auto_aim_interfaces_DIR" to a directory containing one of the above\n'}
+[0.929380] (gimbal_controller) StderrLine: {'line': b'  files.  If "auto_aim_interfaces" provides a separate development package or\n'}
+[0.929438] (gimbal_controller) StderrLine: {'line': b'  SDK, be sure it has been installed.\n'}
+[0.929499] (gimbal_controller) StderrLine: {'line': b'\n'}
+[0.929557] (gimbal_controller) StderrLine: {'line': b'\x1b[0m\n'}
+[0.929613] (gimbal_controller) StdoutLine: {'line': b'-- Configuring incomplete, errors occurred!\n'}
+[0.929684] (gimbal_controller) StdoutLine: {'line': b'See also "/home/hu/outpost_dev/src/rm_auto_aim/gimbal_controller/build/gimbal_controller/CMakeFiles/CMakeOutput.log".\n'}
+[0.937361] (gimbal_controller) CommandEnded: {'returncode': 1}
+[0.955395] (gimbal_controller) JobEnded: {'identifier': 'gimbal_controller', 'rc': 1}
+[0.965866] (-) EventReactorShutdown: {}

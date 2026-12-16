@@ -183,6 +183,17 @@
     max_iter: 10
     # 停止迭代的最小误差(单位m)
     stop_error: 0.001
+    
+    # 关于rk4迭代的参数追加
+    rk4.v0: 26.0
+    rk4.g: 9.80089
+    rk4.mass: 0.003
+    rk4.radius: 0.008
+    rk4.rho: 1.205
+    rk4.cd: 0.0           
+    rk4.max_iter: 20
+    rk4.pitch_min: -0.35
+    rk4.pitch_max: 0.35
 
 /video_pub:
   ros__parameters:

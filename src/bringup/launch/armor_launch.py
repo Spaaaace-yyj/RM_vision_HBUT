@@ -19,6 +19,9 @@ def generate_launch_description():
     ros_bag_mode = LaunchConfiguration('ros_bag_mode')
     tracker_overlay_debug = LaunchConfiguration('tracker_overlay_debug')
     use_mujoco = LaunchConfiguration('use_mujoco')
+    outpost_v_yaw = LaunchConfiguration('outpost_v_yaw')
+    outpost_spin_sign = LaunchConfiguration('outpost_spin_sign')
+    outpost_mode = LaunchConfiguration('outpost_mode')
     
     declare_use_serial_cmd = DeclareLaunchArgument(
         'use_serial',
@@ -48,6 +51,18 @@ def generate_launch_description():
         description='MuJoCo 仿真模式：只启动 detector/tracker/overlay/gimbal_controller，'
                     '不启动相机、串口、robot_state_publisher、joint_state_publisher'
     )
+    declare_outpost_v_yaw_cmd = DeclareLaunchArgument(
+        'outpost_v_yaw',
+        default_value='2.51327412287',
+        description='前哨站转速先验 rad/s；仿真里要和 sim_outpost.yaml 的 outpost_angular_speed 一致')
+    declare_outpost_spin_sign_cmd = DeclareLaunchArgument(
+        'outpost_spin_sign',
+        default_value='0.0',
+        description='前哨站转向覆盖：0=自动判，1=逆时针，-1=顺时针；仿真方向对不上时手动指定')
+    declare_outpost_mode_cmd = DeclareLaunchArgument(
+        'outpost_mode',
+        default_value='True',
+        description='启动模式：True=前哨站，False=四板；运行时仍可被 /sim/outpost_enabled 切换')
 
     # params file path
     params_file = os.path.join(
@@ -130,8 +145,11 @@ def generate_launch_description():
         output='screen',
         emulate_tty=True,
         parameters=[detector_params, {'use_sim_time': use_sim_time,
+                                      'outpost_mode': outpost_mode,
                                       # 仿真灯条受渲染抗锯齿影响，长度比真车略短；放宽配对阈值。
-                                      'armor.min_light_ratio': 0.6}],
+                                      'armor.min_light_ratio': 0.6,
+                                      # 仿真跑动态前哨站时关掉检测调试图，降低 1280x1024 高频发布开销。
+                                      'debug': False}],
         condition=IfCondition(use_mujoco),
         arguments=['--ros-args', '--log-level', 'armor_detector:=INFO'],
     )
@@ -155,8 +173,11 @@ def generate_launch_description():
         executable='armor_tracker_node',
         output='screen',
         emulate_tty=True,
-        parameters=[processor_params, {'use_sim_time': use_sim_time}],
-        arguments=['--ros-args', '--log-level', 'armor_tracker:=DEBUG'],
+        parameters=[processor_params, {'use_sim_time': use_sim_time,
+                                      'outpost_mode': outpost_mode,
+                                      'outpost_v_yaw': outpost_v_yaw,
+                                      'outpost_spin_sign': outpost_spin_sign}],
+        arguments=['--ros-args', '--log-level', 'armor_tracker:=INFO'],
     )
 
     tracker_overlay_node = Node(
@@ -197,7 +218,9 @@ def generate_launch_description():
         name='gimbal_controller',
         output='screen',
         emulate_tty=True,
-        parameters=[controller_params, {'use_sim_time': use_sim_time}],
+        parameters=[controller_params, {'use_sim_time': use_sim_time,
+                                        'outpost_mode': outpost_mode,
+                                        'sim_recenter_on_lost': True}],
     )
     
     serial_node = Node(
@@ -286,6 +309,9 @@ def generate_launch_description():
         declare_use_sim_time_cmd,
         declare_use_mujoco_cmd,
         declare_tracker_overlay_debug_cmd,
+        declare_outpost_v_yaw_cmd,
+        declare_outpost_spin_sign_cmd,
+        declare_outpost_mode_cmd,
 
         # 真车：相机 + detector 在同一个容器里（use_mujoco=False 时才启动）
         mv_camera_detector_container,
