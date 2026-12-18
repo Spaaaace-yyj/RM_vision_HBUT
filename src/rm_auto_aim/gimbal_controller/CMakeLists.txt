@@ -12,6 +12,7 @@ find_package(Eigen3 REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(visualization_msgs REQUIRED)
 find_package(auto_aim_interfaces REQUIRED)
+
 add_subdirectory(third_party/TinyMPC)
 
 if(BUILD_TESTING)
@@ -26,7 +27,7 @@ if(BUILD_TESTING)
   ament_lint_auto_find_test_dependencies()
 endif()
 
-add_executable(gimbal_controller src/gimbal_controller_node.cpp src/coordsolver.cpp src/sinScanner.cpp)
+add_executable(gimbal_controller src/jiesuan_RK4.cpp src/gimbal_controller_node.cpp src/coordsolver.cpp src/sinScanner.cpp )
 ament_target_dependencies(gimbal_controller
         rclcpp
         Eigen3

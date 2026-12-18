@@ -3,9 +3,11 @@
 //
 
 #include "../include/gimbal_controller/gimbal_controller_node.h"
+#include "gimbal_controller/jiesuan_RK4.h"
 
 GimbalControllerNode::GimbalControllerNode() : Node("GimbalControllerNode")
 {
+   
     //参数初始化
     shoot_speed_ = declare_parameter("shoot_speed", 15.0);
     shoot_delay_ = declare_parameter("shoot_delay", 0.4);
@@ -38,7 +40,25 @@ GimbalControllerNode::GimbalControllerNode() : Node("GimbalControllerNode")
     mpc_enable_ = declare_parameter("mpc.enable", true);
     mpc_enable_param_ = mpc_enable_;
 
+     param p;
+    // 从 YAML 读取参数，提供默认值兜底
+    p.v0 = this->declare_parameter<double>("rk4.v0", shoot_speed_); // 可以直接用原版的弹速，或者单独配
+    p.g = this->declare_parameter<double>("rk4.g", 9.81);
+    p.mass = this->declare_parameter<double>("rk4.mass", 0.003);
+    p.radius = this->declare_parameter<double>("rk4.radius", 0.008);
+    p.rho = this->declare_parameter<double>("rk4.rho", 1.205);
+    p.cd = this->declare_parameter<double>("rk4.cd", 0.4);
+    p.max_iter = this->declare_parameter<int>("rk4.max_iter", 20);
+    p.pitch_min = this->declare_parameter<double>("rk4.pitch_min", -0.35);
+    p.pitch_max = this->declare_parameter<double>("rk4.pitch_max", 0.35);
+    
+    rk4_solver_ = std::make_shared<BallisticSolver>(p);
+// ...
+
     use_sim_interface_ = declare_parameter("use_sim_interface", false);
+    // 仿真专用：目标丢失时把云台回正到视野中心，避免 tracker 丢锁后云台停在
+    // 偏角上、目标跑出相机再也回不来。真车默认关。
+    sim_recenter_on_lost_ = declare_parameter("sim_recenter_on_lost", false);
 
     // 前哨站模式：三块装甲板绕同一竖直轴旋转、高度各不相同。
     // 该模式下按板序号给每块板加固定的高度偏移（仿真实测值）。
@@ -414,7 +434,9 @@ void GimbalControllerNode::TargetCallback(auto_aim_interfaces::msg::Target::Shar
     double dz = msg->dz;
     double v_yaw = msg->v_yaw;
     double armor_witch = msg->type == "large" ? 0.225 : 0.135;
-    size_t a_n = msg->armors_num;
+    // tracking=false 时 tracker 可能仍带上一帧的 armors_num/position；不能继续当目标用，
+    // 否则云台会对着过期位置瞄，fire 也会被错误逻辑压住。
+    size_t a_n = msg->tracking ? msg->armors_num : 0;
     // if (!msg->tracking) lock_armor_idx_ = -1;
 
     // 前哨站没锁定的时候不许瞄、不许开火。
@@ -428,6 +450,13 @@ void GimbalControllerNode::TargetCallback(auto_aim_interfaces::msg::Target::Shar
         std_msgs::msg::Bool stop_fire;
         stop_fire.data = false;
         sim_fire_pub_->publish(stop_fire);  // 仿真那边收到 false 会立刻停火
+        if (sim_recenter_on_lost_) {
+            std_msgs::msg::Float64 zero_pitch, zero_yaw;
+            zero_pitch.data = 0.0;
+            zero_yaw.data = 0.0;
+            sim_gimbal_pitch_pub_->publish(zero_pitch);
+            sim_gimbal_yaw_pub_->publish(zero_yaw);
+        }
         return;
     }
     hold_fire_ = false;  // 锁定了，恢复正常瞄准和开火
@@ -513,24 +542,28 @@ void GimbalControllerNode::TargetCallback(auto_aim_interfaces::msg::Target::Shar
 
         //todo:英雄的弹道解算是不是应该考虑空气摩擦？
         //抛物线弹道解算，忽略空气摩擦
-        BulletPitchResult bullet_pitch_result = calcBallisticPitch(shoot_speed_,
-                                                                   std::sqrt(
-                                                                       point_c.x * point_c.x + point_c.y * point_c.y) -
-                                                                   r1, point_c.z);
+       // 1. 第一次调用 RK4：用目标当前位置算“真实物理飞行时间”
+        // ==========================================
 
-        //求解失败退化到直线
-        if (!bullet_pitch_result.success)
-        {
-            bullet_pitch_result.fly_time = std::sqrt(xc * xc + yc * yc) / shoot_speed_;
-            RCLCPP_WARN(this->get_logger(), "bullet cal faild");
-        }
-        else
-        {
-            // RCLCPP_INFO(this->get_logger(), "bullet_pitch = %f, fly_time = %f", bullet_pitch_result.pitch, bullet_pitch_result.fly_time);
+        // 假设 base 到枪口的水平距离是 0.48 米
+        double muzzle_offset = 0.48;
+
+        // 用代码里接收到的真实云台角度（或者用 gimbal_yaw_）
+        double real_gun_x = muzzle_offset * cos(gimbal_pitch_) * cos(gimbal_yaw_);
+        double real_gun_y = muzzle_offset * cos(gimbal_pitch_) * sin(gimbal_yaw_);
+        double real_gun_z = muzzle_offset * sin(gimbal_pitch_);
+
+        AimResult time_calc = rk4_solver_->solve(real_gun_x, real_gun_y, real_gun_z, point_c.x, point_c.y, point_c.z);
+        double real_fly_time;
+        if (time_calc.converged) {
+            real_fly_time = time_calc.fly_time; 
+        } else {
+            real_fly_time = std::sqrt(point_c.x * point_c.x + point_c.y * point_c.y) / shoot_speed_;//没收敛用直线时间兜底
+            RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 1000, "RK4 算时间失败，退回粗略时间");
         }
 
         // 子弹飞行时间加上发单延迟和云台延迟
-        double delay_translation = shoot_delay_ + bullet_pitch_result.fly_time;
+        double delay_translation = shoot_delay_ + real_fly_time;
 
         // 整车预测坐标
         geometry_msgs::msg::Point point_c_pre;
@@ -539,7 +572,7 @@ void GimbalControllerNode::TargetCallback(auto_aim_interfaces::msg::Target::Shar
         point_c_pre.z = point_c.z + velocity_c.z * delay_translation;
 
         // 整车角度预测，子弹飞行时间加上发单延迟
-        double delay_spin = shoot_delay_spin_ + bullet_pitch_result.fly_time;
+        double delay_spin = shoot_delay_spin_ + real_fly_time;
         double yaw_pre = yaw + angular_v_c.z * delay_spin;
 
         //装甲板坐标预测
@@ -658,27 +691,32 @@ void GimbalControllerNode::TargetCallback(auto_aim_interfaces::msg::Target::Shar
             z = points_a[index].z;
         }
 
-        auto_aim_interfaces::msg::DebugController debug_msg;
-        // 计算需要击打的装甲板的云台姿态
-        //pitch不用预测的点，速度噪声会导致预测点的高度出现跳跃
-        BulletPitchResult bullet_pitch_send = calcBallisticPitch(shoot_speed_,
-                                                                 std::sqrt(
-                                                                     points_a[index].x * points_a[index].x + points_a[
-                                                                         index].y * points_a[index].y),
-                                                                 points_a[index].z);
-        if (bullet_pitch_send.success && is_pitch_gain_)
-        {
-            send_pitch = bullet_pitch_send.pitch;
+       auto_aim_interfaces::msg::DebugController debug_msg;
+        
+        // ==========================================
+        // 2. 第二次调用 RK4：用预测后的 (x,y) 算最终精确枪口角度
+        // ==========================================
+        AimResult ret = rk4_solver_->solve(real_gun_x, real_gun_y, real_gun_z, x, y, points_a[index].z);
+        
+        if (ret.converged) {
+            send_pitch = ret.pitch;
+            send_yaw = -ret.yaw; 
+        } else {
+            send_pitch = atan2(points_a[index].z, sqrt(x*x + y*y));//不收敛用直线瞄准兜底
+            send_yaw = -atan2(y, x);
+            RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 1000, "RK4 算发射角失败，退回直线瞄准");
         }
-        else
-        {
-            send_pitch = atan2(points_a[index].z,
-                               sqrt(points_a[index].x * points_a[index].x + points_a[index].y * points_a[index].y));
-        }
-        send_yaw = -atan2(y, x);
         send_is_fire = 0;
+        //新增一项大于5米时的pitch角度回拉
+        double dist = sqrt(x*x + y*y);
+        if (dist > 5){
+            send_pitch= send_pitch-(dist-5)*0.0015;
+        }
+        
         pitch_ref_ = send_pitch;
         yaw_ref_ = send_yaw;
+
+
 
         bool mpc_used = false;
         AimReference center_ref;
@@ -712,6 +750,7 @@ void GimbalControllerNode::TargetCallback(auto_aim_interfaces::msg::Target::Shar
             yaw_start_vel,
             pitch_start_vel,
             center_ref);
+            yaw0=send_yaw;
 
         if (trajectory_ready)
         {
@@ -720,8 +759,11 @@ void GimbalControllerNode::TargetCallback(auto_aim_interfaces::msg::Target::Shar
             z = center_ref.z;
             index = center_ref.armor_index;
             min_yaw = center_ref.min_yaw;
-            send_yaw = center_ref.yaw;
-            send_pitch = center_ref.pitch;
+            if (outpost_mode_) {
+                // 前哨站沿用原来的朝圆心瞄准，跟踪和开火都按这条走
+                send_yaw = center_ref.yaw;
+                send_pitch = center_ref.pitch;
+            }
             // 关键：yaw_ref_ 必须跟着更新，否则开火判断用的还是上面"追板"的
             // 角度，而云台实际朝的是 center_ref（前哨站模式=圆心方向），
             // 两者之差会一直等于"板偏圆心角"，导致云台偏好几度就开火、全部横偏。
@@ -976,6 +1018,15 @@ void GimbalControllerNode::TargetCallback(auto_aim_interfaces::msg::Target::Shar
         std_msgs::msg::Bool sim_fire_msg;
         sim_fire_msg.data = false;
         sim_fire_pub_->publish(sim_fire_msg);
+        if (sim_recenter_on_lost_)
+        {
+            // 仿真里目标固定在云台前方；丢锁后回正，让相机重新看见靶标。
+            std_msgs::msg::Float64 zero_pitch, zero_yaw;
+            zero_pitch.data = 0.0;
+            zero_yaw.data = 0.0;
+            sim_gimbal_pitch_pub_->publish(zero_pitch);
+            sim_gimbal_yaw_pub_->publish(zero_yaw);
+        }
         if (sentray_mode_)
         {
             control_msg.is_fire = 0;

@@ -28,6 +28,8 @@
 
 #include "axis_tiny_mpc.h"
 
+#include "gimbal_controller/jiesuan_RK4.h"
+
 struct BulletPitchResult
 {
     bool success = false;
@@ -138,6 +140,7 @@ private:
         int armor_index = 0;
         double min_yaw = 0.0;
     };
+    std::shared_ptr<BallisticSolver> rk4_solver_;
 
     void TargetCallback(auto_aim_interfaces::msg::Target::SharedPtr msg);
 
@@ -273,6 +276,7 @@ private:
     double outpost_lock_c_yaw_ = 1e9;       // 前哨站圆心方位角（低通滤波后，1e9=未初始化）
 
     bool use_sim_interface_ = false;
+    bool sim_recenter_on_lost_ = false;
 
     // 前哨站没锁定时挂起。挂起期间不瞄也不打，避免对着错误位置开火。
     bool hold_fire_ = false;

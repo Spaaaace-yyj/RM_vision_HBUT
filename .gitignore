@@ -31,3 +31,7 @@ SIMULATION.md
 .idea/
 cmake-build-*/
 compile_commands.json
+# 子目录里误跑的 colcon 构建产物
+src/**/build/
+src/**/install/
+src/**/log/
