@@ -37,7 +37,7 @@ cv::Mat build_mask(const cv::Mat &hsv, const ColorParam &param)//生成掩码函
     }
     return mask1;
 }
-
+/*
 cv::VideoCapture cap(0);
 
 while (cap.isOpened())
@@ -118,6 +118,7 @@ while (cap.isOpened())
        angles.push_back(ang);
     }
 }
+*/
 
 
 
@@ -141,7 +142,7 @@ double RuneTracker::eval_sin(double A, double w, double phi, double B, double t)
 }
 
 // 方向投票
-double diff = wrap(raw_ref - last_raw_phase_){// 这一帧比上一帧多了多少
+void RuneTracker::vote_direction(double diff){// 这一帧比上一帧多了多少
     if (std::abs(diff) < 0.01) return;              // 差太小，不算，防止噪声
     votes_.push_back(diff > 0 ? +1 : -1);            // 大了记 +1，小了记 -1
     if (votes_.size() > 20) votes_.pop_front();      // 只留最近 20 票
@@ -152,7 +153,7 @@ double diff = wrap(raw_ref - last_raw_phase_){// 这一帧比上一帧多了多�
 // 每帧入口
 void RuneTracker::update(const std::vector<cv::Point2f>& centers,
                          const cv::Point2f& center,
-                         double t)
+                         double t)//5灯中心，能量中心，当前时间
 {
     if (centers.size() != 5) return;   // 数量不对直接返回，不推入窗口(gai)
 
@@ -262,7 +263,7 @@ bool RuneTracker::predict(double t_now, double t_delay, double& out) const //当
 
 
 
-
+/*
 RuneTracker tracker;
 // PnP
 std::vector<cv::Point3f> three_pts;//解析三维坐标
@@ -309,9 +310,9 @@ if (tracker.predict(t_now, t_delay, theta_pred)) {
 
     std::cout << "P_pred = (" << P_pred.x << ", " << P_pred.y << ", " << P_pred.z << ")\n";
     std::cout << "yaw = " << yaw * 180 / CV_PI << "°, pitch = " << pitch * 180 / CV_PI << "°\n";
-}*/
+}
 
-
+*/
 
     
 
