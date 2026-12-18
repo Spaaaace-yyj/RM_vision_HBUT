@@ -11,6 +11,7 @@
 #include <tf2_ros/transform_listener.h>
 
 #include <rclcpp/rclcpp.hpp>
+#include <std_msgs/msg/bool.hpp>
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
 #include <visualization_msgs/msg/marker_array.hpp>
 
@@ -28,6 +29,7 @@
 
 namespace rm_auto_aim
 {
+class OutpostTracker;
 using tf2_filter = tf2_ros::MessageFilter<auto_aim_interfaces::msg::Armors>;
 class ArmorTrackerNode : public rclcpp::Node
 {
@@ -39,6 +41,10 @@ private:
 
   void publishMarkers(const auto_aim_interfaces::msg::Target & target_msg);
 
+  // 前哨站的固定频率传播与发布。检测回调只负责融合，时序和检测解耦，
+  // 免得检测断一下框就停一下。
+  void outpostTimerCallback();
+
   double computeQr(double vyaw);
 
   // Maximum allowable armor distance in the XOY plane
@@ -46,6 +52,12 @@ private:
 
   // The time when the last message was received
   rclcpp::Time last_time_;
+
+  // 前哨站专用：固定频率的传播定时器和上一次传播的时刻
+  rclcpp::TimerBase::SharedPtr outpost_timer_;
+  rclcpp::Time last_propagate_time_;
+  rclcpp::Time last_outpost_init_;   // 上次重新初始化的时刻，用来限频
+  int marker_tick_ = 0;              // 标记降频用的计数
   double dt_;
 
   // Armor tracker
@@ -55,6 +67,18 @@ private:
   double r_xyz_factor, r_yaw, r_v_yaw;
   double lost_time_thres_;
   std::unique_ptr<Tracker> tracker_;
+
+  // 前哨站专用跟踪器（常驻创建，运行中可切换；outpost_mode=true 时使用）
+  bool outpost_mode_ = false;
+  std::unique_ptr<OutpostTracker> outpost_tracker_;
+
+  // 跟随仿真器的靶标开关：只勾一个时切换跟踪模式，两个都勾/都不勾则保持原模式。
+  void applyTargetMode(bool armor_on, bool outpost_on);
+  bool sim_armor_enabled_ = true;
+  bool sim_outpost_enabled_ = false;
+  rclcpp::Subscription<std_msgs::msg::Bool>::SharedPtr sim_armor_sub_;
+  rclcpp::Subscription<std_msgs::msg::Bool>::SharedPtr sim_outpost_sub_;
+  rclcpp::node_interfaces::OnSetParametersCallbackHandle::SharedPtr param_callback_handle_;
 
   // Subscriber with tf2 message_filter
   std::string target_frame_;

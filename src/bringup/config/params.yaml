@@ -14,10 +14,41 @@
 
 /armor_detector:
   ros__parameters:
+    # ── 四板靶标检测参数（改动会直接影响四板命中率，勿随意调）──
+    armor:
+      min_small_center_distance: 0.8
+      max_small_center_distance: 3.2
+      min_large_center_distance: 3.2
+      max_large_center_distance: 5.0
+      max_angle: 35.0
     debug: true
 
     detect_color: 0
+    # 前哨站模式：三块不同高度装甲板绕同一竖直轴旋转，检测结果标记为 outpost
+    outpost_mode: true
     binary_thres: 140
+
+    # ── 前哨站检测参数（独立一套，与上面的四板参数互不影响）──
+    # 前哨站灯条比四板靶标窄、板间隔 120°、板面下倾 15°，
+    # 用四板那套参数会一个都配不上。默认值已在代码里给出，这里写出来便于调整。
+    outpost:
+      binary_thres: 140 #从60改成140 看看效果
+      light:
+        min_ratio: 0.05
+        max_ratio: 1.0
+        max_angle: 40.0
+      armor:
+        min_light_ratio: 0.85
+        # 两灯条中心间距 0.1283 m 除以灯条长度 0.0596 m，同板配对的理论比值是 2.15。
+        # 之前 max_small 只给到 2.0，正对相机的板刚好掉进 2.0 到 3.2 的空档被拒掉，
+        # 只剩斜着的板能过，于是检测时有时无、解出来的距离在 1 米到 42 米之间乱跳。
+        min_small_center_distance: 1.0
+        max_small_center_distance: 2.8
+        # 前哨站三块板全是小装甲板，没有大板。把 large 区间挪到够不着的地方，
+        # 免得某几帧被判成大板，按 0.23 m 板宽解算，距离直接缩水到六成。
+        min_large_center_distance: 9.0
+        max_large_center_distance: 9.5
+        max_angle: 75.0
 
     classifier_threshold: 0.6
     ignore_classes: ["negative"]
@@ -49,6 +80,22 @@
   ros__parameters:
     target_frame: odom
 
+    # 前哨站模式：使用 OutpostTracker（三块不同高度板的 11D EKF）。
+    # 漏掉这个开关会让前哨站错误地使用四板的 4 板模型跟踪 3 块板。
+    outpost_mode: true
+    # 前哨站转速 [rad/s]。官方规则：开赛五秒内加速到 0.8π 后匀速，方向每局随机
+    # 但整局不变。这个大小视觉上测不出来，只能按规则写死 见 outpost_tracker 的说明。
+    # 仿真里 sim.yaml 的 outpost_angular_speed 也要调成 2.5133 才对得上。
+    outpost_v_yaw: 2.51327412287
+    # 转向符号。零表示自动判定，正负表示手动压住。
+    # 自动判定现在不稳：靠六次换板的高度序列定方向，但第一次换板的样本偶尔是误检，
+    # 符号会翻，而且一锁就是整局。在把判据改成用位置而不是高度之前，先手动压住。
+    outpost_spin_sign: 0.0
+    # 前哨站更新门限。检测态放松好锁上，跟踪态收紧防拖走。
+    # 转速二点五弧度每秒时一块板零点八四秒扫过一百二十度，门限太紧会跟不上。
+    outpost_acquire_distance: 1.0
+    outpost_match_distance: 0.3
+
     # 最大装甲板距离，超过这个距离直接滤掉
     max_armor_distance: 10.0
 
@@ -63,10 +110,10 @@
 
       # 连续检测多少帧后进入 TRACKING
       # 新模型初期建议小一点，先让它稳定进入 tracking
-      tracking_thres: 3
+      tracking_thres: 1
 
       # 临时丢失时间，单位 s
-      lost_time_thres: 0.3
+      lost_time_thres: 0.8
 
     ekf:
       # 平移过程噪声：xc/yc/za 的加速度噪声
@@ -99,6 +146,13 @@
 
 /gimbal_controller:
   ros__parameters:
+    # MPC 会追"装甲板"轨迹；前哨站板会转到背面，云台就被一路带跑。
+    # 关闭后改用 calcAimReferenceAtTime 的"朝圆心"逻辑（见该函数里
+    # 没有板落在 max_move_yaw 窗口内时的分支）。
+    mpc:
+      enable: false
+    # 前哨站模式：三块装甲板高度各不相同
+    outpost_mode: true
     use_sim_interface: true
 
     is_pitch_gain: false
@@ -111,10 +165,15 @@
     gimbal_delay: 0.0
 
     max_move_yaw: 20.0
+    # 前哨站云台固定朝圆心、不追板，需要放宽才能开火。
     fire_angle_threshold: 0.5
+    # 前哨站最高的那块板单独多抬多少米。它比相机高，云台瞄它时弹着点偏低打不中，
+    # 往上抬一点让俯仰够得着。板高 0.125 米，抬 0.06 米仍然落在板内。
+    # 测试用的经验值，一路加到能打中为止。正经做法是走弹道解算，见代码注释。
+    outpost_top_lift: 0.0
     timestamp_offset: 0.005
     # shoot_speed: 14.4
-    shoot_speed: 26.0
+    shoot_speed: 25.0
 
     x_gain: 0.0
     y_gain: 0.0
@@ -122,9 +181,9 @@
     pitch_gain_factor: 0.02
 
     sentray_mode: false
-    pitch_scan_range: 10.0
-    pitch_scan_f: 2.0
-    yaw_scan_speed: 70.0
+    pitch_scan_range: 0.0
+    pitch_scan_f: 0.0
+    yaw_scan_speed: 0.0
     
     # 龙格库塔法求解落点的迭代次数
     R_K_iter: 50

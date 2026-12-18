@@ -1,5 +1,6 @@
 // Copyright 2022 Chen Jun
 #include "armor_tracker/tracker_node.hpp"
+#include "armor_tracker/outpost_tracker.hpp"
 
 // STD
 #include <memory>
@@ -21,6 +22,49 @@ ArmorTrackerNode::ArmorTrackerNode(const rclcpp::NodeOptions & options)
   tracker_ = std::make_unique<Tracker>(max_match_distance, max_match_yaw_diff);
   tracker_->tracking_thres = this->declare_parameter("tracker.tracking_thres", 5);
   lost_time_thres_ = this->declare_parameter("tracker.lost_time_thres", 0.3);
+
+  // 前哨站专用跟踪器（三块不同高度装甲板绕同一竖直轴旋转）
+  // 常驻创建：运行中可跟随仿真器靶标开关切换，无需重启节点。
+  outpost_mode_ = this->declare_parameter("outpost_mode", false);
+  outpost_tracker_ = std::make_unique<OutpostTracker>(
+    max_match_distance, max_match_yaw_diff,
+    tracker_->tracking_thres, static_cast<int>(lost_time_thres_ * 25));//让状态掉慢一点 从10改成25 只是先试试～
+  if (outpost_mode_) {
+    RCLCPP_INFO(this->get_logger(), "前哨站跟踪模式已启用（outpost_mode=true）");
+  }
+
+  // ===== 跟随仿真器靶标开关（与 detector 同一套规则）=====
+  sim_armor_enabled_ = !outpost_mode_;
+  sim_outpost_enabled_ = outpost_mode_;
+  {
+    const auto sim_qos = rclcpp::QoS(rclcpp::KeepLast(1)).transient_local().reliable();
+    sim_armor_sub_ = this->create_subscription<std_msgs::msg::Bool>(
+      "/sim/armor_enabled", sim_qos,
+      [this](const std_msgs::msg::Bool::SharedPtr msg) {
+        sim_armor_enabled_ = msg->data;
+        applyTargetMode(sim_armor_enabled_, sim_outpost_enabled_);
+      });
+    sim_outpost_sub_ = this->create_subscription<std_msgs::msg::Bool>(
+      "/sim/outpost_enabled", sim_qos,
+      [this](const std_msgs::msg::Bool::SharedPtr msg) {
+        sim_outpost_enabled_ = msg->data;
+        applyTargetMode(sim_armor_enabled_, sim_outpost_enabled_);
+      });
+  }
+  param_callback_handle_ = this->add_on_set_parameters_callback(
+    [this](const std::vector<rclcpp::Parameter> & params) {
+      rcl_interfaces::msg::SetParametersResult result;
+      result.successful = true;
+      for (const auto & p : params) {
+        if (p.get_name() != "outpost_mode") continue;
+        const bool want = p.as_bool();
+        if (want == outpost_mode_) continue;
+        outpost_mode_ = want;
+        RCLCPP_INFO(this->get_logger(), "跟踪模式手动切换为 %s",
+                    want ? "OUTPOST" : "ARMOR");
+      }
+      return result;
+    });
 
   // EKF
   // 11D whole-robot model
@@ -68,6 +112,28 @@ ArmorTrackerNode::ArmorTrackerNode(const rclcpp::NodeOptions & options)
   // update_Q - process noise covariance matrix
   s2qxyz_ = declare_parameter("ekf.sigma2_q_xyz", 100.0);
   s2qyaw_ = declare_parameter("ekf.sigma2_q_yaw", 400.0);
+
+  // 前哨站跟踪器同样使用 CV 过程噪声（之前漏了这步，
+  // 导致圆心/yaw 估计抖动极大、云台按错误 yaw 追板越追越偏）
+  if (outpost_tracker_) {
+    outpost_tracker_->setProcessNoise(
+      s2qxyz_, s2qyaw_, 0.02,
+      declare_parameter("outpost_v_yaw", 0.8 * M_PI));
+    // 前哨站专用更新门限。四板用的是 tracker.max_match_distance，是另一个参数，
+    // 这里单独起一个名字，保证调前哨站不会连带改到四板。
+    // 前哨站专用更新门限。四板用的是 tracker.max_match_distance，是另一个参数，
+    // 这里单独起一个名字，保证调前哨站不会连带改到四板。
+    // 这个参数必须和 params.yaml 一致，否则 header 里的默认值永远是摆设。
+    outpost_tracker_->setPositionGate(
+      declare_parameter("outpost_match_distance", 0.3));
+    // 检测态的入场门限故意放松，先让跟踪锁上，之后再用上面那个窄门限守住
+    outpost_tracker_->setAcquireGate(
+      declare_parameter("outpost_acquire_distance", 1.0));
+    // 强制转速需要板朝向可信，我们那边朝向基本是噪声，默认先关着
+    outpost_tracker_->setFixSpin(declare_parameter("outpost_fix_spin", false));
+    // 转向符号。零表示自动判定，正负表示手动指定，实际场上方向两向都可能。
+    outpost_tracker_->setSpinSign(declare_parameter("outpost_spin_sign", 0.0));
+  }
   auto u_q = [this]() {
     Eigen::MatrixXd q = Eigen::MatrixXd::Zero(11, 11);
     const double t = dt_;
@@ -160,6 +226,33 @@ ArmorTrackerNode::ArmorTrackerNode(const rclcpp::NodeOptions & options)
   armor_marker_.color.a = 1.0;
   armor_marker_.color.r = 1.0;
   marker_pub_ = this->create_publisher<visualization_msgs::msg::MarkerArray>("/tracker/marker", 10);
+
+  // 前哨站的传播和发布走固定频率，不挂在检测回调上。
+  // 检测输出间隔实测中位三十八毫秒、尾部五百多毫秒，跟着它走的话框会停一下再猛冲。
+  // 这里按一百赫兹，用仿真时间算步长，仿真慢于实时也不会偏。
+  outpost_timer_ = this->create_wall_timer(
+    std::chrono::milliseconds(10), [this]() { outpostTimerCallback(); });
+}
+
+// 跟随仿真器靶标开关：只有"恰好勾选一个"时才切换模式。
+// 两个都勾（场景里同时有四板和前哨站）或都不勾时保持原模式。
+void ArmorTrackerNode::applyTargetMode(bool armor_on, bool outpost_on)
+{
+  if (armor_on == outpost_on) {
+    if (armor_on) {
+      RCLCPP_WARN(this->get_logger(),
+                  "ARMOR 与 OUTPOST 同时启用，跟踪模式保持不变（%s）",
+                  outpost_mode_ ? "OUTPOST" : "ARMOR");
+    }
+    return;
+  }
+  const bool want_outpost = outpost_on;
+  if (want_outpost == outpost_mode_) return;
+  outpost_mode_ = want_outpost;
+  // 同步刷新参数存储，这样 ros2 param get 看到的就是真实生效的模式
+  this->set_parameter(rclcpp::Parameter("outpost_mode", want_outpost));
+  RCLCPP_INFO(this->get_logger(), "跟踪模式已切换为 %s（跟随仿真器靶标开关）",
+              want_outpost ? "OUTPOST" : "ARMOR");
 }
 
 void ArmorTrackerNode::armorsCallback(const auto_aim_interfaces::msg::Armors::SharedPtr armors_msg)
@@ -199,6 +292,30 @@ void ArmorTrackerNode::armorsCallback(const auto_aim_interfaces::msg::Armors::Sh
   rclcpp::Time time = armors_msg->header.stamp;
   target_msg.header.stamp = time;
   target_msg.header.frame_id = target_frame_;
+
+  // ===== 前哨站路径：使用专用 OutpostTracker（三块不同高度板）=====
+  if (outpost_mode_ && outpost_tracker_) {
+    // 这里只做融合，发布交给固定频率的定时器。检测断帧的时候框照样按预测走。
+    // 丢锁之后只要这一帧看到板就重建状态。原来这里还要求从未初始化过，
+    // 而 initialized_ 置真之后没有任何地方复位，于是第一次初始化之后永远
+    // 不会再重建，状态一旦漂出门限就永久卡死，只能重启节点。
+    // 重建限频两百毫秒，既跟得上目标，又不会拿单帧噪声当基准。
+    if (outpost_tracker_->tracker_state == Tracker::LOST && !armors_msg->armors.empty()) {
+      const rclcpp::Time now_time = this->now();
+      if (last_outpost_init_.nanoseconds() == 0 ||
+        (now_time - last_outpost_init_).seconds() > 0.2)
+      {
+        outpost_tracker_->init(armors_msg);
+        last_outpost_init_ = now_time;
+      } else {
+        outpost_tracker_->update(armors_msg);
+      }
+    } else {
+      outpost_tracker_->update(armors_msg);
+    }
+    last_time_ = time;
+    return;
+  }
 
   // Update tracker
   if (tracker_->tracker_state == Tracker::LOST) {
@@ -242,6 +359,8 @@ void ArmorTrackerNode::armorsCallback(const auto_aim_interfaces::msg::Armors::Sh
       target_msg.radius_1 = state(8);
       target_msg.radius_2 = state(8) + state(9);
       target_msg.dz = state(10);
+      // 四板是两大小交替，高度只有低高两组，按板序号摊开给成四个
+      target_msg.dz_list = {0.0, target_msg.dz, 0.0, target_msg.dz};
       target_msg.type = tracker_->tracked_armor.type;
     }
   }
@@ -251,6 +370,50 @@ void ArmorTrackerNode::armorsCallback(const auto_aim_interfaces::msg::Armors::Sh
   target_pub_->publish(target_msg);
 
   publishMarkers(target_msg);
+}
+
+void ArmorTrackerNode::outpostTimerCallback()
+{
+  if (!outpost_mode_ || !outpost_tracker_) {
+    return;
+  }
+
+  const rclcpp::Time now = this->now();
+  double dt = 0.01;
+  if (last_propagate_time_.nanoseconds() > 0) {
+    dt = (now - last_propagate_time_).seconds();
+    if (dt <= 0.0 || dt > 0.5) {
+      dt = 0.01;  // 时间跳变或者刚启动，用一个保守值
+    }
+  }
+  last_propagate_time_ = now;
+
+  outpost_tracker_->propagate(dt);
+
+  auto_aim_interfaces::msg::Target target_msg;
+  target_msg.header.stamp = now;
+  target_msg.header.frame_id = target_frame_;
+  // 未锁定时不要填目标内容，和四板保持一致。
+  // fillTargetMsg 会把 armors_num 填成 3，云的瞄准块只在 armors_num 大于零时才执行，
+  // 填了就等于让云台对着一个退化状态的位置去瞄——实测位置会发成零点二一米，
+  // 云台就停在那儿不动也不开火，看起来就是卡住。
+  // 四板在 LOST 时只置 tracking 为假、armors_num 保持零，云台自然不动作。
+  // 转向还没锁定之前也不发目标。云台一动相机位置就变，观测跟着乱，
+  // 方向就更判不出来了。让它先稳住，攒够换板次数定下转向再开始跟。
+  if (outpost_tracker_->tracker_state == Tracker::LOST || !outpost_tracker_->directionLocked()) {
+    target_msg.tracking = false;  // armors_num 保持零，云台整块跳过
+  } else {
+    outpost_tracker_->fillTargetMsg(target_msg);
+    target_msg.type = outpost_tracker_->tracked_armor.type;
+  }
+
+  target_pub_->publish(target_msg);
+
+  // 标记降到三十赫兹。目标消息要一百赫兹给云台算提前量，但 marker 只是给人看的，
+  // 一百赫兹发 RViz 会明显拖。注意不能影响上面的目标发布。
+  if (++marker_tick_ % 3 == 0) {
+    publishMarkers(target_msg);
+  }
 }
 
 void ArmorTrackerNode::publishMarkers(const auto_aim_interfaces::msg::Target & target_msg)
@@ -301,10 +464,15 @@ void ArmorTrackerNode::publishMarkers(const auto_aim_interfaces::msg::Target & t
       // Only 4 armors has 2 radius and height
       if (a_n == 4) {
         r = is_current_pair ? r1 : r2;
-        p_a.z = za + (is_current_pair ? 0 : dz);
         is_current_pair = !is_current_pair;
       } else {
         r = r1;
+      }
+      // 高度优先用逐板偏移。四板给的是两组交替，前哨站给的是三块各不同，
+      // 老的单标量 dz 只够四板用，前哨站三块会被画成同一高度。
+      if (i < target_msg.dz_list.size()) {
+        p_a.z = za + target_msg.dz_list[i];
+      } else {
         p_a.z = za;
       }
       p_a.x = xc - r * cos(tmp_yaw);

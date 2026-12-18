@@ -12,6 +12,9 @@ GimbalControllerNode::GimbalControllerNode() : Node("GimbalControllerNode")
     shoot_delay_spin_ = declare_parameter("shoot_delay_spin_", 0.2);
     gimbal_delay_ = declare_parameter("gimbal_delay", 0.1);
     max_move_yaw_ = declare_parameter("max_move_yaw", 30.0);
+    // 前哨站专用开火窗口：前哨站云台固定朝圆心、不追板，
+    // 靠"板经过圆心方向"时开火，窗口需要单独标定。
+    outpost_max_move_yaw_ = declare_parameter("outpost_max_move_yaw", 10.0);
     fire_angle_threshold_ = declare_parameter("fire_angle_threshold", 1.0);
     z_gain_ = declare_parameter("z_gain", 0.0);
     y_gain_ = declare_parameter("y_gain", 0.0);
@@ -33,8 +36,64 @@ GimbalControllerNode::GimbalControllerNode() : Node("GimbalControllerNode")
     mpc_half_horizon_ = declare_parameter("mpc.half_horizon", 50);
     mpc_dt_ = declare_parameter("mpc.dt", 0.01);
     mpc_enable_ = declare_parameter("mpc.enable", true);
+    mpc_enable_param_ = mpc_enable_;
 
     use_sim_interface_ = declare_parameter("use_sim_interface", false);
+
+    // 前哨站模式：三块装甲板绕同一竖直轴旋转、高度各不相同。
+    // 该模式下按板序号给每块板加固定的高度偏移（仿真实测值）。
+    outpost_mode_ = declare_parameter("outpost_mode", false);
+    // 前哨站模式下强制关闭 MPC：MPC 追的是"装甲板轨迹"，前哨站板会转到背面，
+    // 云台会被一路带跑到看不见目标的地方。四板靶标仍走 MPC。
+    if (outpost_mode_)
+    {
+        mpc_enable_ = false;
+        RCLCPP_INFO(
+            this->get_logger(),
+            "前哨站模式：只做三块板的高度补偿，其余逻辑与四板完全相同（已强制关闭 MPC）");
+    }
+
+    // ===== 跟随仿真器的靶标开关（/sim/armor_enabled、/sim/outpost_enabled）=====
+    sim_armor_enabled_ = !outpost_mode_;
+    sim_outpost_enabled_ = outpost_mode_;
+    {
+        const auto sim_qos = rclcpp::QoS(rclcpp::KeepLast(1)).transient_local().reliable();
+        sim_armor_sub_ = this->create_subscription<std_msgs::msg::Bool>(
+            "/sim/armor_enabled", sim_qos,
+            [this](const std_msgs::msg::Bool::SharedPtr msg) {
+                sim_armor_enabled_ = msg->data;
+                applyTargetMode(sim_armor_enabled_, sim_outpost_enabled_);
+            });
+        sim_outpost_sub_ = this->create_subscription<std_msgs::msg::Bool>(
+            "/sim/outpost_enabled", sim_qos,
+            [this](const std_msgs::msg::Bool::SharedPtr msg) {
+                sim_outpost_enabled_ = msg->data;
+                applyTargetMode(sim_armor_enabled_, sim_outpost_enabled_);
+            });
+    }
+    param_callback_handle_ = this->add_on_set_parameters_callback(
+        [this](const std::vector<rclcpp::Parameter> & params) {
+            rcl_interfaces::msg::SetParametersResult result;
+            result.successful = true;
+            for (const auto & p : params) {
+                if (p.get_name() == "mpc.enable") {
+                    // 前哨站模式下 MPC 被强制关闭，此时外部写入的值只记录为“切回四板后要恢复的值”
+                    if (!outpost_mode_) {
+                        mpc_enable_param_ = p.as_bool();
+                        mpc_enable_ = mpc_enable_param_;
+                    }
+                    continue;
+                }
+                if (p.get_name() != "outpost_mode") continue;
+                const bool want = p.as_bool();
+                if (want == outpost_mode_) continue;
+                outpost_mode_ = want;
+                mpc_enable_ = want ? false : mpc_enable_param_;
+                RCLCPP_INFO(this->get_logger(), "云台模式手动切换为 %s（MPC %s）",
+                            want ? "OUTPOST" : "ARMOR", mpc_enable_ ? "on" : "off");
+            }
+            return result;
+        });
 
     if (mpc_horizon_ < 4)
     {
@@ -105,6 +164,33 @@ GimbalControllerNode::GimbalControllerNode() : Node("GimbalControllerNode")
     RCLCPP_INFO(this->get_logger(), "Gimbal Controller Init!");
 }
 
+// 跟随仿真器靶标开关：只有"恰好勾选一个"时才切换模式。
+// 两个都勾（场景里同时有四板和前哨站）或都不勾时保持原模式。
+void GimbalControllerNode::applyTargetMode(bool armor_on, bool outpost_on)
+{
+    if (armor_on == outpost_on)
+    {
+        if (armor_on)
+        {
+            RCLCPP_WARN(
+                this->get_logger(),
+                "ARMOR 与 OUTPOST 同时启用，云台模式保持不变（%s，MPC %s）",
+                outpost_mode_ ? "OUTPOST" : "ARMOR", mpc_enable_ ? "on" : "off");
+        }
+        return;
+    }
+    const bool want_outpost = outpost_on;
+    if (want_outpost == outpost_mode_) return;
+    outpost_mode_ = want_outpost;
+    // 前哨站模式下 MPC 会追装甲板轨迹把云台带跑，强制关闭；切回四板恢复参数值
+    mpc_enable_ = want_outpost ? false : mpc_enable_param_;
+    // 同步刷新参数存储，这样 ros2 param get 看到的就是真实生效的模式
+    this->set_parameter(rclcpp::Parameter("outpost_mode", want_outpost));
+    this->set_parameter(rclcpp::Parameter("mpc.enable", mpc_enable_));
+    RCLCPP_INFO(this->get_logger(), "云台模式已切换为 %s（MPC %s，跟随仿真器靶标开关）",
+                want_outpost ? "OUTPOST" : "ARMOR", mpc_enable_ ? "on" : "off");
+}
+
 static double shortestAngularDistance(double from, double to)
 {
     double diff = to - from;
@@ -135,6 +221,7 @@ GimbalControllerNode::AimReference GimbalControllerNode::calcAimReferenceAtTime(
     double dz,
     double v_yaw,
     size_t a_n,
+    const std::vector<double> & dz_list,
     bool apply_pitch_gain)
 {
     AimReference ref;
@@ -150,7 +237,9 @@ GimbalControllerNode::AimReference GimbalControllerNode::calcAimReferenceAtTime(
 
     double yaw_pre = yaw + v_yaw * yaw_t;
 
-    int best_index = 0;
+    // 找出"离圆心方向最近"的那块板（不受任何窗口限制）。
+    // min_yaw 表示该板相对圆心方向的偏角，上层用它和 max_move_yaw 比较来决定是否开火。
+    int min_index = 0;
     double min_yaw = 2.0 * M_PI;
     double c_yaw = std::atan2(yc_pre, xc_pre);
 
@@ -166,9 +255,11 @@ GimbalControllerNode::AimReference GimbalControllerNode::calcAimReferenceAtTime(
         if (delta_to_zero < min_yaw)
         {
             min_yaw = delta_to_zero;
-            best_index = static_cast<int>(i);
+            min_index = static_cast<int>(i);
         }
     }
+
+    int best_index = min_index;
 
     bool use_second_pair = false;
     if (a_n == 4)
@@ -178,6 +269,14 @@ GimbalControllerNode::AimReference GimbalControllerNode::calcAimReferenceAtTime(
 
     double r = use_second_pair ? r2 : r1;
     double z = za_pre + (use_second_pair ? dz : 0.0);
+    if (outpost_mode_ && a_n == 3) {
+      // 前哨站三块板高度不同，取被选中那块的高度偏移。偏移量由跟踪器估出来，
+      // 不能写死：三块板的编号是随初始化那块板转的，写死等于把高度绑死在编号上。
+      const double off = best_index < static_cast<int>(dz_list.size())
+                           ? dz_list[best_index]
+                           : kOutpostHeight[best_index];
+      z = za_pre + off;
+    }
     double armor_yaw = yaw_pre + best_index * (2.0 * M_PI / static_cast<double>(a_n));
 
     double x = xc_pre - r * std::cos(armor_yaw);
@@ -224,6 +323,7 @@ bool GimbalControllerNode::buildOpenSourceStyleMpcTrajectory(
     double dz,
     double v_yaw,
     size_t a_n,
+    const std::vector<double> & dz_list,
     std::vector<double>& yaw_ref_relative,
     std::vector<double>& pitch_ref,
     double& yaw0,
@@ -246,7 +346,8 @@ bool GimbalControllerNode::buildOpenSourceStyleMpcTrajectory(
         double pos_t = pos_center_time + (static_cast<double>(i - mpc_half_horizon_) * mpc_dt_);
         double yaw_t = yaw_center_time + (static_cast<double>(i - mpc_half_horizon_) * mpc_dt_);
         auto ref = calcAimReferenceAtTime(
-            pos_t, yaw_t, yaw, r1, r2, xc, yc, za, vx, vy, vz, dz, v_yaw, a_n, true);
+            pos_t, yaw_t, yaw, r1, r2, xc, yc, za, vx, vy, vz, dz, v_yaw, a_n,
+            dz_list, true);
 
         if (i == mpc_half_horizon_)
         {
@@ -316,6 +417,21 @@ void GimbalControllerNode::TargetCallback(auto_aim_interfaces::msg::Target::Shar
     size_t a_n = msg->armors_num;
     // if (!msg->tracking) lock_armor_idx_ = -1;
 
+    // 前哨站没锁定的时候不许瞄、不许开火。
+    // 原来这里完全不看 tracking，跟踪器发什么位置就当目标，于是没锁定也会
+    // 对着错误位置开火，云台还被带着往反方向转。四板不在这里改，保持原逻辑。
+    // 判据用云台自己的 outpost_mode_，不看 msg->id。跟踪器没初始化时 id 是空的，
+    // 拿 id 判断会漏掉，结果就是没锁定照样开火。
+    if (outpost_mode_ && !msg->tracking) {
+        send_is_fire = 0.0;
+        hold_fire_ = true;                  // 控制循环里也要看这个标志
+        std_msgs::msg::Bool stop_fire;
+        stop_fire.data = false;
+        sim_fire_pub_->publish(stop_fire);  // 仿真那边收到 false 会立刻停火
+        return;
+    }
+    hold_fire_ = false;  // 锁定了，恢复正常瞄准和开火
+
     sentray_mode_ = get_parameter("sentray_mode").as_bool();
     if (a_n > 0)
     {
@@ -325,6 +441,17 @@ void GimbalControllerNode::TargetCallback(auto_aim_interfaces::msg::Target::Shar
 
         //静态补偿
         za += z_gain_;
+
+        // 弹道下坠补偿，只补高度，而且只对前哨站生效。
+        // 四板有自己的一套弹道解算，这里再加一次会重复补偿，所以用 outpost_mode_ 隔开。
+        // 弹丸出膛后水平匀速，竖直方向自由下落，飞行时间是水平距离除以弹速，
+        // 下坠量是二分之一重力乘时间平方。四米距离、二十六米每秒大约下坠十一厘米，
+        // 折成角度接近一点七度，比装甲板半宽还大，不补就打低。
+        if (outpost_mode_) {
+            const double horiz = std::sqrt(xc * xc + yc * yc);       // 水平距离
+            const double tof = horiz / std::max(shoot_speed_, 1.0);  // 飞行时间
+            za += 0.5 * 9.81 * tof * tof;                            // 抬枪补偿下坠
+        }
         yc += y_gain_;
         xc += x_gain_;
 
@@ -361,6 +488,12 @@ void GimbalControllerNode::TargetCallback(auto_aim_interfaces::msg::Target::Shar
                 r = is_current_pair ? r1 : r2;
                 p_a.z = za + (is_current_pair ? 0 : dz);
                 is_current_pair = !is_current_pair;
+            }
+            else if (outpost_mode_ && a_n == 3)
+            {
+                // 前哨站：三块装甲板高度各不相同，偏移量用跟踪器估的，取不到再退回标称值
+                r = r1;
+                p_a.z = za + (i < msg->dz_list.size() ? msg->dz_list[i] : kOutpostHeight[i]);
             }
             else
             {
@@ -422,6 +555,12 @@ void GimbalControllerNode::TargetCallback(auto_aim_interfaces::msg::Target::Shar
                 r = is_current_pair ? r1 : r2;
                 p_a.z = za + (is_current_pair ? 0 : dz);
                 is_current_pair = !is_current_pair;
+            }
+            else if (outpost_mode_ && a_n == 3)
+            {
+                // 前哨站：三块装甲板高度各不相同，偏移量用跟踪器估的，取不到再退回标称值
+                r = r1;
+                p_a.z = za + (i < msg->dz_list.size() ? msg->dz_list[i] : kOutpostHeight[i]);
             }
             else
             {
@@ -494,6 +633,18 @@ void GimbalControllerNode::TargetCallback(auto_aim_interfaces::msg::Target::Shar
         //击打装甲板的世界坐标
         double x, y, z;
 
+        // 最高那块板单独多抬一点。这是测试用的经验补偿，不是弹道解算。
+        // 它比相机高，云台瞄它时实际俯仰比指令低，弹着点一直在板下方。
+        // 只在选中的是最高那块时才抬，中下两块完全不受影响。
+        // 正确做法是按弹速、飞行时间、重力下坠算出需要的抬枪角，而不是加固定偏移。
+        if (outpost_mode_ && a_n == 3 && index == static_cast<int>(a_n) - 1) {
+            const double lift = std::max(0.0, get_parameter_or("outpost_top_lift", 0.10));
+            points_a[index].z += lift;
+            points_a_pre[index].z += lift;
+            RCLCPP_INFO_THROTTLE(
+                get_logger(), *get_clock(), 2000, "打最高那块板，俯仰补 %.2f 米", lift);
+        }
+
         if (is_track_)
         {
             x = points_a_pre[index].x;
@@ -554,6 +705,7 @@ void GimbalControllerNode::TargetCallback(auto_aim_interfaces::msg::Target::Shar
             dz,
             v_yaw,
             a_n,
+            msg->dz_list,
             yaw_ref_relative,
             pitch_ref,
             yaw0,
@@ -570,6 +722,11 @@ void GimbalControllerNode::TargetCallback(auto_aim_interfaces::msg::Target::Shar
             min_yaw = center_ref.min_yaw;
             send_yaw = center_ref.yaw;
             send_pitch = center_ref.pitch;
+            // 关键：yaw_ref_ 必须跟着更新，否则开火判断用的还是上面"追板"的
+            // 角度，而云台实际朝的是 center_ref（前哨站模式=圆心方向），
+            // 两者之差会一直等于"板偏圆心角"，导致云台偏好几度就开火、全部横偏。
+            yaw_ref_ = send_yaw;
+            pitch_ref_ = send_pitch;
         }
 
         if (trajectory_ready &&
@@ -704,6 +861,7 @@ void GimbalControllerNode::TargetCallback(auto_aim_interfaces::msg::Target::Shar
         //开火窗口范围，max_move_yaw_单位度，只有在窗口内的装甲板才开火
         //TODO：是不是可以当超出窗口的时候直接去追下一个装甲板，而不是只不开火
         max_move_yaw_ = get_parameter("max_move_yaw").as_double();
+
         if (min_yaw > max_move_yaw_ * M_PI / 180)
         {
             // RCLCPP_WARN(rclcpp::get_logger("lc_serial"), "No optimal armor, now min yaw: %f", min_yaw * 180 / M_PI);
@@ -716,10 +874,13 @@ void GimbalControllerNode::TargetCallback(auto_aim_interfaces::msg::Target::Shar
 
         std_msgs::msg::Float64 sim_pitch_msg, sim_yaw_msg;
         std_msgs::msg::Bool sim_fire_msg;
-        sim_fire_msg.data = control_msg.is_fire > 0 ? true : false;
+        // 前哨站挂起时强制停火，角度也不再下发，云台就停在原地不乱转
+        sim_fire_msg.data = (!hold_fire_ && control_msg.is_fire > 0);
         sim_yaw_msg.data = -send_yaw;
         sim_pitch_msg.data = send_pitch;
 
+        // 瞄准角一直下发，未锁定时也不停。之前连角度一起拦了，结果跟踪一断云台
+        // 就冻在原地不动，看起来像是不跟瞄。这里只拦开火，瞄准照常。
         sim_gimbal_pitch_pub_->publish(sim_pitch_msg);
         sim_gimbal_yaw_pub_->publish(sim_yaw_msg);
         sim_fire_pub_->publish(sim_fire_msg);

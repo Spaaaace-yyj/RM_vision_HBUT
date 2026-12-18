@@ -23,6 +23,7 @@
 
 #include "armor_detector/armor.hpp"
 #include "armor_detector/detector_node.hpp"
+#include "armor_detector/outpost_detector.hpp"
 
 namespace rm_auto_aim
 {
@@ -33,6 +34,73 @@ namespace rm_auto_aim
 
         // Detector
         detector_ = initDetector();
+
+        // 前哨站检测器：三块不同高度装甲板绕同一竖直轴旋转（圆心投影重合）。
+        // 复用普通检测的预处理与灯条提取，只把"灯条配对"改成不限颜色，
+        // 结果统一标记为 outpost。由 outpost_mode 参数使能。
+        outpost_mode_ = this->declare_parameter("outpost_mode", false);
+        {
+            // 常驻创建：运行中切换模式（跟仿真器靶标开关）时不必重建节点。
+            // 前哨站使用一套独立的检测参数（outpost.* 前缀），与四板靶标的
+            // binary_thres / armor.* 完全隔离 —— 两者的灯条宽度、板间距、
+            // 板面倾角差别很大，共用一套参数必然有一方失效。
+            // 默认值即前哨站的标定值（仿真 4 m、三块板 120° 排布实测）。
+            outpost_detector_ = std::make_unique<OutpostDetector>(
+                static_cast<int>(this->declare_parameter("outpost.binary_thres", 60)),
+                // 前哨站不区分蓝红；OutpostDetector 内部配对时不检查颜色，此值仅占位
+                -1,
+                Detector::LightParams{
+                    .min_ratio = this->declare_parameter("outpost.light.min_ratio", 0.05),
+                    .max_ratio = this->declare_parameter("outpost.light.max_ratio", 1.0),
+                    .max_angle = this->declare_parameter("outpost.light.max_angle", 40.0)},
+                Detector::ArmorParams{
+                    .min_light_ratio = this->declare_parameter("outpost.armor.min_light_ratio", 0.70),
+                    .min_small_center_distance = this->declare_parameter("outpost.armor.min_small_center_distance", 0.2),
+                    .max_small_center_distance = this->declare_parameter("outpost.armor.max_small_center_distance", 2.0),
+                    .min_large_center_distance = this->declare_parameter("outpost.armor.min_large_center_distance", 3.2),
+                    .max_large_center_distance = this->declare_parameter("outpost.armor.max_large_center_distance", 5.0),
+                    .max_angle = this->declare_parameter("outpost.armor.max_angle", 75.0)});
+        }
+        if (outpost_mode_) {
+            RCLCPP_INFO(this->get_logger(), "前哨站检测模式已启用（outpost_mode=true）");
+        }
+
+        // ===== 跟随仿真器的靶标开关 =====
+        // 仿真器在 ARMOR / OUTPOST 面板勾选 Enabled 时会发布这两个话题（transient local，
+        // 后启动的节点也能收到当前值）。规则：只勾一个时自动切到对应模式；两个都勾或都不勾
+        // 则保持当前模式不变，避免检测器跑出与场景不一致的结果。
+        sim_armor_enabled_ = !outpost_mode_;
+        sim_outpost_enabled_ = outpost_mode_;
+        {
+            const auto sim_qos = rclcpp::QoS(rclcpp::KeepLast(1)).transient_local().reliable();
+            sim_armor_sub_ = this->create_subscription<std_msgs::msg::Bool>(
+                "/sim/armor_enabled", sim_qos,
+                [this](const std_msgs::msg::Bool::SharedPtr msg) {
+                    sim_armor_enabled_ = msg->data;
+                    applyTargetMode(sim_armor_enabled_, sim_outpost_enabled_);
+                });
+            sim_outpost_sub_ = this->create_subscription<std_msgs::msg::Bool>(
+                "/sim/outpost_enabled", sim_qos,
+                [this](const std_msgs::msg::Bool::SharedPtr msg) {
+                    sim_outpost_enabled_ = msg->data;
+                    applyTargetMode(sim_armor_enabled_, sim_outpost_enabled_);
+                });
+        }
+        // 也允许运行中 ros2 param set /armor_detector outpost_mode true 手动切
+        param_callback_handle_ = this->add_on_set_parameters_callback(
+            [this](const std::vector<rclcpp::Parameter> & params) {
+                rcl_interfaces::msg::SetParametersResult result;
+                result.successful = true;
+                for (const auto & p : params) {
+                    if (p.get_name() != "outpost_mode") continue;
+                    const bool want = p.as_bool();
+                    if (want == outpost_mode_) continue;
+                    outpost_mode_ = want;
+                    RCLCPP_INFO(this->get_logger(), "检测模式手动切换为 %s",
+                                want ? "OUTPOST" : "ARMOR");
+                }
+                return result;
+            });
 
         // Armors Publisher
         armors_pub_ = this->create_publisher<auto_aim_interfaces::msg::Armors>(
@@ -173,6 +241,112 @@ namespace rm_auto_aim
                 cv::Mat rvec, tvec;
                 //todo:要把时间改回图像时间，使用系统时间仅供调试，记得改回来！
                 bool success = pnp_solver_->solvePnP(armor, rvec, tvec, img_msg->header.stamp);
+                // 前哨站：对装甲板绕竖直轴的朝向做一维优化。
+                //
+                // 直接取 PnP 的四元数不行。一块一百三十五毫米的板在四米外只有二十几个
+                // 像素，平面位姿的两个解几乎一样好，OpenCV 会在两者之间乱跳，实测朝向
+                // 值集中在 0.9 和 2.4 两个簇，折算出来只有零点一二弧度每秒，而真值二点五。
+                //
+                // 这里用两条灯条的四个端点做重投影误差，只优化一个角度。板绕竖直轴转
+                // 会改变两条灯条在图像里的横向间距，这个变化是系统性的，不受位姿歧义影响。
+                // 参考实现用的是 ceres 优化同一件事，这里用一维搜索代替，效果等价。
+                if (outpost_mode_ && success) {
+                    cv::Mat Rcal;
+                    cv::Rodrigues(rvec, Rcal);
+                    const cv::Mat Rinv = Rcal.t();
+                    const cv::Vec3d ncal = Rcal.col(2);
+                    const double * tp = tvec.ptr<double>();
+                    const cv::Vec3d tcal(tp[0], tp[1], tp[2]);
+                    auto back = [&](cv::Point2f p, cv::Point3d & out) {
+                        std::vector<cv::Point2f> src{p}, dst;
+                        cv::undistortPoints(
+                            src, dst, pnp_solver_->cameraMatrix(),
+                            pnp_solver_->distCoeffs());
+                        const cv::Vec3d r(dst[0].x, dst[0].y, 1.0);
+                        const double den = ncal.dot(r);
+                        if (std::abs(den) < 1e-6) return false;
+                        const cv::Vec3d P = (ncal.dot(tcal) / den) * r;
+                        const cv::Vec3d d = P - tcal;
+                        // 逐元素展开。Mat::dot 要求两个操作数尺寸一致，
+                        // 行向量和 Vec3d 混用会抛 dot 断言，之前就是这么崩的。
+                        const double * r0 = Rinv.ptr<double>(0);
+                        const double * r1 = Rinv.ptr<double>(1);
+                        const double * r2 = Rinv.ptr<double>(2);
+                        out = cv::Point3d(
+                            r0[0] * d[0] + r0[1] * d[1] + r0[2] * d[2],
+                            r1[0] * d[0] + r1[1] * d[1] + r1[2] * d[2],
+                            r2[0] * d[0] + r2[1] * d[1] + r2[2] * d[2]);
+                        return true;
+                    };
+                    cv::Point3d lt, rt, lb, rb;
+                    if (back(armor.left_light.top, lt) && back(armor.right_light.top, rt) &&
+                      back(armor.left_light.bottom, lb) && back(armor.right_light.bottom, rb))
+                    {
+                        fprintf(
+                            stderr, "[cal] LT=(%.3f,%.3f) RT=(%.3f,%.3f) LB=(%.3f,%.3f) RB=(%.3f,%.3f)\n",
+                            lt.x, lt.y, rt.x, rt.y, lb.x, lb.y, rb.x, rb.y);
+                    }
+                }
+
+                if (outpost_mode_ && success) {
+                    // 三维点按反投影标定的实测值定义。实测结果：灯条的轴向是 x，
+                    // 两条灯的间隔在 y，和最初假设正好对调。原来写成 间距在 x、长度在 y，
+                    // 导致重投影误差二十八像素、优化只降百分之九、朝向测不准。
+                    const float kBarHalf = 0.082f;  // 灯条轴向半长，实测零点一六四的一半
+                    const float kBarSep = 0.064f;   // 灯条到中心的横向距离，实测约零点一三的一半
+                    const std::vector<cv::Point3f> obj_pts = {
+                        cv::Point3f(-kBarHalf, kBarSep, 0), cv::Point3f(-kBarHalf, -kBarSep, 0),
+                        cv::Point3f(kBarHalf, -kBarSep, 0), cv::Point3f(kBarHalf, kBarSep, 0)};
+                    // 对象点里 y 轴朝上，图像 y 轴朝下，所以负 y 对应灯条的上端。
+                    // 之前把上端对应到了 bottom，四个点全错位，重投影误差降不下来。
+                    const std::vector<cv::Point2f> img_pts = {
+                        armor.left_light.top, armor.right_light.top,
+                        armor.right_light.bottom, armor.left_light.bottom};
+
+                    cv::Mat R0;
+                    cv::Rodrigues(rvec, R0);
+                    auto reproj_err = [&](double t, cv::Mat & rvec_out) {
+                        const double c = std::cos(t), s = std::sin(t);
+                        cv::Mat Ry = (cv::Mat_<double>(3, 3) << c, 0, s, 0, 1, 0, -s, 0, c);
+                        cv::Mat R = R0 * Ry;
+                        cv::Rodrigues(R, rvec_out);
+                        std::vector<cv::Point2f> proj;
+                        cv::projectPoints(
+                            obj_pts, rvec_out, tvec, pnp_solver_->cameraMatrix(),
+                            pnp_solver_->distCoeffs(), proj);
+                        double e = 0.0;
+                        for (std::size_t i = 0; i < proj.size(); ++i) {
+                            const cv::Point2f d = proj[i] - img_pts[i];
+                            e += d.x * d.x + d.y * d.y;
+                        }
+                        return e;
+                    };
+
+                    double best_t = 0.0, best_e = 1e18;
+                    cv::Mat best_rvec = rvec.clone();
+                    for (double t = -M_PI; t <= M_PI; t += 0.05) {  // 粗搜，覆盖整圈
+                        cv::Mat rv;
+                        const double e = reproj_err(t, rv);
+                        if (e < best_e) { best_e = e; best_t = t; best_rvec = rv; }
+                    }
+                    for (double t = best_t - 0.03; t <= best_t + 0.03; t += 0.005) {  // 细搜
+                        cv::Mat rv;
+                        const double e = reproj_err(t, rv);
+                        if (e < best_e) { best_e = e; best_t = t; best_rvec = rv; }
+                    }
+                    // 验证用：打印优化偏移量、优化前后的重投影误差、和上一帧的差
+                    static double last_t = 1e9;
+                    cv::Mat tmp_rv;
+                    const double e_before = reproj_err(0.0, tmp_rv);
+                    if (last_t < 1e8) {
+                        fprintf(
+                            stderr, "[ori] t=%+.3f dt=%+.4f err0=%.2f err1=%.2f\n",
+                            best_t, best_t - last_t, e_before, best_e);
+                    }
+                    last_t = best_t;
+                    rvec = best_rvec;
+                }
+
                 // bool success = pnp_solver_->solvePnP(armor, rvec, tvec, this->get_clock()->now());
                 if (success)
                 {
@@ -358,6 +532,28 @@ namespace rm_auto_aim
 #endif
     }
 
+    // 跟随仿真器靶标开关：只有"恰好勾选一个"时才切换模式。
+    // 两个都勾（场景里同时有四板和前哨站）或都不勾时保持原模式，
+    // 否则检测器会拿到与自身模式不匹配的灯条，配对必然失败。
+    void ArmorDetectorNode::applyTargetMode(bool armor_on, bool outpost_on)
+    {
+        if (armor_on == outpost_on) {
+            if (armor_on) {
+                RCLCPP_WARN(this->get_logger(),
+                            "ARMOR 与 OUTPOST 同时启用，检测模式保持不变（%s）",
+                            outpost_mode_ ? "OUTPOST" : "ARMOR");
+            }
+            return;
+        }
+        const bool want_outpost = outpost_on;
+        if (want_outpost == outpost_mode_) return;
+        outpost_mode_ = want_outpost;
+        // 同步刷新参数存储，这样 ros2 param get 看到的就是真实生效的模式
+        this->set_parameter(rclcpp::Parameter("outpost_mode", want_outpost));
+        RCLCPP_INFO(this->get_logger(), "检测模式已切换为 %s（跟随仿真器靶标开关）",
+                    want_outpost ? "OUTPOST" : "ARMOR");
+    }
+
     std::unique_ptr<Detector> ArmorDetectorNode::initDetector()
     {
         rcl_interfaces::msg::ParameterDescriptor param_desc;
@@ -421,9 +617,10 @@ namespace rm_auto_aim
         detector_->binary_thres = get_parameter("binary_thres").as_int();
         detector_->detect_color = get_parameter("detect_color").as_int();
         detector_->classifier->threshold = get_parameter("classifier_threshold").as_double();
-
-        auto armors = detector_->detect(img);
-
+            // outpost_mode 时改用前哨站检测器（不限灯条颜色，结果标记为 outpost）
+            auto armors = outpost_mode_ && outpost_detector_
+                            ? outpost_detector_->detect(img)
+                            : detector_->detect(img);
         auto final_time = this->now();
         auto latency = (final_time - img_msg->header.stamp).seconds() * 1000;
         RCLCPP_DEBUG_STREAM(this->get_logger(), "Latency: " << latency << "ms");
@@ -452,7 +649,13 @@ namespace rm_auto_aim
                     *cv_bridge::CvImage(img_msg->header, "mono8", all_num_img).toImageMsg());
             }
 
-            detector_->drawResults(img);
+            // 按当前模式绘制：前哨站模式画 OutpostDetector 的结果，
+            // 否则画普通 Detector 的结果（两者绘制风格一致）
+            if (outpost_mode_ && outpost_detector_) {
+                outpost_detector_->drawResults(img);
+            } else {
+                detector_->drawResults(img);
+            }
             // Draw camera center
             cv::circle(img, cam_center_, 5, cv::Scalar(255, 0, 0), 2);
             // Draw latency
