@@ -15,6 +15,7 @@ find_package(cv_bridge REQUIRED)
 find_package(OpenCV REQUIRED)
 find_package(Eigen3 REQUIRED)
 find_package(yaml-cpp REQUIRED)
+find_package(apriltag REQUIRED)
 find_package(auto_aim_interfaces REQUIRED)
 
 # Solver and session I/O are independent of ROS so they can be reused by the
@@ -22,6 +23,7 @@ find_package(auto_aim_interfaces REQUIRED)
 add_library(handeye_core
   src/handeye_solver.cpp
   src/session_io.cpp
+  src/apriltag_detector.cpp
 )
 target_include_directories(handeye_core
   PUBLIC
@@ -34,6 +36,7 @@ target_link_libraries(handeye_core
     ${OpenCV_LIBS}
     Eigen3::Eigen
     yaml-cpp
+    apriltag::apriltag
 )
 
 add_executable(handeye_calibrator_node

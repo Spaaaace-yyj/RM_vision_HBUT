@@ -18,14 +18,16 @@
     target_type: "aprilgrid"
 
     # ---- AprilGrid mode (Kalibr-style parameters) ---------------------
+    # This mode is intended for Kalibr AprilGrid prints: 2-cell black tag
+    # borders, with black corner blocks that can touch the tag borders.
     # tagCols/tagRows : number of tags in x / y.
     # tagSize         : side length of ONE black tag square, meters.
     # tagSpacing      : gap between tags / tagSize (a RATIO, not meters).
     #                   OpenCV GridBoard mode uses an edge gap in meters instead.
     # IDs are row-major from the BOTTOM-LEFT tag (Kalibr convention).
-    tagCols: 9
+    tagCols: 8
     tagRows: 5
-    tagSize: 0.035
+    tagSize: 0.025
     tagSpacing: 0.3
     # Optional explicit IDs, in AprilGrid row-major order from the bottom-left:
     # board_marker_ids: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, ...]
@@ -38,7 +40,7 @@
     # ---- Compatibility modes ------------------------------------------
     # Single-tag mode: set target_type: "single" and use marker_id/marker_size.
     # marker_id: 0
-    # marker_size: 0.035
+    # marker_size: 0.025
 
     # OpenCV GridBoard mode: set target_type: "board".  board_separation is the
     # edge gap in METERS, and IDs are row-major from the TOP-LEFT tag.

@@ -315,9 +315,9 @@ namespace gimbal_handeye_calibration
         context_.dictionary = declare_parameter<std::string>("dictionary", "DICT_APRILTAG_36h11");
         context_.target_type =
             declare_parameter<std::string>("target_type", "aprilgrid");
-        const int tag_cols = declare_parameter<int>("tagCols", 9);
+        const int tag_cols = declare_parameter<int>("tagCols", 8);
         const int tag_rows = declare_parameter<int>("tagRows", 5);
-        const double tag_size = declare_parameter<double>("tagSize", 0.035);
+        const double tag_size = declare_parameter<double>("tagSize", 0.025);
         const double tag_spacing = declare_parameter<double>("tagSpacing", 0.3);
         context_.marker_id = declare_parameter<int>("marker_id", 0);
         context_.marker_size_m = declare_parameter<double>("marker_size", 0.035);
@@ -717,7 +717,7 @@ namespace gimbal_handeye_calibration
         return snapshot;
     }
 
-    CalibratorNode::Detection CalibratorNode::detectTarget(const cv::Mat& gray) const
+    CalibratorNode::Detection CalibratorNode::detectTarget(const cv::Mat& gray)
     {
         Detection detection;
         detection.expected_markers = expected_markers_;
@@ -725,12 +725,33 @@ namespace gimbal_handeye_calibration
         std::vector<int> ids;
         try
         {
-            cv::aruco::detectMarkers(
-                gray, dictionary_, corners, ids, detector_parameters_);
+            if (isAprilGridTarget(context_))
+            {
+                // Kalibr AprilGrid uses a 2-cell black tag border and its black
+                // corner blocks can touch the tag borders.  OpenCV 4.5's
+                // detectMarkers cannot decode that layout, so use libapriltag.
+                // A 1-cell family is kept as a fallback for other AprilGrids.
+                std::vector<AprilTagDetection> native_detections;
+                if (!apriltag_detector_.detect(gray, 2, &native_detections) ||
+                    native_detections.empty())
+                {
+                    apriltag_detector_.detect(gray, 1, &native_detections);
+                }
+                for (const auto& tag : native_detections)
+                {
+                    corners.push_back(tag.corners);
+                    ids.push_back(tag.id);
+                }
+            }
+            else
+            {
+                cv::aruco::detectMarkers(
+                    gray, dictionary_, corners, ids, detector_parameters_);
+            }
         }
         catch (const cv::Exception&)
         {
-            detection.note = "ArUco detection failed";
+            detection.note = "ArUco/AprilTag detection failed";
             return detection;
         }
         detection.detected_corners = corners;

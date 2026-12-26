@@ -6,9 +6,9 @@
 
 ```yaml
 target_type: "aprilgrid"
-tagCols: 9
+tagCols: 8
 tagRows: 5
-tagSize: 0.035
+tagSize: 0.025
 tagSpacing: 0.3
 ```
 
@@ -30,9 +30,9 @@ tagSpacing: 0.3
 ```yaml
 target_type: "aprilgrid"
 dictionary: "DICT_APRILTAG_36h11"
-tagCols: 9
+tagCols: 8
 tagRows: 5
-tagSize: 0.035
+tagSize: 0.025
 tagSpacing: 0.3
 min_visible_board_markers: 2
 ```
@@ -48,13 +48,13 @@ min_visible_board_markers: 2
 | `tagSpacing` | 相邻 tag 的**边缘间隙 / tagSize**，是无量纲比值，不是米 |
 | `min_visible_board_markers` | 一帧最少需要看到的 tag 数量 |
 
-默认 9×5、tagSize=0.035 m、tagSpacing=0.3，所以：
+默认 8×5、tagSize=0.025 m、tagSpacing=0.3，所以：
 
 ```text
-edge gap = tagSize * tagSpacing = 0.035 * 0.3 = 0.0105 m
-tag 总数 = 9 * 5 = 45
-理论板尺寸 = 9*0.035 + 8*0.0105 = 0.399 m 宽
-             5*0.035 + 4*0.0105 = 0.217 m 高
+edge gap = tagSize * tagSpacing = 0.025 * 0.3 = 0.0075 m
+tag 总数 = 8 * 5 = 40
+理论 tag 网格尺寸 = 8*0.025 + 7*0.0075 = 0.2525 m 宽
+                   5*0.025 + 4*0.0075 = 0.155 m 高
 ```
 
 ### 1.1 AprilGrid 坐标系和 ID 排列
@@ -66,17 +66,19 @@ tag 总数 = 9 * 5 = 45
 - **ID 按行优先、从左下角开始**：
   - 先从左到右；
   - 再向上。
-- 对于 9×5 板：
+- 对于 8×5 板：
 
 ```text
-top row:      36 37 38 39 40 41 42 43 44
-              27 28 29 30 31 32 33 34 35
+top row:      32 33 34 35 36 37 38 39
+              24 25 26 27 28 29 30 31
               ...
-second row:    9 10 11 12 13 14 15 16 17
-bottom row:    0  1  2  3  4  5  6  7  8
+second row:    8  9 10 11 12 13 14 15
+bottom row:    0  1  2  3  4  5  6  7
 ```
 
 > 注意：这里的 ID 排列和 OpenCV `GridBoard` 的“左上角开始”不同，请务必按 Kalibr 的布局生成或使用你的实际板。
+>
+> 本次上传的板图经实测为 **8 列 × 5 行、ID 0..7 在最底行**，因此正确的参数是 `tagCols: 8`、`tagRows: 5`；如果写成 `tagCols: 5`、`tagRows: 8`，PnP 和 ID 到位置的映射都会错。该板也是 **2-cell 黑边**的 Kalibr AprilGrid，本包使用 `libapriltag` 原生检测器识别它；OpenCV 4.5 的 `detectMarkers` 无法解码这种“2-cell 黑边 + 角块相连”的 AprilGrid，这正是之前几乎识别不到 tag 的原因。
 
 如果你的 AprilGrid 不是标准连续编号，可以用 `board_marker_ids` 显式列出。对于 `aprilgrid` 模式，列表顺序是从左下角开始的行优先位置顺序，长度必须等于 `tagCols * tagRows`：
 
@@ -85,7 +87,7 @@ bottom row:    0  1  2  3  4  5  6  7  8
 target_type: "aprilgrid"
 tagCols: 3
 tagRows: 2
-tagSize: 0.035
+tagSize: 0.025
 tagSpacing: 0.3
 board_marker_ids: [3, 4, 5, 0, 1, 2]
 ```
@@ -94,7 +96,7 @@ board_marker_ids: [3, 4, 5, 0, 1, 2]
 
 ### 1.2 `min_visible_board_markers`
 
-默认值为 2，即一帧至少检测到 2 个属于目标板的 tag 才允许采集。对于 9×5 板，通常都会有多个 tag 可见；如果只看到 1 个，可能是距离太近、遮挡或曝光问题。
+默认值为 2，即一帧至少检测到 2 个属于目标板的 tag 才允许采集。对于 8×5 板，通常都会有多个 tag 可见；如果只看到 1 个，可能是距离太近、遮挡或曝光问题。
 
 该参数同时用于 `aprilgrid` 和 `board` 模式。
 
@@ -120,7 +122,7 @@ min_visible_board_markers: 2
 | 参数风格 | Kalibr：`tagCols/tagRows/tagSize/tagSpacing` | `board_rows/board_columns/marker_size/board_separation` |
 | ID 排列 | 从左下角开始行优先 | 从左上角开始行优先 |
 | 间隙含义 | 比值 `tagSpacing` | 米 `board_separation` |
-| 默认 | 9×5, 0.035 m, 0.3 | 3×3, 0.10 m, 0.02 m |
+| 默认 | 8×5, 0.025 m, 0.3 | 3×3, 0.10 m, 0.02 m |
 
 ### 1.4 兼容模式：单 tag
 
@@ -209,6 +211,7 @@ pitch_joint = pitch_sign * pitch_feed + pitch_offset_deg
     - `/image_raw`（`sensor_msgs/msg/Image`，MindVision 相机）
     - `/camera_info`（`sensor_msgs/msg/CameraInfo`）
     - `/gimbal_feed`（`auto_aim_interfaces/msg/GimbalFeed`）
+  - AprilGrid 模式使用 `libapriltag` 原生检测器（支持 Kalibr 的 2-cell 黑边/角块相连布局）；GridBoard 和单 tag 模式使用 OpenCV 检测器。
   - 按配置的 AprilGrid/GridBoard 布局过滤属于目标板的 tag，使用所有可见 tag 的角点做 PnP（IPPE + LM 精化）。
   - 采集时检查：可见 tag 数、PnP 误差、每个可见 tag 的最小面积、云台新鲜度、稳定性、与已有样本的角度间隔。
   - 按键采集 / 自动采集 / 撤销 / 清空 / 标定 / 保存。
@@ -224,7 +227,7 @@ pitch_joint = pitch_sign * pitch_feed + pitch_offset_deg
 
 环境：Ubuntu 22.04 + ROS 2 Humble（工作区当前环境）。
 
-依赖：`rclcpp`、`sensor_msgs`、`cv_bridge`、`auto_aim_interfaces`、OpenCV、Eigen3、yaml-cpp。
+依赖：`rclcpp`、`sensor_msgs`、`cv_bridge`、`auto_aim_interfaces`、OpenCV、Eigen3、yaml-cpp、**libapriltag（CMake 包名 `apriltag`）**。
 
 ```bash
 cd /path/to/hbut_rm_vision_navigation_ubuntu22.04
@@ -253,17 +256,17 @@ OpenCV GUI 需要可用的显示器（X11/Wayland）。无界面环境可设置 
 
 注意：一些第三方 AprilGrid 生成器使用“从左上角开始”的编号，或者把 `tagSpacing` 直接定义为米。此类板请使用 `target_type: "board"` 或通过 `board_marker_ids` 明确指定 ID 顺序，不要直接套用 `aprilgrid` 默认值。
 
-### 5.2 生成一张 9×5 AprilGrid 示例板
+### 5.2 生成一张 8×5 AprilGrid 示例板
 
-下面的脚本按 Kalibr 布局生成 9×5 AprilGrid（tag ID 从左下角开始行优先），可用于打印和验证：
+下面的脚本按 Kalibr 布局生成 8×5 AprilGrid（tag ID 从左下角开始行优先），可用于打印和验证：
 
 ```bash
 python3 - <<'PY'
 import cv2
 import numpy as np
 
-cols, rows = 9, 5
-tag_size, tag_spacing = 0.035, 0.3          # 与配置中一致
+cols, rows = 8, 5
+tag_size, tag_spacing = 0.025, 0.3          # 与配置中一致
 gap = tag_size * tag_spacing
 ppm = 2800.0                                # 生成分辨率，可自行调整
 tag_px = int(round(tag_size * ppm))
@@ -286,8 +289,8 @@ for tag_id in range(cols * rows):
         marker = cv2.aruco.drawMarker(dictionary, tag_id, tag_px)
     image[y:y + tag_px, x:x + tag_px] = marker
 
-cv2.imwrite("aprilgrid_9x5.png", image)
-print("written aprilgrid_9x5.png", image.shape)
+cv2.imwrite("aprilgrid_8x5.png", image)
+print("written aprilgrid_8x5.png", image.shape)
 PY
 ```
 
@@ -331,9 +334,9 @@ ros2 launch gimbal_handeye_calibration handeye_calibrator.launch.py
 运行时请确认启动日志里的 `Target:` 行，例如：
 
 ```text
-Target: aprilgrid 9 cols x 5 rows, 45 tags, tagSize 0.035 m,
-tagSpacing 0.3 (edge gap 0.0105 m), min visible 2,
-IDs [0 1 2 ... 44] (row-major from bottom-left)
+Target: aprilgrid 8 cols x 5 rows, 40 tags, tagSize 0.025 m,
+tagSpacing 0.3 (edge gap 0.0075 m), min visible 2,
+IDs [0 1 2 ... 39] (row-major from bottom-left)
 ```
 
 如果这行和你的板不一样，先改 `config/handeye_calibrator.yaml`，再重启节点。
@@ -420,9 +423,9 @@ calibration:
   target:
     type: aprilgrid
     dictionary: DICT_APRILTAG_36h11
-    tagCols: 9
+    tagCols: 8
     tagRows: 5
-    tagSize: 0.035
+    tagSize: 0.025
     tagSpacing: 0.3
   T_pitch_camera_optical: ...
   T_pitch_camera_link: ...
@@ -500,13 +503,13 @@ ros2 run gimbal_handeye_calibration handeye_offline \
 | `gimbal_feed_topic` | `/gimbal_feed` | IMU 云台角话题 |
 | `target_type` | `aprilgrid` | `aprilgrid`、`board` 或 `single` |
 | `dictionary` | `DICT_APRILTAG_36h11` | AprilTag 字典 |
-| `tagCols` | `9` | AprilGrid 列数 |
+| `tagCols` | `8` | AprilGrid 列数 |
 | `tagRows` | `5` | AprilGrid 行数 |
-| `tagSize` | `0.035` | 单个 tag 黑色方块边长（米） |
+| `tagSize` | `0.025` | 单个 tag 黑色方块边长（米） |
 | `tagSpacing` | `0.3` | 间隙 / tagSize 的比值 |
 | `min_visible_board_markers` | `2` | 一帧最少可见目标 tag 数 |
 | `marker_id` | `0` | 单 tag 模式的目标 ID |
-| `marker_size` | `0.035` | 单 tag 模式边长（米） |
+| `marker_size` | `0.025` | 单 tag 模式边长（米） |
 | `board_rows` | `3` | 兼容模式 GridBoard 行数 |
 | `board_columns` | `3` | 兼容模式 GridBoard 列数 |
 | `board_separation` | `0.02` | 兼容模式边缘间隙（米） |
@@ -594,7 +597,7 @@ source install/setup.bash
 
 - 单 tag 合成二维云台运动恢复外参；
 - 3×3 OpenCV GridBoard 合成标定；
-- 9×5 AprilGrid（45 个 tag、180 个角点/帧、`tagSize=0.035`、`tagSpacing=0.3`）合成标定；
+- 8×5 AprilGrid（40 个 tag、160 个角点/帧、`tagSize=0.025`、`tagSpacing=0.3`）合成标定；
 - AprilGrid 左下角起始的 ID 排列和板坐标检查；
 - 覆盖度不足（只动一个轴）时 `ready=false`；
 - GimbalFeed float32 量化阈值检查；

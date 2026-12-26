@@ -153,10 +153,10 @@ ghc::CalibrationContext aprilGridContext()
 {
   ghc::CalibrationContext context;
   context.target_type = "aprilgrid";
-  context.marker_size_m = 0.035;
-  context.board_columns = 9;
+  context.marker_size_m = 0.025;
+  context.board_columns = 8;
   context.board_rows = 5;
-  context.board_separation_m = 0.035 * 0.3;
+  context.board_separation_m = 0.025 * 0.3;
   context.board_first_marker_id = 0;
   context.camera_link_to_optical_rpy_deg = {-90.0, 0.0, -90.0};
   context.base_frame = "odom";
@@ -353,10 +353,10 @@ TEST(AprilGridTargetTest, RecoversSyntheticMountFromAprilGrid)
 {
   const auto intrinsics = makeIntrinsics();
   const auto grid = aprilGridContext();
-  // 9 x 5 tags, tagSize=0.035 m, tagSpacing=0.3 => 45 tags, 180 corners/image.
+  // 8 x 5 tags, tagSize=0.025 m, tagSpacing=0.3 => 40 tags, 160 corners/image.
   const auto observations = makeBoardObservations(intrinsics, grid, 0.12);
   ASSERT_EQ(observations.size(), 20u);
-  ASSERT_EQ(observations.front().image_points.size(), 45u * 4u);
+  ASSERT_EQ(observations.front().image_points.size(), 40u * 4u);
 
   ghc::HandEyeSolver solver;
   const ghc::Coverage coverage = solver.evaluateCoverage(observations);
@@ -367,7 +367,7 @@ TEST(AprilGridTargetTest, RecoversSyntheticMountFromAprilGrid)
   ASSERT_TRUE(result.success) << result.message;
   EXPECT_TRUE(result.quality_ok) << result.message;
   EXPECT_EQ(result.inlier_views, 20);
-  EXPECT_EQ(result.total_corners, 20 * 180);
+  EXPECT_EQ(result.total_corners, 20 * 160);
 
   const ghc::Pose true_optical = truePitchCameraOptical();
   const double translation_error =

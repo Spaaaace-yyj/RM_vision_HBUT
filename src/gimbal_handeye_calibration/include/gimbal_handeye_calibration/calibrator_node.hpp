@@ -15,6 +15,7 @@
 #include <string>
 #include <vector>
 
+#include "gimbal_handeye_calibration/apriltag_detector.hpp"
 #include "gimbal_handeye_calibration/handeye_solver.hpp"
 #include "gimbal_handeye_calibration/session_io.hpp"
 
@@ -80,7 +81,7 @@ private:
   void cameraInfoCallback(const sensor_msgs::msg::CameraInfo::SharedPtr message);
   void gimbalFeedCallback(const auto_aim_interfaces::msg::GimbalFeed::SharedPtr message);
 
-  Detection detectTarget(const cv::Mat & gray) const;
+  Detection detectTarget(const cv::Mat & gray);
   bool isTargetMarker(int id) const;
   GimbalSnapshot gimbalSnapshot(int64_t now_ns) const;
   bool captureEligible(const Detection & detection,
@@ -151,6 +152,7 @@ private:
   bool session_loaded_ = false;
 
   cv::Ptr<cv::aruco::Dictionary> dictionary_;
+  AprilTagDetector apriltag_detector_;
   cv::Ptr<cv::aruco::DetectorParameters> detector_parameters_;
   HandEyeSolver solver_;
 

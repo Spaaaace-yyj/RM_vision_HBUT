@@ -178,10 +178,10 @@ TEST(SessionIoTest, RoundTripsAprilGridSession)
   session.format_version = 2;
   session.intrinsics = makeIntrinsics();
   session.context.target_type = "aprilgrid";
-  session.context.marker_size_m = 0.035;
-  session.context.board_columns = 9;
+  session.context.marker_size_m = 0.025;
+  session.context.board_columns = 8;
   session.context.board_rows = 5;
-  session.context.board_separation_m = 0.035 * 0.3;
+  session.context.board_separation_m = 0.025 * 0.3;
 
   ghc::Observation observation;
   observation.stamp = 1.0;
@@ -201,10 +201,10 @@ TEST(SessionIoTest, RoundTripsAprilGridSession)
   ghc::SessionData loaded;
   ASSERT_TRUE(ghc::loadSessionFile(path.string(), &loaded, &error)) << error;
   EXPECT_EQ(loaded.context.target_type, "aprilgrid");
-  EXPECT_EQ(loaded.context.board_columns, 9);
+  EXPECT_EQ(loaded.context.board_columns, 8);
   EXPECT_EQ(loaded.context.board_rows, 5);
-  EXPECT_NEAR(loaded.context.marker_size_m, 0.035, 1e-12);
-  EXPECT_NEAR(loaded.context.board_separation_m, 0.0105, 1e-12);
+  EXPECT_NEAR(loaded.context.marker_size_m, 0.025, 1e-12);
+  EXPECT_NEAR(loaded.context.board_separation_m, 0.0075, 1e-12);
   ASSERT_EQ(loaded.samples.size(), 1u);
   ASSERT_EQ(loaded.samples[0].object_points.size(), 4u);
 
@@ -212,9 +212,9 @@ TEST(SessionIoTest, RoundTripsAprilGridSession)
   std::ostringstream text;
   text << stream.rdbuf();
   const std::string yaml = text.str();
-  EXPECT_NE(yaml.find("tagCols: 9"), std::string::npos);
+  EXPECT_NE(yaml.find("tagCols: 8"), std::string::npos);
   EXPECT_NE(yaml.find("tagRows: 5"), std::string::npos);
-  EXPECT_NE(yaml.find("tagSize: 0.035"), std::string::npos);
+  EXPECT_NE(yaml.find("tagSize: 0.025"), std::string::npos);
   EXPECT_NE(yaml.find("tagSpacing: 0.3"), std::string::npos);
 
   std::filesystem::remove_all(directory);
