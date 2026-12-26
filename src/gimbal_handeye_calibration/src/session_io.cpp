@@ -241,8 +241,14 @@ bool loadContext(const YAML::Node & node,
       context->board_rows = tag_rows;
       context->marker_size_m = tag_size;
       context->board_separation_m = tag_size * tag_spacing;
-      context->board_first_marker_id = 0;
+      context->board_first_marker_id = node["board_first_marker_id"] ?
+        node["board_first_marker_id"].as<int>() : 0;
       context->board_marker_ids.clear();
+      if (node["board_marker_ids"]) {
+        if (!readIntVector(node["board_marker_ids"], &context->board_marker_ids)) {
+          throw std::runtime_error("board_marker_ids must be an integer sequence");
+        }
+      }
       context->marker_id = 0;
     } else if (format_version >= 2 && context->target_type == "single") {
       context->board_marker_ids.clear();
@@ -544,6 +550,16 @@ bool emitResult(const CalibrationResult & result,
     out << YAML::Key << "tagSize" << YAML::Value << context.marker_size_m;
     out << YAML::Key << "tagSpacing" << YAML::Value <<
       (context.board_separation_m / context.marker_size_m);
+    if (!context.board_marker_ids.empty()) {
+      out << YAML::Key << "board_marker_ids" << YAML::Value << YAML::BeginSeq;
+      for (const int id : context.board_marker_ids) {
+        out << id;
+      }
+      out << YAML::EndSeq;
+    } else if (context.board_first_marker_id != 0) {
+      out << YAML::Key << "board_first_marker_id" << YAML::Value <<
+        context.board_first_marker_id;
+    }
   } else if (isBoardTarget(context)) {
     out << YAML::Key << "marker_size_m" << YAML::Value << context.marker_size_m;
     out << YAML::Key << "board_rows" << YAML::Value << context.board_rows;

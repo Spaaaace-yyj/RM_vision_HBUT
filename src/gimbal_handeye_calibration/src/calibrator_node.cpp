@@ -403,8 +403,9 @@ namespace gimbal_handeye_calibration
             context_.board_rows = tag_rows;
             context_.marker_size_m = tag_size;
             context_.board_separation_m = tag_size * tag_spacing;
-            context_.board_first_marker_id = 0;
-            context_.board_marker_ids.clear();
+            // Keep optional explicit IDs / first ID as declared.  With the
+            // default board_first_marker_id=0 and no board_marker_ids this is
+            // the standard Kalibr sequential layout.
         }
         require(!image_topic_.empty(), "image_topic must not be empty");
         require(!camera_info_topic_.empty(), "camera_info_topic must not be empty");
@@ -1778,7 +1779,7 @@ namespace gimbal_handeye_calibration
                 putText(
                     canvas, tx, 190,
                     formatString(
-                        "board %d/%d  dist %.2f m",
+                        "tags %d/%d  dist %.2f m",
                         detection.visible_markers, detection.expected_markers,
                         detection.T_cam_target.translation().norm()),
                     target_ok ? green : amber, 0.44, 1, max_text_width);

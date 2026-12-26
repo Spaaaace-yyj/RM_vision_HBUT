@@ -2,7 +2,7 @@
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
   <name>gimbal_handeye_calibration</name>
-  <version>1.1.0</version>
+  <version>1.2.0</version>
   <description>
     Eye-in-hand calibration for a camera rigidly mounted on the pitch axis of a
     two-axis gimbal, using a fixed AprilTag and GimbalFeed IMU angles.

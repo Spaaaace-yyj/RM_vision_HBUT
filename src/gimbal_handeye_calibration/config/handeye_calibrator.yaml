@@ -27,6 +27,9 @@
     tagRows: 5
     tagSize: 0.035
     tagSpacing: 0.3
+    # Optional explicit IDs, in AprilGrid row-major order from the bottom-left:
+    # board_marker_ids: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, ...]
+    # Do NOT set this to an empty list; omit the key to use sequential IDs.
 
     # Minimum number of target tags visible in one image before the frame is
     # accepted.  Use 2 or more when possible.
