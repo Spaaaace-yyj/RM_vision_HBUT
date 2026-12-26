@@ -1,0 +1,121 @@
+/gimbal_handeye_calibrator:
+  ros__parameters:
+    # ------------------------------------------------------------------
+    # Topics
+    # ------------------------------------------------------------------
+    image_topic: "/image_raw"
+    camera_info_topic: "/camera_info"
+    gimbal_feed_topic: "/gimbal_feed"
+
+    # ------------------------------------------------------------------
+    # AprilTag target
+    # ------------------------------------------------------------------
+    dictionary: "DICT_APRILTAG_36h11"
+
+    # "aprilgrid": Kalibr AprilGrid style (recommended).
+    # "board"    : OpenCV GridBoard style, compatibility mode.
+    # "single"   : one AprilTag, compatibility mode.
+    target_type: "aprilgrid"
+
+    # ---- AprilGrid mode (Kalibr-style parameters) ---------------------
+    # tagCols/tagRows : number of tags in x / y.
+    # tagSize         : side length of ONE black tag square, meters.
+    # tagSpacing      : gap between tags / tagSize (a RATIO, not meters).
+    #                   OpenCV GridBoard mode uses an edge gap in meters instead.
+    # IDs are row-major from the BOTTOM-LEFT tag (Kalibr convention).
+    tagCols: 9
+    tagRows: 5
+    tagSize: 0.035
+    tagSpacing: 0.3
+
+    # Minimum number of target tags visible in one image before the frame is
+    # accepted.  Use 2 or more when possible.
+    min_visible_board_markers: 2
+
+    # ---- Compatibility modes ------------------------------------------
+    # Single-tag mode: set target_type: "single" and use marker_id/marker_size.
+    # marker_id: 0
+    # marker_size: 0.035
+
+    # OpenCV GridBoard mode: set target_type: "board".  board_separation is the
+    # edge gap in METERS, and IDs are row-major from the TOP-LEFT tag.
+    # board_rows: 3
+    # board_columns: 3
+    # board_separation: 0.02
+    # board_first_marker_id: 0
+    # board_marker_ids: [3, 4, 5, 0, 1, 2]
+    # Do NOT set board_marker_ids to an empty list; omit the key instead.
+
+    # ------------------------------------------------------------------
+    # Gimbal joint mapping
+    # ------------------------------------------------------------------
+    # URDF model in this workspace:
+    #   odom --Rz(yaw_joint)--> yaw_link --Ry(pitch_joint)--> pitch_link
+    # The serial driver publishes GimbalFeed with the raw IMU angles and
+    # publishes /joint_states with -imu.  Therefore the defaults below match
+    # the existing URDF/joint_states convention.  Change these signs only after
+    # checking the actual angle direction in RViz or with a known motion.
+    yaw_sign: -1.0
+    pitch_sign: -1.0
+    yaw_offset_deg: 0.0
+    pitch_offset_deg: 0.0
+
+    # Fixed transform from the URDF camera_link to camera_optical_frame
+    # (gimbal_b3.urdf.xacro: camera_optical_joint rpy="-pi/2 0 -pi/2").
+    camera_link_to_optical_rpy_deg: [-90.0, 0.0, -90.0]
+
+    # Frame names used in the result file.
+    base_frame: "odom"
+    pitch_frame: "pitch_link"
+    camera_link_frame: "camera_link"
+    camera_optical_frame: "camera_optical_frame"
+
+    # ------------------------------------------------------------------
+    # Detection / PnP quality gates
+    # ------------------------------------------------------------------
+    corner_refinement: true
+    min_marker_area_px: 400.0
+    max_reprojection_error_px: 2.0
+
+    # ------------------------------------------------------------------
+    # Acquisition
+    # ------------------------------------------------------------------
+    # GimbalFeed has no header, so it is timestamped on receipt.  Samples are
+    # only accepted while the gimbal has been stable for stable_window_sec and
+    # the most recent feed is not older than max_gimbal_age_sec.
+    max_gimbal_age_sec: 0.2
+    stable_window_sec: 0.5
+    stable_angle_tol_deg: 0.4
+    min_auto_capture_interval_sec: 0.5
+    min_sample_separation_deg: 3.0
+    max_samples: 60
+    auto_capture_on_start: false
+    auto_save_session: true
+
+    # ------------------------------------------------------------------
+    # "Is enough data collected?" gates
+    # ------------------------------------------------------------------
+    min_samples: 12
+    min_yaw_span_deg: 20.0
+    min_pitch_span_deg: 15.0
+    min_grid_cells: 4
+    grid_yaw_deg: 15.0
+    grid_pitch_deg: 10.0
+
+    # ------------------------------------------------------------------
+    # Solver
+    # ------------------------------------------------------------------
+    huber_delta_px: 2.0
+    inlier_threshold_px: 3.0
+    max_calibration_rms_px: 2.0
+    max_iterations: 60
+
+    # ------------------------------------------------------------------
+    # Files / UI
+    # ------------------------------------------------------------------
+    output_dir: "./handeye_output"
+    # Empty means <output_dir>/session.yaml.
+    session_file: ""
+    load_existing_session: true
+    show_ui: true
+    window_name: "Gimbal Camera Hand-Eye Calibration"

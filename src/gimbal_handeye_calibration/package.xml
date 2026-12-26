@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>gimbal_handeye_calibration</name>
+  <version>1.1.0</version>
+  <description>
+    Eye-in-hand calibration for a camera rigidly mounted on the pitch axis of a
+    two-axis gimbal, using a fixed AprilTag and GimbalFeed IMU angles.
+  </description>
+  <maintainer email="spaaaaace@users.noreply.github.com">spaaaaace</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <depend>rclcpp</depend>
+  <depend>sensor_msgs</depend>
+  <depend>cv_bridge</depend>
+  <depend>auto_aim_interfaces</depend>
+  <depend>OpenCV</depend>
+  <depend>Eigen3</depend>
+  <depend>yaml-cpp</depend>
+
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+
+  <test_depend>ament_cmake_gtest</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>
