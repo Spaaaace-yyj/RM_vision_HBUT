@@ -288,20 +288,30 @@ int main()
   std::printf("几何：圆心距枪 4.0m，轨迹半径 0.275m，三板高度(odom) 0.204/0.306/0.408m，弹丸 42.5mm/44.5g\n\n");
 
   const double sec = 60.0;
-  printSim("fixed(纯站桩) 快云台8.0rad/s 正转",
-           runClosedLoop("fixed", 8.0, 2.513, 16.5, 0.0, 0.0, true, 0.0, sec, 1), sec);
-  printSim("fixed(纯站桩) 慢云台1.0rad/s 正转",
-           runClosedLoop("fixed", 1.0, 2.513, 16.5, 0.0, 0.0, true, 0.0, sec, 1), sec);
-  printSim("fixed(纯站桩) 超慢云台0.4rad/s 正转",
-           runClosedLoop("fixed", 0.4, 2.513, 16.5, 0.0, 0.0, true, 0.0, sec, 1), sec);
-  printSim("fixed(纯站桩) 慢云台1.0rad/s 反转(-2.513)",
-           runClosedLoop("fixed", 1.0, -2.513, 16.5, 0.0, 0.0, true, 0.0, sec, 2), sec);
-  printSim("pitch_step(三档俯仰) 慢云台1.0rad/s 正转",
-           runClosedLoop("pitch_step", 1.0, 2.513, 16.5, 0.0, 0.0, true, 0.0, sec, 1), sec);
-  printSim("pitch_step(三档俯仰) 超慢云台0.4rad/s 正转",
-           runClosedLoop("pitch_step", 0.4, 2.513, 16.5, 0.0, 0.0, true, 0.0, sec, 1), sec);
-  printSim("pitch_step(三档俯仰) 慢云台1.0rad/s 反转(-2.513)",
-           runClosedLoop("pitch_step", 1.0, -2.513, 16.5, 0.0, 0.0, true, 0.0, sec, 2), sec);
+  auto runAndAssert = [&](const std::string & label, const std::string & mode, double servo,
+                          double omega, double noise, double min_rate_pct) {
+    SimResult r = runClosedLoop(mode, servo, omega, 16.5, 0.0, 0.0, true, noise, sec, 1);
+    printSim(label, r, sec);
+    const double rate = r.shots > 0 ? (100.0 * r.hits / r.shots) : 0.0;
+    CHECK_TRUE(r.shots >= 10, "测试工况下发射弹数过少");
+    CHECK_TRUE(rate >= min_rate_pct, "闭环命中率低于预期门限");
+    CHECK_TRUE(r.max_heat <= 290.01, "热量保护失效，热量超过安全阈值");
+    return r;
+  };
+
+  runAndAssert("fixed(纯站桩) 快云台8.0rad/s 正转", "fixed", 8.0, 2.513, 0.0, 95.0);
+  runAndAssert("fixed(纯站桩) 慢云台1.0rad/s 正转", "fixed", 1.0, 2.513, 0.0, 95.0);
+  const SimResult f_slow = runAndAssert("fixed(纯站桩) 超慢云台0.4rad/s 正转", "fixed", 0.4, 2.513, 0.0, 95.0);
+  runAndAssert("fixed(纯站桩) 慢云台1.0rad/s 反转(-2.513)", "fixed", 1.0, -2.513, 0.0, 95.0);
+  const SimResult s_slow = runAndAssert("pitch_step(三档俯仰) 慢云台1.0rad/s 正转", "pitch_step", 1.0, 2.513, 0.0, 95.0);
+  runAndAssert("pitch_step(三档俯仰) 超慢云台0.4rad/s 正转", "pitch_step", 0.4, 2.513, 0.0, 95.0);
+  runAndAssert("pitch_step(三档俯仰) 慢云台1.0rad/s 反转(-2.513)", "pitch_step", 1.0, -2.513, 0.0, 95.0);
+
+  // 结构性硬断言：
+  // 1. 纯站桩窗口内云台必须纹丝不动；
+  // 2. pitch_step 窗口数应显著多于 fixed（约 3 倍），验证“三档预瞄拓宽机会”确实生效。
+  CHECK_TRUE(f_slow.gun_move_in_windows_deg < 1e-6, "fixed 纯站桩窗口内云台发生了运动");
+  CHECK_TRUE(s_slow.windows > f_slow.windows * 2, "pitch_step 窗口数应明显多于 fixed");
   std::printf("\n--- 无热量节流（每窗口最多不限弹数，连续窗口信号）看理论窗口命中上限 ---\n");
   printSim("fixed 无节流 慢云台1.0 正转",
            runClosedLoop("fixed", 1.0, 2.513, 16.5, 0.0, 0.0, false, 0.0, sec, 1), sec);
@@ -317,6 +327,24 @@ int main()
   std::printf("\n--- 有风阻失配鲁棒性（真实 cd=0.2，规划器仍按 cd=0）---\n");
   printSim("pitch_step 慢云台1.0 真cd0.2/模型cd0",
            runClosedLoop("pitch_step", 1.0, 2.513, 16.5, 0.2, 0.0, true, 1.0, sec, 4), sec);
+
+  std::printf("\n--- 目标丢失边界测试（m.valid=false 必须 stance_valid=false 且停火）---\n");
+  {
+    HeavyPlannerParams hp;
+    HeavyOutpostPlanner pl(hp);
+    OutpostModelInput good;
+    good.valid = true;
+    good.spin_locked = true;
+    good.xc = 4.0; good.yc = 0.0; good.za = 0.204;
+    good.v_yaw = 2.513; good.radius = 0.275;
+    for (int k = 0; k < 50; ++k) pl.update(k * 0.01, good, true, 0.0, 0.13);
+    OutpostModelInput lost = good;
+    lost.valid = false;
+    auto out = pl.update(1.0, lost, true, 0.0, 0.13);
+    CHECK_TRUE(!out.stance_valid, "丢失时 stance_valid 应为 false");
+    CHECK_TRUE(!out.fire, "丢失时绝不能开火");
+    CHECK_TRUE(!out.window_open, "丢失时窗口应关闭");
+  }
 
   if (g_failures == 0) {
     std::printf("\n所有断言检查通过。\n");

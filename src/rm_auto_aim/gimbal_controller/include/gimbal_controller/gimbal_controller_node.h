@@ -286,6 +286,8 @@ private:
     rclcpp::Publisher<std_msgs::msg::String>::SharedPtr heavy_debug_pub_;
     bool heavy_gimbal_fb_ready_ = false;   // 是否已收到过云台角度反馈
     int heavy_debug_tick_ = 0;
+    double heavy_last_cmd_yaw_ = 0.0;      // 丢锁时保持的上一次预瞄角（防止丢锁回中跳变）
+    double heavy_last_cmd_pitch_ = 0.0;
 
     rm_auto_aim::heavy::HeavyPlannerParams loadHeavyParamsFromRos();
     void HeavyOutpostTargetCallback(const auto_aim_interfaces::msg::Target::SharedPtr & msg);

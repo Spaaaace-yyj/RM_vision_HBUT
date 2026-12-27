@@ -130,6 +130,8 @@ def main():
     ap.add_argument('--domain-id', default='42')
     ap.add_argument('--no-shader', action='store_true', help='关闭灯条 HDR 补光（不推荐）')
     ap.add_argument('--pipeline', default='heavy', choices=['heavy', 'baseline_light'])
+    ap.add_argument('--connect-only', action='store_true',
+                    help='不启动模拟器，只连接已在运行的模拟器并启动视觉节点+统计（结束时绝不动模拟器）')
     ap.add_argument('--extra-gimbal-param', action='append', default=[],
                     help='额外 ros2 param 键值（逗号分隔或 key:=val 形式传 --ros-args 不便，改用 dict 形式 key=val）')
     args = ap.parse_args()
@@ -187,14 +189,29 @@ def main():
     node = Monitor()
     summary = {}
     try:
-        # 2. 启动模拟器（--duration 兜底自动退出，cwd 在 /tmp）
-        sim_proc = subprocess.Popen(
-            ['stdbuf', '-oL', '-eL', SIM_BIN, '--config', sim_cfg, '--duration', str(total_sim_dur)],
-            cwd=WORK_DIR, env=env, stdout=sim_log, stderr=subprocess.STDOUT,
-            start_new_session=True)
-        time.sleep(3.0)
-        if sim_proc.poll() is not None:
-            raise RuntimeError('模拟器提前退出，见 sim.log')
+        # 2. 启动模拟器（--connect-only 时跳过，直接接入用户已启动好的模拟器）
+        if args.connect_only:
+            from rosgraph_msgs.msg import Clock
+            clock_cnt = [0]
+            clock_sub = node.create_subscription(
+                Clock, '/clock', lambda m: clock_cnt.__setitem__(0, clock_cnt[0] + 1), 50)
+            wait_end = time.monotonic() + 8.0
+            while time.monotonic() < wait_end and clock_cnt[0] < 5:
+                spin_for(node, 0.1)
+            node.destroy_subscription(clock_sub)
+            if clock_cnt[0] < 5:
+                raise RuntimeError(
+                    f'在 ROS_DOMAIN_ID={args.domain_id} 上没收到模拟器 /clock！'
+                    '请先在普通终端启动模拟器（例如 tools/heavy_outpost/run_sim_heavy.sh）')
+            print(f'[{args.tag}] 已接入正在运行的模拟器（--connect-only，不启动也不结束模拟器）')
+        else:
+            sim_proc = subprocess.Popen(
+                ['stdbuf', '-oL', '-eL', SIM_BIN, '--config', sim_cfg, '--duration', str(total_sim_dur)],
+                cwd=WORK_DIR, env=env, stdout=sim_log, stderr=subprocess.STDOUT,
+                start_new_session=True)
+            time.sleep(3.0)
+            if sim_proc.poll() is not None:
+                raise RuntimeError('模拟器提前退出，见 sim.log')
 
         # 3. 启动自瞄管线（在干净的 bash 环境里 source ROS 与本仓库 install）
         if args.pipeline == 'heavy':

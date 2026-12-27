@@ -265,7 +265,8 @@ struct HeavyPlannerParams
 {
   // ---- 预瞄策略 ----
   std::string stance_mode = "fixed";   // "fixed" 纯站桩不动 | "pitch_step" yaw 不动 + pitch 三档步进
-  bool lock_fixed_stance = true;       // fixed 模式下首次解出预瞄角后锁定不变（真·站桩不动）
+  bool lock_fixed_stance = true;       // fixed 模式下预瞄收敛后锁定不变（真·站桩不动）
+  double lock_after_s = 1.0;           // 首次拿到有效圆心后的收敛时长 s：期间允许平滑收敛，之后彻底锁死
   double yaw_filter_tau = 0.5;         // lock_fixed_stance=false 时的方位低通时间常数 s
   double yaw_offset_deg = 0.0;         // 预瞄方位角相对圆心方位固定偏置 deg
   double fixed_dz_offset = 0.0;        // fixed 模式在中位板高度基础上加的额外高度偏置 m
@@ -348,6 +349,7 @@ public:
   void reset()
   {
     initialized_planner_ = false;
+    first_valid_time_ = -1.0;
     stance_yaw_ = 0.0;
     stance_pitch_ = 0.0;
     za_filtered_ = 0.0;
@@ -420,12 +422,15 @@ public:
       dz_eff[i] = d;
     }
 
-    // 3. 预瞄 yaw（圆心方位角 + 固定偏置）
+    // 3. 预瞄 yaw（圆心方位角 + 固定偏置）。前 lock_after_s 秒为收敛期，之后若配置锁定则完全不动。
+    if (first_valid_time_ < 0.0) first_valid_time_ = now;
+    const bool fixed_locked = (params_.stance_mode != "pitch_step") &&
+      params_.lock_fixed_stance && (now - first_valid_time_ >= params_.lock_after_s);
     const double c_yaw = std::atan2(m.yc, m.xc);
     const double want_yaw = wrapPi(c_yaw + deg2rad(params_.yaw_offset_deg));
     if (!initialized_planner_) {
       stance_yaw_ = want_yaw;
-    } else if (!(params_.stance_mode == "fixed" && params_.lock_fixed_stance)) {
+    } else if (!fixed_locked) {
       const double alpha_y = 1.0 - std::exp(-dt / std::max(params_.yaw_filter_tau, 1e-3));
       stance_yaw_ = wrapPi(stance_yaw_ + alpha_y * shortestAngularDistance(stance_yaw_, want_yaw));
     }
@@ -438,7 +443,7 @@ public:
 
     // 4. 预瞄 pitch
     if (params_.stance_mode != "pitch_step") {
-      if (!initialized_planner_ || !params_.lock_fixed_stance) {
+      if (!fixed_locked) {
         double h_sorted[3] = {za_eff + dz_eff[0], za_eff + dz_eff[1], za_eff + dz_eff[2]};
         std::sort(h_sorted, h_sorted + 3);
         const double z_aim = h_sorted[1] + params_.fixed_dz_offset;  // 中位高度那一块真板
@@ -652,6 +657,7 @@ private:
   HeavyBallistics ballistics_;
 
   bool initialized_planner_ = false;
+  double first_valid_time_ = -1.0;
   double stance_yaw_ = 0.0;
   double stance_pitch_ = 0.0;
   double za_filtered_ = 0.0;

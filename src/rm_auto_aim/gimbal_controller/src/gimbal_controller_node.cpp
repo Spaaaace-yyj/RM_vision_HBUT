@@ -60,6 +60,7 @@ GimbalControllerNode::GimbalControllerNode() : Node("GimbalControllerNode")
         const rm_auto_aim::heavy::HeavyPlannerParams hp;
         declare_parameter("outpost_heavy.stance_mode", hp.stance_mode);
         declare_parameter("outpost_heavy.lock_fixed_stance", hp.lock_fixed_stance);
+        declare_parameter("outpost_heavy.lock_after_s", hp.lock_after_s);
         declare_parameter("outpost_heavy.yaw_filter_tau", hp.yaw_filter_tau);
         declare_parameter("outpost_heavy.yaw_offset_deg", hp.yaw_offset_deg);
         declare_parameter("outpost_heavy.fixed_dz_offset", hp.fixed_dz_offset);
@@ -1097,6 +1098,7 @@ rm_auto_aim::heavy::HeavyPlannerParams GimbalControllerNode::loadHeavyParamsFrom
     };
     p.stance_mode = get_parameter_or<std::string>("outpost_heavy.stance_mode", p.stance_mode);
     p.lock_fixed_stance = gb("outpost_heavy.lock_fixed_stance", p.lock_fixed_stance);
+    p.lock_after_s = gd("outpost_heavy.lock_after_s", p.lock_after_s);
     p.yaw_filter_tau = gd("outpost_heavy.yaw_filter_tau", p.yaw_filter_tau);
     p.yaw_offset_deg = gd("outpost_heavy.yaw_offset_deg", p.yaw_offset_deg);
     p.fixed_dz_offset = gd("outpost_heavy.fixed_dz_offset", p.fixed_dz_offset);
@@ -1195,17 +1197,28 @@ void GimbalControllerNode::HeavyOutpostTargetCallback(const auto_aim_interfaces:
     const auto out = heavy_planner_->update(
         now_s, m, heavy_gimbal_fb_ready_, actual_yaw_math, actual_pitch);
 
+    // 丢锁或模型无效时：保持上一次预瞄角（从未预瞄过时保持 0 朝向正前方），并且强制停火。
+    // 绝不在丢锁瞬间把云台拉回 (0,0) 引起乱动或丢失相机视野。
+    double cmd_yaw = out.stance_yaw;
+    double cmd_pitch = out.stance_pitch;
+    if (out.stance_valid) {
+        heavy_last_cmd_yaw_ = cmd_yaw;
+        heavy_last_cmd_pitch_ = cmd_pitch;
+    } else {
+        cmd_yaw = heavy_last_cmd_yaw_;
+        cmd_pitch = heavy_last_cmd_pitch_;
+    }
     const bool fire = out.fire && out.stance_valid;
-    publishHeavyCommands(out.stance_yaw, out.stance_pitch, fire);
+    publishHeavyCommands(cmd_yaw, cmd_pitch, fire);
 
     // 兼容已有 debug/controller 话题
     auto_aim_interfaces::msg::DebugController debug_msg;
-    debug_msg.yaw_send = out.stance_yaw;
-    debug_msg.pitch_send = out.stance_pitch;
-    debug_msg.yaw_ref = out.stance_yaw;
-    debug_msg.pitch_ref = out.stance_pitch;
+    debug_msg.yaw_send = cmd_yaw;
+    debug_msg.pitch_send = cmd_pitch;
+    debug_msg.yaw_ref = cmd_yaw;
+    debug_msg.pitch_ref = cmd_pitch;
     debug_msg.target_yaw2real_error =
-        std::abs(rm_auto_aim::heavy::shortestAngularDistance(actual_yaw_math, out.stance_yaw));
+        std::abs(rm_auto_aim::heavy::shortestAngularDistance(actual_yaw_math, cmd_yaw));
     debug_msg.armor_x = m.xc;
     debug_msg.armor_y = m.yc;
     debug_msg.armor_z = m.za;
@@ -1218,8 +1231,8 @@ void GimbalControllerNode::HeavyOutpostTargetCallback(const auto_aim_interfaces:
         oss << "{\"t\":" << now_s
             << ",\"stance_valid\":" << (out.stance_valid ? 1 : 0)
             << ",\"mode\":\"" << heavy_planner_->params().stance_mode << "\""
-            << ",\"yaw_st\":" << out.stance_yaw
-            << ",\"pitch_st\":" << out.stance_pitch
+            << ",\"yaw_st\":" << cmd_yaw
+            << ",\"pitch_st\":" << cmd_pitch
             << ",\"yaw_act\":" << actual_yaw_math
             << ",\"pitch_act\":" << actual_pitch
             << ",\"settled\":" << (out.settled ? 1 : 0)

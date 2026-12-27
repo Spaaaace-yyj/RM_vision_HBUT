@@ -53,6 +53,7 @@
       #   "pitch_step" —— yaw 固定不动，pitch 只在两块板经过的空档步进到下一块板高度（命中率机会更多）
       stance_mode: "fixed"
       lock_fixed_stance: true
+      lock_after_s: 1.0        # 拿到圆心后前 1.0s 允许预瞄平滑收敛，之后锁死完全不动
       yaw_filter_tau: 0.5
       yaw_offset_deg: 0.0
       fixed_dz_offset: 0.0
