@@ -340,8 +340,24 @@ public:
 
   void setParams(const HeavyPlannerParams & p)
   {
+    const bool mode_changed =
+      (p.stance_mode != params_.stance_mode) ||
+      (p.lock_fixed_stance != params_.lock_fixed_stance);
     params_ = p;
     ballistics_.setParams(p.ballistic);
+    if (mode_changed) {
+      // 在线切换预瞄策略时清空模式相关的姿态锁/档位/驻留状态，避免残留上一模式的锁角；
+      // 热量与累计统计属于物理过程量，不随模式切换清零。
+      initialized_planner_ = false;
+      first_valid_time_ = -1.0;
+      za_filter_valid_ = false;
+      settled_since_ = -1.0;
+      pulse_until_ = -1.0;
+      next_shot_time_ = -1.0;
+      shots_in_window_ = 0;
+      window_inactive_since_ = -1.0;
+      active_step_plate_ = -1;
+    }
   }
 
   const HeavyPlannerParams & params() const { return params_; }
