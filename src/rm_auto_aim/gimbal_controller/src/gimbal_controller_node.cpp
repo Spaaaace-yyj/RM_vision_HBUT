@@ -1251,10 +1251,6 @@ void GimbalControllerNode::HeavyOutpostTargetCallback(const auto_aim_interfaces:
             << ",\"spin_locked\":" << (m.spin_locked ? 1 : 0)
             << ",\"stamp_age_ms\":" << ((now_s - m.stamp) * 1000.0)
             << ",\"best_idx\":" << out.best_plate
-            << ",\"spin_locked\":" << (m.spin_locked ? 1 : 0)
-            << ",\"stamp_age_ms\":" << ((now_s - m.stamp) * 1000.0)
-            << ",\"best_idx\":" << out.best_plate
-            << ",\"best_face_ok\":" << (out.window_open ? 1 : 0)
             << ",\"cx\":" << m.xc
             << ",\"cy\":" << m.yc
             << ",\"za\":" << m.za
