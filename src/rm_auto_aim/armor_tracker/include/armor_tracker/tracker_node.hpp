@@ -71,6 +71,9 @@ private:
   // 前哨站专用跟踪器（常驻创建，运行中可切换；outpost_mode=true 时使用）
   bool outpost_mode_ = false;
   std::unique_ptr<OutpostTracker> outpost_tracker_;
+  // 重装大弹丸前哨站模式（默认 false）：为 true 时未锁定转向也下发圆心/相位供云台提前预瞄。
+  // 默认 false 时 outpostTimerCallback 行为与原来完全一致。
+  bool outpost_heavy_mode_ = false;
 
   // 跟随仿真器的靶标开关：只勾一个时切换跟踪模式，两个都勾/都不勾则保持原模式。
   void applyTargetMode(bool armor_on, bool outpost_on);

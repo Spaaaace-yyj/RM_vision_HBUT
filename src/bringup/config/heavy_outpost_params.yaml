@@ -1,0 +1,103 @@
+# 重装机器人（42mm 大弹丸、重云台）前哨站吊射专用参数覆盖文件。
+#
+# 使用方式：由独立的 armor_heavy_outpost_launch.py 在原 params.yaml 基础上深度合并加载。
+# 原 params.yaml、armor_launch.py 完全不被修改；本文件中的参数只在启动重装 launch 时生效。
+#
+# 参数依据（2027 规则手册）：
+#   - 42mm 弹丸：直径 42.5mm（半径 0.02125m）、质量 44.5g（0.0445kg）；
+#   - 重装安装模块化 42mm 发射机构后射击初速度上限 16.5 m/s；
+#   - 每发 42mm 射击热量 +100，上限 300，冷却速率 100/s（超过 300 锁枪直到冷却为 0，超 500 当局锁死）；
+#   - 42mm 弹丸每局 100 发且需兑换 → 必须点射节流 + 热量保护，绝不泼水。
+
+/armor_detector:
+  ros__parameters:
+    outpost_mode: true
+    detect_color: 1          # 前哨站默认红板（outpost 检测器本身不区分颜色，此处仅保持语义一致）
+    subscribe_compressed: false
+
+/armor_tracker:
+  ros__parameters:
+    target_frame: odom
+    outpost_mode: true
+    outpost_heavy_mode: true  # 跟踪侧重装模式：方向未锁定时也下发圆心/相位供预瞄
+    outpost_v_yaw: 2.51327412287   # 规则转速 0.8π rad/s
+    outpost_spin_sign: 0.0         # 0=自动判转向；实车若确认方向可写死 +1/-1 更稳
+    outpost_acquire_distance: 1.0
+    outpost_match_distance: 0.3
+    max_armor_distance: 10.0
+
+/gimbal_controller:
+  ros__parameters:
+    outpost_mode: true
+    outpost_heavy_mode: true       # 云台侧重装吊射模式总开关
+    use_sim_interface: true       # 仿真用 true；armor_heavy_outpost_launch.py 在 use_mujoco:=False 时自动改 false
+    mpc:
+      enable: false
+
+    shoot_speed: 16.5
+    shoot_delay: 0.0
+    shoot_delay_spin_: 0.0
+    gimbal_delay: 0.0
+    max_move_yaw: 20.0
+    fire_angle_threshold: 0.5
+    is_pitch_gain: false
+    is_track: true
+    x_gain: 0.0
+    y_gain: 0.0
+    z_gain: 0.0
+
+    # ── 重装吊射规划器独立参数（前缀 outpost_heavy.）──
+    outpost_heavy:
+      # 预瞄模式：
+      #   "fixed"      —— 纯站桩不动云台（组里讨论的原始思路，锁死一次预瞄角后完全不动）
+      #   "pitch_step" —— yaw 固定不动，pitch 只在两块板经过的空档步进到下一块板高度（命中率机会更多）
+      stance_mode: "fixed"
+      lock_fixed_stance: true
+      yaw_filter_tau: 0.5
+      yaw_offset_deg: 0.0
+      fixed_dz_offset: 0.0
+      pitch_trim_deg: 0.0
+
+      # 三块板高度差物理先验（0.102m）。0 表示关闭吸附
+      plate_spacing: 0.102
+      base_z_filter_tau: 0.25
+
+      # 大弹丸弹道参数
+      v0: 16.5                 # 必须与模拟器 projectile_speed 一致；实车填实测弹速（<=16.5）
+      g: 9.81
+      muzzle_forward: 0.48     # 枪口相对 pitch 轴前伸（模拟器 muzzle site 在 0.48m）
+      muzzle_up: 0.0           # 枪口在炮管上法线方向相对 pitch 轴偏移（模拟器为 0）
+      drag_cd: 0.0             # 模拟器无风阻填 0；实车可标定 0.2~0.3
+      air_density: 1.2
+      projectile_mass: 0.0445
+      projectile_radius: 0.02125
+      pitch_min: -0.35
+      pitch_max: 0.55
+
+      # 命中窗口门限（在子弹到达时刻的预测位置处判定）
+      w_gate: 0.045            # 横向允许偏差 m（板半宽 0.0675）
+      z_gate: 0.030            # 竖直允许偏差 m（板半高 0.0625）
+      max_facing_deg: 55.0     # 只打正面朝向枪的板
+
+      # 重云台停稳判定（重云台没停稳绝不开火）
+      yaw_settle_tol_deg: 0.4
+      pitch_settle_tol_deg: 0.3
+      settle_hold_s: 0.05
+      pitch_step_switch_bonus_s: 0.15
+      stance_pitch_filter_tau: 0.08
+
+      # 延迟补偿（模拟器出膛无额外延迟填 0；实车标定拨弹延迟如 0.02~0.05）
+      shoot_delay: 0.0
+      extra_lead_s: 0.0        # 实测弹着点偏后/偏前时微调（单位秒）
+      max_stamp_age_s: 0.15
+
+      # 点射节奏与 42mm 热量保护
+      fire_pacing_enabled: true
+      shot_min_interval: 0.12  # 两发最小间隔 s
+      pulse_duration: 0.03     # 单次脉冲时长 s（须小于模拟器 1/fire_rate_hz，保证单发）
+      max_shots_per_window: 2  # 每个窗口最多打几发
+      window_merge_gap_s: 0.12
+      heat_guard_enabled: true
+      heat_per_shot: 100.0
+      heat_cool_rate: 100.0
+      heat_limit_safe: 290.0

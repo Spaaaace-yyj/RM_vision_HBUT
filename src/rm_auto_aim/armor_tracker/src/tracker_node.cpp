@@ -26,6 +26,7 @@ ArmorTrackerNode::ArmorTrackerNode(const rclcpp::NodeOptions & options)
   // 前哨站专用跟踪器（三块不同高度装甲板绕同一竖直轴旋转）
   // 常驻创建：运行中可跟随仿真器靶标开关切换，无需重启节点。
   outpost_mode_ = this->declare_parameter("outpost_mode", false);
+  outpost_heavy_mode_ = this->declare_parameter("outpost_heavy_mode", false);
   outpost_tracker_ = std::make_unique<OutpostTracker>(
     max_match_distance, max_match_yaw_diff,
     tracker_->tracking_thres, static_cast<int>(lost_time_thres_ * 25));//让状态掉慢一点 从10改成25 只是先试试～
@@ -56,6 +57,12 @@ ArmorTrackerNode::ArmorTrackerNode(const rclcpp::NodeOptions & options)
       rcl_interfaces::msg::SetParametersResult result;
       result.successful = true;
       for (const auto & p : params) {
+        if (p.get_name() == "outpost_heavy_mode") {
+          outpost_heavy_mode_ = p.as_bool();
+          RCLCPP_INFO(this->get_logger(), "重装前哨站模式（跟踪侧）切换为 %s",
+                      outpost_heavy_mode_ ? "ON" : "OFF");
+          continue;
+        }
         if (p.get_name() != "outpost_mode") continue;
         const bool want = p.as_bool();
         if (want == outpost_mode_) continue;
@@ -400,7 +407,21 @@ void ArmorTrackerNode::outpostTimerCallback()
   // 四板在 LOST 时只置 tracking 为假、armors_num 保持零，云台自然不动作。
   // 转向还没锁定之前也不发目标。云台一动相机位置就变，观测跟着乱，
   // 方向就更判不出来了。让它先稳住，攒够换板次数定下转向再开始跟。
-  if (outpost_tracker_->tracker_state == Tracker::LOST || !outpost_tracker_->directionLocked()) {
+  if (outpost_heavy_mode_) {
+    // 重装预瞄驻留模式：云台站桩不需要等转向判出来才预瞄。只要圆心和相位初始化过、
+    // 没掉进 LOST，就把位置与模型参数发给云台用于预瞄；只有方向锁定后才把 tracking
+    // 置为 true，云台看到 tracking=false 只转预瞄角、绝不开火。
+    const bool center_ready = outpost_tracker_->initialized() &&
+      outpost_tracker_->tracker_state != Tracker::LOST;
+    if (center_ready) {
+      outpost_tracker_->fillTargetMsg(target_msg);
+      target_msg.tracking = outpost_tracker_->directionLocked();
+    } else {
+      target_msg.tracking = false;
+      target_msg.armors_num = 0;
+    }
+    target_msg.type = outpost_tracker_->tracked_armor.type;
+  } else if (outpost_tracker_->tracker_state == Tracker::LOST || !outpost_tracker_->directionLocked()) {
     target_msg.tracking = false;  // armors_num 保持零，云台整块跳过
   } else {
     outpost_tracker_->fillTargetMsg(target_msg);

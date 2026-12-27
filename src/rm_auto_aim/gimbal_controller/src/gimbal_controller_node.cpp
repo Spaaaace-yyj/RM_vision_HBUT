@@ -3,6 +3,7 @@
 //
 
 #include "../include/gimbal_controller/gimbal_controller_node.h"
+#include <sstream>
 
 GimbalControllerNode::GimbalControllerNode() : Node("GimbalControllerNode")
 {
@@ -53,6 +54,59 @@ GimbalControllerNode::GimbalControllerNode() : Node("GimbalControllerNode")
             "前哨站模式：只做三块板的高度补偿，其余逻辑与四板完全相同（已强制关闭 MPC）");
     }
 
+    // ===== 重装机器人（42mm 大弹丸、重云台）前哨站自瞄参数（默认全部独立，outpost_heavy_mode 默认 false）=====
+    outpost_heavy_mode_ = declare_parameter("outpost_heavy_mode", false);
+    {
+        const rm_auto_aim::heavy::HeavyPlannerParams hp;
+        declare_parameter("outpost_heavy.stance_mode", hp.stance_mode);
+        declare_parameter("outpost_heavy.lock_fixed_stance", hp.lock_fixed_stance);
+        declare_parameter("outpost_heavy.yaw_filter_tau", hp.yaw_filter_tau);
+        declare_parameter("outpost_heavy.yaw_offset_deg", hp.yaw_offset_deg);
+        declare_parameter("outpost_heavy.fixed_dz_offset", hp.fixed_dz_offset);
+        declare_parameter("outpost_heavy.pitch_trim_deg", hp.pitch_trim_deg);
+        declare_parameter("outpost_heavy.plate_spacing", hp.plate_spacing);
+        declare_parameter("outpost_heavy.base_z_filter_tau", hp.base_z_filter_tau);
+
+        declare_parameter("outpost_heavy.v0", hp.ballistic.v0);
+        declare_parameter("outpost_heavy.g", hp.ballistic.g);
+        declare_parameter("outpost_heavy.muzzle_forward", hp.ballistic.muzzle_forward);
+        declare_parameter("outpost_heavy.muzzle_up", hp.ballistic.muzzle_up);
+        declare_parameter("outpost_heavy.drag_cd", hp.ballistic.drag_cd);
+        declare_parameter("outpost_heavy.air_density", hp.ballistic.air_density);
+        declare_parameter("outpost_heavy.projectile_mass", hp.ballistic.projectile_mass);
+        declare_parameter("outpost_heavy.projectile_radius", hp.ballistic.projectile_radius);
+        declare_parameter("outpost_heavy.pitch_min", hp.ballistic.pitch_min);
+        declare_parameter("outpost_heavy.pitch_max", hp.ballistic.pitch_max);
+
+        declare_parameter("outpost_heavy.w_gate", hp.w_gate);
+        declare_parameter("outpost_heavy.z_gate", hp.z_gate);
+        declare_parameter("outpost_heavy.max_facing_deg", hp.max_facing_deg);
+        declare_parameter("outpost_heavy.yaw_settle_tol_deg", hp.yaw_settle_tol_deg);
+        declare_parameter("outpost_heavy.pitch_settle_tol_deg", hp.pitch_settle_tol_deg);
+        declare_parameter("outpost_heavy.settle_hold_s", hp.settle_hold_s);
+        declare_parameter("outpost_heavy.pitch_step_switch_bonus_s", hp.pitch_step_switch_bonus_s);
+        declare_parameter("outpost_heavy.stance_pitch_filter_tau", hp.stance_pitch_filter_tau);
+        declare_parameter("outpost_heavy.shoot_delay", hp.shoot_delay);
+        declare_parameter("outpost_heavy.extra_lead_s", hp.extra_lead_s);
+        declare_parameter("outpost_heavy.max_stamp_age_s", hp.max_stamp_age_s);
+
+        declare_parameter("outpost_heavy.fire_pacing_enabled", hp.fire_pacing_enabled);
+        declare_parameter("outpost_heavy.shot_min_interval", hp.shot_min_interval);
+        declare_parameter("outpost_heavy.pulse_duration", hp.pulse_duration);
+        declare_parameter("outpost_heavy.max_shots_per_window", hp.max_shots_per_window);
+        declare_parameter("outpost_heavy.window_merge_gap_s", hp.window_merge_gap_s);
+        declare_parameter("outpost_heavy.heat_guard_enabled", hp.heat_guard_enabled);
+        declare_parameter("outpost_heavy.heat_per_shot", hp.heat_per_shot);
+        declare_parameter("outpost_heavy.heat_cool_rate", hp.heat_cool_rate);
+        declare_parameter("outpost_heavy.heat_limit_safe", hp.heat_limit_safe);
+    }
+    if (outpost_heavy_mode_)
+    {
+        mpc_enable_ = false;
+        RCLCPP_INFO(this->get_logger(),
+                    "重装前哨站自瞄模式已启用（站桩预瞄 + 大弹丸吊射窗口开火，MPC 已关闭）");
+    }
+
     // ===== 跟随仿真器的靶标开关（/sim/armor_enabled、/sim/outpost_enabled）=====
     sim_armor_enabled_ = !outpost_mode_;
     sim_outpost_enabled_ = outpost_mode_;
@@ -76,6 +130,14 @@ GimbalControllerNode::GimbalControllerNode() : Node("GimbalControllerNode")
             rcl_interfaces::msg::SetParametersResult result;
             result.successful = true;
             for (const auto & p : params) {
+                if (p.get_name() == "outpost_heavy_mode") {
+                    outpost_heavy_mode_ = p.as_bool();
+                    if (heavy_planner_) heavy_planner_->reset();
+                    if (outpost_heavy_mode_) mpc_enable_ = false;
+                    RCLCPP_INFO(this->get_logger(), "云台重装前哨站模式手动切换为 %s",
+                                outpost_heavy_mode_ ? "ON" : "OFF");
+                    continue;
+                }
                 if (p.get_name() == "mpc.enable") {
                     // 前哨站模式下 MPC 被强制关闭，此时外部写入的值只记录为“切回四板后要恢复的值”
                     if (!outpost_mode_) {
@@ -158,6 +220,8 @@ GimbalControllerNode::GimbalControllerNode() : Node("GimbalControllerNode")
     control_pub_ = this->create_publisher<auto_aim_interfaces::msg::GimbalControl>("control/gimbal_control", 10);
     marker_array_pub_ = this->create_publisher<visualization_msgs::msg::MarkerArray>("debug/control_visuallize", 10);
     debug_pub_ = this->create_publisher<auto_aim_interfaces::msg::DebugController>("debug/controller", 10);
+    heavy_debug_pub_ = this->create_publisher<std_msgs::msg::String>("/debug/heavy_outpost", 10);
+    heavy_planner_ = std::make_unique<rm_auto_aim::heavy::HeavyOutpostPlanner>(loadHeavyParamsFromRos());
     sim_gimbal_pitch_pub_ = this->create_publisher<std_msgs::msg::Float64>("/gimbal/target_pitch", 10); //mujoco sim topic
     sim_gimbal_yaw_pub_ = this->create_publisher<std_msgs::msg::Float64>("/gimbal/target_yaw", 10); //mujoco sim topic
     sim_fire_pub_ = this->create_publisher<std_msgs::msg::Bool>("/gimbal/fire", 10);
@@ -380,6 +444,14 @@ bool GimbalControllerNode::buildOpenSourceStyleMpcTrajectory(
 
 void GimbalControllerNode::TargetCallback(auto_aim_interfaces::msg::Target::SharedPtr msg)
 {
+    // 重装大弹丸前哨站模式：完全独立的预瞄驻留 + 窗口开火链路。
+    // 默认 outpost_heavy_mode=false 时下面这行不会进入，原有逻辑一行不改。
+    if (outpost_heavy_mode_)
+    {
+        HeavyOutpostTargetCallback(msg);
+        return;
+    }
+
     static bool yaw_swap_time_init = false;
     static rclcpp::Time last_time = this->now();
     static int fps_tmp = 0;
@@ -995,17 +1067,195 @@ void GimbalControllerNode::TargetCallback(auto_aim_interfaces::msg::Target::Shar
 void GimbalControllerNode::SimGimbalPitchCallback(std_msgs::msg::Float64::SharedPtr msg)
 {
     gimbal_pitch_ = msg->data;
+    heavy_gimbal_fb_ready_ = true;
 }
 
 void GimbalControllerNode::SimGimbalYawCallback(std_msgs::msg::Float64::SharedPtr msg)
 {
     gimbal_yaw_ = -msg->data;
+    heavy_gimbal_fb_ready_ = true;
 }
 
 void GimbalControllerNode::GimbalFeedCallback(auto_aim_interfaces::msg::GimbalFeed::SharedPtr msg)
 {
     gimbal_yaw_ = msg->yaw;
     gimbal_pitch_ = msg->pitch;
+    heavy_gimbal_fb_ready_ = true;
+}
+
+// ==================== 重装前哨站自瞄独立实现 ====================
+
+rm_auto_aim::heavy::HeavyPlannerParams GimbalControllerNode::loadHeavyParamsFromRos()
+{
+    using namespace rm_auto_aim::heavy;
+    HeavyPlannerParams p = heavy_base_params_;
+    auto gd = [this](const std::string & n, double d) {
+        return this->get_parameter_or<double>(n, d);
+    };
+    auto gb = [this](const std::string & n, bool d) {
+        return this->get_parameter_or<bool>(n, d);
+    };
+    p.stance_mode = get_parameter_or<std::string>("outpost_heavy.stance_mode", p.stance_mode);
+    p.lock_fixed_stance = gb("outpost_heavy.lock_fixed_stance", p.lock_fixed_stance);
+    p.yaw_filter_tau = gd("outpost_heavy.yaw_filter_tau", p.yaw_filter_tau);
+    p.yaw_offset_deg = gd("outpost_heavy.yaw_offset_deg", p.yaw_offset_deg);
+    p.fixed_dz_offset = gd("outpost_heavy.fixed_dz_offset", p.fixed_dz_offset);
+    p.pitch_trim_deg = gd("outpost_heavy.pitch_trim_deg", p.pitch_trim_deg);
+    p.plate_spacing = gd("outpost_heavy.plate_spacing", p.plate_spacing);
+    p.base_z_filter_tau = gd("outpost_heavy.base_z_filter_tau", p.base_z_filter_tau);
+
+    p.ballistic.v0 = gd("outpost_heavy.v0", p.ballistic.v0);
+    p.ballistic.g = gd("outpost_heavy.g", p.ballistic.g);
+    p.ballistic.muzzle_forward = gd("outpost_heavy.muzzle_forward", p.ballistic.muzzle_forward);
+    p.ballistic.muzzle_up = gd("outpost_heavy.muzzle_up", p.ballistic.muzzle_up);
+    p.ballistic.drag_cd = gd("outpost_heavy.drag_cd", p.ballistic.drag_cd);
+    p.ballistic.air_density = gd("outpost_heavy.air_density", p.ballistic.air_density);
+    p.ballistic.projectile_mass = gd("outpost_heavy.projectile_mass", p.ballistic.projectile_mass);
+    p.ballistic.projectile_radius = gd("outpost_heavy.projectile_radius", p.ballistic.projectile_radius);
+    p.ballistic.pitch_min = gd("outpost_heavy.pitch_min", p.ballistic.pitch_min);
+    p.ballistic.pitch_max = gd("outpost_heavy.pitch_max", p.ballistic.pitch_max);
+
+    p.w_gate = gd("outpost_heavy.w_gate", p.w_gate);
+    p.z_gate = gd("outpost_heavy.z_gate", p.z_gate);
+    p.max_facing_deg = gd("outpost_heavy.max_facing_deg", p.max_facing_deg);
+    p.yaw_settle_tol_deg = gd("outpost_heavy.yaw_settle_tol_deg", p.yaw_settle_tol_deg);
+    p.pitch_settle_tol_deg = gd("outpost_heavy.pitch_settle_tol_deg", p.pitch_settle_tol_deg);
+    p.settle_hold_s = gd("outpost_heavy.settle_hold_s", p.settle_hold_s);
+    p.pitch_step_switch_bonus_s = gd("outpost_heavy.pitch_step_switch_bonus_s", p.pitch_step_switch_bonus_s);
+    p.stance_pitch_filter_tau = gd("outpost_heavy.stance_pitch_filter_tau", p.stance_pitch_filter_tau);
+    p.shoot_delay = gd("outpost_heavy.shoot_delay", p.shoot_delay);
+    p.extra_lead_s = gd("outpost_heavy.extra_lead_s", p.extra_lead_s);
+    p.max_stamp_age_s = gd("outpost_heavy.max_stamp_age_s", p.max_stamp_age_s);
+
+    p.fire_pacing_enabled = gb("outpost_heavy.fire_pacing_enabled", p.fire_pacing_enabled);
+    p.shot_min_interval = gd("outpost_heavy.shot_min_interval", p.shot_min_interval);
+    p.pulse_duration = gd("outpost_heavy.pulse_duration", p.pulse_duration);
+    p.max_shots_per_window = static_cast<int>(
+        get_parameter_or<int64_t>("outpost_heavy.max_shots_per_window", p.max_shots_per_window));
+    p.window_merge_gap_s = gd("outpost_heavy.window_merge_gap_s", p.window_merge_gap_s);
+    p.heat_guard_enabled = gb("outpost_heavy.heat_guard_enabled", p.heat_guard_enabled);
+    p.heat_per_shot = gd("outpost_heavy.heat_per_shot", p.heat_per_shot);
+    p.heat_cool_rate = gd("outpost_heavy.heat_cool_rate", p.heat_cool_rate);
+    p.heat_limit_safe = gd("outpost_heavy.heat_limit_safe", p.heat_limit_safe);
+    return p;
+}
+
+void GimbalControllerNode::publishHeavyCommands(double aim_yaw_math, double aim_pitch, bool fire)
+{
+    // 仿真接口：/gimbal/target_yaw 收标准数学 yaw（绕 +Z CCW 为正），pitch 抬头为正
+    std_msgs::msg::Float64 sim_yaw_msg, sim_pitch_msg;
+    std_msgs::msg::Bool sim_fire_msg;
+    sim_yaw_msg.data = aim_yaw_math;
+    sim_pitch_msg.data = aim_pitch;
+    sim_fire_msg.data = fire;
+    sim_gimbal_yaw_pub_->publish(sim_yaw_msg);
+    sim_gimbal_pitch_pub_->publish(sim_pitch_msg);
+    sim_fire_pub_->publish(sim_fire_msg);
+
+    // 真车串口接口（lc_serial）：与现有 send_yaw 约定一致（control_msg.yaw = -数学yaw，
+    // serial_node 默认 reverse_send_yaw=true 再取反一次发给下位机）。
+    // 站桩模式下速度/加速度前馈全部给 0，不干扰重云台稳态保持。
+    auto_aim_interfaces::msg::GimbalControl control_msg;
+    control_msg.yaw = static_cast<float>(-aim_yaw_math);
+    control_msg.pitch = static_cast<float>(aim_pitch);
+    control_msg.is_fire = fire ? 1.0f : 0.0f;
+    control_msg.tracing = 1.0f;
+    control_msg.yaw_vel_speed = 0.0f;
+    control_msg.yaw_acc = 0.0f;
+    control_pub_->publish(control_msg);
+}
+
+void GimbalControllerNode::HeavyOutpostTargetCallback(const auto_aim_interfaces::msg::Target::SharedPtr & msg)
+{
+    using namespace rm_auto_aim::heavy;
+    const rclcpp::Time now = this->now();
+    const double now_s = now.seconds();
+
+    // 每次回调刷新参数，支持 ros2 param set 在线调参（只影响本独立模式）
+    heavy_planner_->setParams(loadHeavyParamsFromRos());
+
+    OutpostModelInput m;
+    m.valid = (msg->armors_num == 3);
+    m.spin_locked = msg->tracking;  // tracker 在方向锁定后才置 tracking=true
+    m.xc = msg->position.x;
+    m.yc = msg->position.y;
+    m.za = msg->position.z;
+    m.phase_yaw = msg->yaw;
+    m.v_yaw = msg->v_yaw;
+    m.radius = msg->radius_1 > 0.05 ? msg->radius_1 : 0.2765;
+    m.dz[0] = msg->dz_list.size() > 0 ? msg->dz_list[0] : 0.0;
+    m.dz[1] = msg->dz_list.size() > 1 ? msg->dz_list[1] : 0.102;
+    m.dz[2] = msg->dz_list.size() > 2 ? msg->dz_list[2] : 0.204;
+    m.stamp = msg->header.stamp.sec + msg->header.stamp.nanosec * 1e-9;
+
+    // 云台真实角度（数学 yaw = -gimbal_yaw_，pitch 直接用 gimbal_pitch_）
+    const double actual_yaw_math = -gimbal_yaw_;
+    const double actual_pitch = gimbal_pitch_;
+
+    const auto out = heavy_planner_->update(
+        now_s, m, heavy_gimbal_fb_ready_, actual_yaw_math, actual_pitch);
+
+    const bool fire = out.fire && out.stance_valid;
+    publishHeavyCommands(out.stance_yaw, out.stance_pitch, fire);
+
+    // 兼容已有 debug/controller 话题
+    auto_aim_interfaces::msg::DebugController debug_msg;
+    debug_msg.yaw_send = out.stance_yaw;
+    debug_msg.pitch_send = out.stance_pitch;
+    debug_msg.yaw_ref = out.stance_yaw;
+    debug_msg.pitch_ref = out.stance_pitch;
+    debug_msg.target_yaw2real_error =
+        std::abs(rm_auto_aim::heavy::shortestAngularDistance(actual_yaw_math, out.stance_yaw));
+    debug_msg.armor_x = m.xc;
+    debug_msg.armor_y = m.yc;
+    debug_msg.armor_z = m.za;
+    debug_pub_->publish(debug_msg);
+
+    // 结构化 JSON 调试话题，供自动测试与离线复盘采集窗口/热量/偏差数据
+    if (++heavy_debug_tick_ % 5 == 0 && heavy_debug_pub_) {
+        std::ostringstream oss;
+        oss.precision(6);
+        oss << "{\"t\":" << now_s
+            << ",\"stance_valid\":" << (out.stance_valid ? 1 : 0)
+            << ",\"mode\":\"" << heavy_planner_->params().stance_mode << "\""
+            << ",\"yaw_st\":" << out.stance_yaw
+            << ",\"pitch_st\":" << out.stance_pitch
+            << ",\"yaw_act\":" << actual_yaw_math
+            << ",\"pitch_act\":" << actual_pitch
+            << ",\"settled\":" << (out.settled ? 1 : 0)
+            << ",\"win\":" << (out.window_open ? 1 : 0)
+            << ",\"fire\":" << (fire ? 1 : 0)
+            << ",\"w_err_mm\":" << (out.best_plate >= 0 ? out.best_w_err * 1000.0 : 0.0)
+            << ",\"z_err_mm\":" << (out.best_plate >= 0 ? out.best_z_err * 1000.0 : 0.0)
+            << ",\"fly_time_ms\":" << out.best_fly_time * 1000.0
+            << ",\"eta_s\":" << out.next_window_eta
+            << ",\"heat\":" << out.heat
+            << ",\"shots\":" << out.total_shots
+            << ",\"windows\":" << out.window_count
+            << ",\"win_avg_ms\":" << out.avg_window_duration_ms
+            << ",\"win_last_ms\":" << out.last_window_duration_ms
+            << ",\"tracking\":" << (msg->tracking ? 1 : 0)
+            << ",\"cx\":" << m.xc
+            << ",\"cy\":" << m.yc
+            << ",\"za\":" << m.za
+            << ",\"v_yaw\":" << m.v_yaw
+            << ",\"model_yaw\":" << m.phase_yaw
+            << ",\"dz1\":" << m.dz[1]
+            << ",\"dz2\":" << m.dz[2] << "}";
+        std_msgs::msg::String s;
+        s.data = oss.str();
+        heavy_debug_pub_->publish(s);
+    }
+
+    RCLCPP_INFO_THROTTLE(
+        this->get_logger(), *this->get_clock(), 3000,
+        "重装前哨站[%s] 预瞄 yaw=%.2f° pitch=%.2f° 实际偏差 yaw=%.2f° pitch=%.2f° 驻留=%d 窗口均长=%.0fms 累计击发=%llu",
+        heavy_planner_->params().stance_mode.c_str(),
+        out.stance_yaw * 180.0 / M_PI, out.stance_pitch * 180.0 / M_PI,
+        rm_auto_aim::heavy::shortestAngularDistance(actual_yaw_math, out.stance_yaw) * 180.0 / M_PI,
+        (actual_pitch - out.stance_pitch) * 180.0 / M_PI,
+        out.settled ? 1 : 0, out.avg_window_duration_ms,
+        static_cast<unsigned long long>(out.total_shots));
 }
 
 int main(int argc, char** argv)

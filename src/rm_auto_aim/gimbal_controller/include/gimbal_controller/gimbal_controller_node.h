@@ -22,11 +22,13 @@
 //mujoco sim msg interface
 #include "std_msgs/msg/float64.hpp"
 #include "std_msgs/msg/bool.hpp"
+#include "std_msgs/msg/string.hpp"
 
 #include "coordsolver.h"
 #include "sinScanner.h"
 
 #include "axis_tiny_mpc.h"
+#include "gimbal_controller/heavy_outpost_planner.hpp"
 
 struct BulletPitchResult
 {
@@ -276,6 +278,18 @@ private:
 
     // 前哨站没锁定时挂起。挂起期间不瞄也不打，避免对着错误位置开火。
     bool hold_fire_ = false;
+
+    // ===== 重装大弹丸前哨站自瞄（独立模式，默认关闭，完全不影响现有自瞄）=====
+    bool outpost_heavy_mode_ = false;
+    rm_auto_aim::heavy::HeavyPlannerParams heavy_base_params_;
+    std::unique_ptr<rm_auto_aim::heavy::HeavyOutpostPlanner> heavy_planner_;
+    rclcpp::Publisher<std_msgs::msg::String>::SharedPtr heavy_debug_pub_;
+    bool heavy_gimbal_fb_ready_ = false;   // 是否已收到过云台角度反馈
+    int heavy_debug_tick_ = 0;
+
+    rm_auto_aim::heavy::HeavyPlannerParams loadHeavyParamsFromRos();
+    void HeavyOutpostTargetCallback(const auto_aim_interfaces::msg::Target::SharedPtr & msg);
+    void publishHeavyCommands(double aim_yaw_math, double aim_pitch, bool fire);
 };
 
 #endif //BUILD_GIMBAL_CONTROLLER_NODE_H
