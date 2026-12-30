@@ -213,8 +213,8 @@ def generate_launch_description():
     )
     # 如果要这个通讯把下面的延迟启动替换
     serial_test_node = Node(
-        package='lc_serial_test',
-        executable='lc_serial_test',
+        package='lc_rm_serial_wlz',
+        executable='lc_serial_test_node',
         namespace='',
         output='screen',
         emulate_tty=True,
@@ -261,7 +261,7 @@ def generate_launch_description():
 
     delay_serial_node = TimerAction(
         period=1.0,
-        actions=[serial_node],
+        actions=[serial_test_node],
     )
 
     delay_tracker_node = TimerAction(

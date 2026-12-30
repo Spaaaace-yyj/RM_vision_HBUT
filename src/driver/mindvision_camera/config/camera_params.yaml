@@ -5,8 +5,8 @@
     camera_name: mv_camera
     frame_id: "camera_optical_frame"
     # exposure_time: 4000
-    exposure_time: 10000
-    flip_image: false
+    exposure_time: 3000
+    flip_image: true
     gamma: 80
     rgb_gain:
       b: 100

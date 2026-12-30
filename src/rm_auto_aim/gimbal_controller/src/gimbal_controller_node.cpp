@@ -50,9 +50,9 @@ GimbalControllerNode::GimbalControllerNode() : Node("GimbalControllerNode")
     yaw_cfg.horizon = mpc_horizon_;
     yaw_cfg.output_index = mpc_half_horizon_;
     yaw_cfg.max_acc = declare_parameter("mpc.yaw.max_acc", 200.0);
-    yaw_cfg.max_vel = declare_parameter("mpc.yaw.max_vel", 50.0);
+    yaw_cfg.max_vel = declare_parameter("mpc.yaw.max_vel", 100.0);
     yaw_cfg.q_pos = declare_parameter("mpc.yaw.q_pos", 1e6);
-    yaw_cfg.q_vel = declare_parameter("mpc.yaw.q_vel", 0.0);
+    yaw_cfg.q_vel = declare_parameter("mpc.yaw.q_vel", 100.0);
     yaw_cfg.r_acc = declare_parameter("mpc.yaw.r_acc", 1.0);
     yaw_cfg.rho = declare_parameter("mpc.yaw.rho", 1.0);
     yaw_cfg.max_iter = declare_parameter("mpc.yaw.max_iter", 50);
@@ -682,7 +682,7 @@ void GimbalControllerNode::TargetCallback(auto_aim_interfaces::msg::Target::Shar
         debug_msg.target_yaw2real_error = std::fabs(yaw_ref_ - gimbal_yaw_);
         static int loss_cnt = 0;
         //如果云台yaw、pitch与当前目标yaw、pitch的差值小于阈值，则认为云台已经对准目标，可以进行射击
-        if (std::fabs(yaw_ref_ - gimbal_yaw_) < fire_angle_threshold_ * shoot_diff
+        if (std::fabs(yaw_ref_ - gimbal_yaw_) < fire_angle_threshold_
             // std::fabs(pitch_ref_ - gimbal_pitch_) < fire_angle_threshold_ * shoot_diff
         )
         {

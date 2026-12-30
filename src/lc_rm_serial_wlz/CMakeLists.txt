@@ -18,6 +18,7 @@ find_package(geometry_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(auto_aim_interfaces REQUIRED)
 find_package(serial_driver REQUIRED)
+find_package(lc_passage_msgs REQUIRED)
 
 # ================= 构建可执行文件 =================
 add_executable(lc_serial_test_node
@@ -41,6 +42,7 @@ ament_target_dependencies(lc_serial_test_node
   sensor_msgs
   auto_aim_interfaces
   serial_driver
+  lc_passage_msgs
 )
 
 # ================= 安装规则 =================
@@ -59,5 +61,4 @@ if(BUILD_TESTING)
   ament_lint_auto_find_test_dependencies()
 endif()
 
-# ================= 收尾 =================
 ament_package()

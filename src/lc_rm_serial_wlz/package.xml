@@ -14,6 +14,7 @@
   <depend>rclcpp</depend>
   <depend>geometry_msgs</depend>
   <depend>sensor_msgs</depend>
+  <depend>lc_passage_msgs</depend>
   
   <!-- 自定义消息依赖 -->
   <depend>auto_aim_interfaces</depend>

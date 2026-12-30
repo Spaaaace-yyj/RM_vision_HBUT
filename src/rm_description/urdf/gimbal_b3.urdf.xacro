@@ -3,14 +3,7 @@
 <robot name="gimbal_b3"
   xmlns:xacro="http://ros.org/wiki/xacro">
 
-  <!-- <xacro:arg name="xyz" default="0.05614 0 -0.033888" /> -->
-  <!-- <xacro:arg name="xyz" default="0.08313 0 -0.05887" /> -->
-  <!-- <xacro:arg name="xyz" default="0.05794 0 -0.03709" /> -->
-  <!--  <xacro:arg name="xyz" default="0.0872 0.066 0.036" />-->
-  <!--  烧饼-->
-<!--  <xacro:arg name="xyz" default="0.0497 0.0 0.055" />-->
-  <!--英雄-->
-  <xacro:arg name="xyz" default="0.00261 0.0 0.1229" />
+<xacro:arg name="xyz" default="0.122081147 0.124604602 0.032405406" />
 
   <xacro:arg name="rpy" default="0 0 0" />
 

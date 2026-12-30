@@ -5,7 +5,7 @@
     camera_name: mv_camera
     frame_id: "camera_optical_frame"
     exposure_time: 4000
-    flip_image: false
+    flip_image: true
     gamma: 100
     rgb_gain:
       b: 100
@@ -14,6 +14,7 @@
 
 /armor_detector:
   ros__parameters:
+    use_embedded_camera: false
     debug: true
 
     detect_color: 0
@@ -107,21 +108,21 @@
 #    shoot_delay_spin_: 0.20
 #    gimbal_delay: 0.01
     shoot_delay: 0.0
-    shoot_delay_spin_: 0.0
+    shoot_delay_spin_: 0.2
     gimbal_delay: 0.0
 
-    max_move_yaw: 20.0
-    fire_angle_threshold: 0.5
+    max_move_yaw: 15.0
+    fire_angle_threshold: 0.03
     timestamp_offset: 0.005
     # shoot_speed: 14.4
     shoot_speed: 26.0
 
     x_gain: 0.0
     y_gain: 0.0
-    z_gain: 0.0
+    z_gain: 0.05
     pitch_gain_factor: 0.02
 
-    sentray_mode: false
+    sentray_mode: true
     pitch_scan_range: 10.0
     pitch_scan_f: 2.0
     yaw_scan_speed: 70.0
