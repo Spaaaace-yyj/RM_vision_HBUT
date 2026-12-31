@@ -129,6 +129,8 @@ else
 fi
 
 export ROS_DOMAIN_ID="${SIM_ROS_DOMAIN_ID:-${ROS_DOMAIN_ID:-10}}"
+# 必须和 run_vision.sh / benchmark.py 一致；否则 DDS 分区不同，检测节点收不到 /image_raw
+export ROS_LOCALHOST_ONLY=0
 export RMW_IMPLEMENTATION="${RMW_IMPLEMENTATION:-rmw_fastrtps_cpp}"
 
 set +u
@@ -141,7 +143,7 @@ if [ "$use_nvidia" = "1" ] && [ "$nvidia_lib" = "cache" ]; then
   export LD_LIBRARY_PATH="$NV_CACHE:${LD_LIBRARY_PATH:-}"
 fi
 
-echo "[sim] 场景=$NAME  viewer=${VIEWER_FPS}fps  camera=${CAMERA_FPS}fps  ROS_DOMAIN_ID=$ROS_DOMAIN_ID"
+echo "[sim] 场景=$NAME  viewer=${VIEWER_FPS}fps  camera=${CAMERA_FPS}fps  ROS_DOMAIN_ID=$ROS_DOMAIN_ID  ROS_LOCALHOST_ONLY=$ROS_LOCALHOST_ONLY"
 echo "[sim] GUI 配置: $GUI_CFG"
 echo "[sim] 窗口出现后，在另一个终端运行: $HERE/run_vision.sh"
 echo "[sim] 窗口右侧 Camera view 可切 Gimbal（或按 F）；关闭窗口 / Ctrl-C 结束仿真"

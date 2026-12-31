@@ -56,7 +56,8 @@ ros2 launch bringup armor_launch.py use_mujoco:=True use_sim_time:=True
 python3 ~/RM_vision_HBUT/tools/new_armor/sim/autoaim/benchmark.py --seconds 60 --tag "我的测试"
 ```
 
-- 三个终端默认都在 `ROS_DOMAIN_ID=10`（本机 `~/.bashrc`、`run_sim_gpu.sh`、`run_vision.sh` 一致）；启动顺序**先仿真器、再自瞄**。
+- 三个终端默认都在 `ROS_DOMAIN_ID=10`、`ROS_LOCALHOST_ONLY=0`（`run_sim_gpu.sh` / `run_vision.sh` / `benchmark.py` 均已强制；若手动 `ros2 topic hz` 看不到话题，先 `export ROS_LOCALHOST_ONLY=0`）；启动顺序**先仿真器、再自瞄**。
+- 若窗口在转但不开火：先看终端 2 有没有 `检测模式已切换为 NEW_ARMOR`；若没有，检查两个终端的 `ROS_DOMAIN_ID`/`ROS_LOCALHOST_ONLY` 是否一致（19:54 现场就是 sim=0、bringup=1 导致 `/image_raw` 无人订阅、0 帧、不开火，现已由脚本统一为 0）。
 - 窗口里：`Control mode` 应为 `AUTO (ROS2)`；`Camera view` 切 `Gimbal`（或按 `F`）；左侧 `Armor hit rate [%]` 曲线看命中率。
 - `run_sim_gpu.sh` 渲染策略（**不改系统显卡模式**）：优先 4060 PRIME offload；若 `nvidia-smi` 不可用（例如驱动升级后尚未重启），自动尝试 `~/.cache/rm_vision/nvidia-<内核模块版本>/` 中与内核匹配的旧版 GL 库；都没有则回退 Mesa/Intel 核显。**不会**强制 llvmpipe 软件渲染。
 - 实测（RTX 4060，viewer 60fps / 相机 60fps，overlay 开）：2.8m 12s **91 发 90 中 = 98.9%**（95%CI 94.0–99.8%），四板 [21,27,21,21]，检测 20–36Hz；核显（相机 30fps）实测 98.4–100%、检测约 9–13Hz。

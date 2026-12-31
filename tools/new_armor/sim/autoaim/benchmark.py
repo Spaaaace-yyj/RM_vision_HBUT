@@ -28,6 +28,10 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+# 必须和 run_sim_gpu.sh / run_vision.sh 一致；否则会收不到 /sim/statistics
+os.environ['ROS_LOCALHOST_ONLY'] = '0'
+os.environ.setdefault('ROS_DOMAIN_ID', '10')
+
 import rclpy
 from rclpy.node import Node
 from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy

@@ -94,7 +94,8 @@ cd tools/new_armor/sim
 python3 ~/RM_vision_HBUT/tools/new_armor/sim/autoaim/benchmark.py --seconds 60 --tag "我的测试"
 ```
 
-- 三个终端默认 `ROS_DOMAIN_ID=10`；不要与上面的 `run_autoaim.sh`（私有 Xvfb，domain 87）同时跑。
+- 三个终端默认 `ROS_DOMAIN_ID=10`、`ROS_LOCALHOST_ONLY=0`（三个脚本均已强制；手动 `ros2 topic hz` 时也要 `export ROS_LOCALHOST_ONLY=0`）；不要与上面的 `run_autoaim.sh`（私有 Xvfb，domain 87）同时跑。
+- 窗口在转但不开火时：先看终端 2 有没有 `检测模式已切换为 NEW_ARMOR`；若没有，检查 `ROS_LOCALHOST_ONLY` 是否一致（不一致会导致 `/image_raw` 订阅数为 0、检测 0 帧、不开火）。
 - `run_sim_gpu.sh` 不改系统显卡模式：优先 4060 PRIME offload；若驱动升级后未重启导致 `nvidia-smi` 失败，会自动使用 `~/.cache/rm_vision/nvidia-<内核模块版本>/` 匹配内核的 GL 库；否则用 Mesa 核显。重启后自动走系统驱动。
 - 实测（RTX 4060，viewer 60fps / 相机 60fps，overlay 开，12 s）：**91 发 90 中 = 98.9%**（95%CI 94.0–99.8%），四板 [21,27,21,21]，检测 20–36Hz；核显（相机 30fps）2.8m 10 s 55/55=100%（overlay 关）/ 64 发 63 中=98.4%（overlay 开）。
 - 窗口里：`Control mode = AUTO (ROS2)`，`Camera view` 可切 `Gimbal`（或按 `F`），左侧 `Armor hit rate` 曲线看命中率；`rqt_image_view /detector/result_img` 可看第一人称检测框。
