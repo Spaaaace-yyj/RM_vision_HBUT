@@ -61,7 +61,9 @@ namespace rm_auto_aim
         PnPSolver(
             const std::array<double, 9>& camera_matrix,
             const std::vector<double>& distortion_coefficients,
-            std::shared_ptr<tf2_ros::Buffer> tf_buffer);
+            std::shared_ptr<tf2_ros::Buffer> tf_buffer,
+            double new_armor_width_mm = 112.4,
+            double new_armor_height_mm = 99.6);
 
         // Get 3d position
         bool solvePnP(Armor& armor, cv::Mat& rvec, cv::Mat& tvec, rclcpp::Time time);
@@ -114,6 +116,14 @@ namespace rm_auto_aim
         geometry_msgs::msg::PoseStamped TransformToTargetFrame(geometry_msgs::msg::PoseStamped point,
                                                                std::string target_frame);
 
+        // 新装甲板（点阵屏）模型尺寸（mm），检测角点语义 = 灯环可见外缘。
+        double newArmorWidthMm() const { return new_armor_width_mm_; }
+        double newArmorHeightMm() const { return new_armor_height_mm_; }
+
+        // 是否已经收到过 odom->camera_optical_frame 的 TF。
+        // 离线视频（无 TF）时使用相机前左上坐标系作为回退，避免未初始化矩阵。
+        bool tfAvailable() const { return tf_available_; }
+
     private:
         cv::Mat camera_matrix_;
         cv::Mat dist_coeffs_;
@@ -136,6 +146,11 @@ namespace rm_auto_aim
         // Four vertices of armor in 3d
         std::vector<cv::Point3f> small_armor_points_;
         std::vector<cv::Point3f> large_armor_points_;
+        // 2027 新装甲板（点阵屏）灯环外缘模型：默认 112.4 x 99.6 mm
+        std::vector<cv::Point3f> new_armor_points_;
+        double new_armor_width_mm_ = 112.4;
+        double new_armor_height_mm_ = 99.6;
+        bool tf_available_ = false;
 
         std::shared_ptr<tf2_ros::Buffer> tf_buffer_;
 

@@ -14,6 +14,46 @@
 
 /armor_detector:
   ros__parameters:
+    # ── 2027 新装甲板（点阵屏）检测模式 ──
+    # 默认 false：保持旧四板/前哨站行为不变。
+    # 仿真里勾选 NEW ARMOR 时由 /sim/new_armor_enabled（latched）自动切到该模式；
+    # 也可 ros2 param set /armor_detector new_armor_mode true 手动切。
+    new_armor_mode: false
+    new_armor:
+      # 角点语义 = 灯环可见外缘；物理模型默认 112.4x99.6mm（sim GT ring_outer）。
+      # 若按内框开口 111x96mm 解算，把 width_mm/height_mm 改成 111/96 即可。
+      width_mm: 112.4
+      height_mm: 99.6
+      ring_outer_width_mm: 112.4
+      ring_outer_height_mm: 99.6
+      response_thres: 50.0
+      close_ksize: 7
+      min_contour_area: 450.0
+      min_side_px: 16.0
+      max_side_px: 1800.0
+      min_aspect: 0.30
+      max_aspect: 2.8
+      max_candidates: 12
+      edge_peak_frac: 0.5
+      ring_scale_min: 0.42
+      ring_scale_max: 1.16
+      cell_radius: 2
+      outside_margin_mm: 4.0
+      # 实拍 bloom 经验收缩（参考视频伪 GT 标定；仿真白点路径不使用）
+      resp_scale_corr_x: 0.90
+      resp_scale_corr_y: 0.94
+      white_dot_thres: 140.0
+      min_white_dots: 30
+      min_ring_peak: 45.0
+      min_ring_coverage: 0.50
+      max_interior_bright: 0.88
+      min_interior_bright: 0.004
+      max_interior_median_ratio: 0.78
+      min_digit_score: 0.12
+      min_digit_margin: 0.035
+      min_digit_coverage: 0.55
+      label_scale: 1.0
+
     # ── 四板靶标检测参数（改动会直接影响四板命中率，勿随意调）──
     armor:
       min_small_center_distance: 0.8

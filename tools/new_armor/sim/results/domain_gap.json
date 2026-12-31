@@ -1,0 +1,446 @@
+{
+ "n3_blue_2.8m": {
+  "view": 70.1,
+  "ring": {
+   "r": 60.7,
+   "g": 95.8,
+   "b": 200.3,
+   "rmax": 226.0,
+   "gmax": 255.0,
+   "bmax": 255.0
+  },
+  "dark": {
+   "r": 10.9,
+   "g": 57.0,
+   "b": 208.4,
+   "rmax": 217.0,
+   "gmax": 245.0,
+   "bmax": 255.0
+  },
+  "ring_diff": {
+   "diff_mean": 104.5,
+   "diff_max": 170.0,
+   "base_mean": 200.3,
+   "pass_frac": 0.76
+  },
+  "digit_diff": {
+   "diff_mean": 70.1,
+   "diff_max": 167.0,
+   "base_mean": 219.1,
+   "pass_frac": 0.56
+  },
+  "ring_sides": {
+   "top": 0.65,
+   "bottom": 0.67,
+   "left": 0.81,
+   "right": 0.98
+  }
+ },
+ "n3_blue_2.8m_native": {
+  "view": 15.4,
+  "ring": {
+   "r": 16.9,
+   "g": 21.2,
+   "b": 60.8,
+   "rmax": 65.0,
+   "gmax": 71.0,
+   "bmax": 172.0
+  },
+  "dark": {
+   "r": 0.9,
+   "g": 0.8,
+   "b": 3.7,
+   "rmax": 7.0,
+   "gmax": 7.0,
+   "bmax": 36.0
+  },
+  "ring_diff": {
+   "diff_mean": 39.5,
+   "diff_max": 114.0,
+   "base_mean": 60.8,
+   "pass_frac": 0.26
+  },
+  "digit_diff": {
+   "diff_mean": 49.0,
+   "diff_max": 118.0,
+   "base_mean": 73.2,
+   "pass_frac": 0.36
+  },
+  "ring_sides": {
+   "top": 0.22,
+   "bottom": 0.19,
+   "left": 0.31,
+   "right": 0.35
+  }
+ },
+ "n1_red_2.8m": {
+  "view": 10.9,
+  "ring": {
+   "r": 178.5,
+   "g": 86.0,
+   "b": 83.2,
+   "rmax": 255.0,
+   "gmax": 240.0,
+   "bmax": 240.0
+  },
+  "dark": {
+   "r": 164.4,
+   "g": 6.2,
+   "b": 3.4,
+   "rmax": 217.0,
+   "gmax": 17.0,
+   "bmax": 19.0
+  },
+  "ring_diff": {
+   "diff_mean": 91.7,
+   "diff_max": 196.0,
+   "base_mean": 178.5,
+   "pass_frac": 0.5
+  },
+  "digit_diff": {
+   "diff_mean": 115.7,
+   "diff_max": 222.0,
+   "base_mean": 214.4,
+   "pass_frac": 0.69
+  },
+  "ring_sides": {
+   "top": 0.28,
+   "bottom": 0.49,
+   "left": 0.6,
+   "right": 0.68
+  }
+ },
+ "n1_red_2.8m_native": {
+  "view": 10.9,
+  "ring": {
+   "r": 65.1,
+   "g": 19.7,
+   "b": 19.3,
+   "rmax": 182.0,
+   "gmax": 79.0,
+   "bmax": 81.0
+  },
+  "dark": {
+   "r": 0.8,
+   "g": 0.8,
+   "b": 1.9,
+   "rmax": 7.0,
+   "gmax": 4.0,
+   "bmax": 11.0
+  },
+  "ring_diff": {
+   "diff_mean": 44.9,
+   "diff_max": 138.0,
+   "base_mean": 65.1,
+   "pass_frac": 0.29
+  },
+  "digit_diff": {
+   "diff_mean": 49.4,
+   "diff_max": 108.0,
+   "base_mean": 76.8,
+   "pass_frac": 0.38
+  },
+  "ring_sides": {
+   "top": 0.2,
+   "bottom": 0.17,
+   "left": 0.42,
+   "right": 0.4
+  }
+ },
+ "n4_red_2.8m": {
+  "view": 10.9,
+  "ring": {
+   "r": 180.7,
+   "g": 84.4,
+   "b": 81.7,
+   "rmax": 255.0,
+   "gmax": 240.0,
+   "bmax": 247.0
+  },
+  "dark": {
+   "r": 168.2,
+   "g": 5.6,
+   "b": 4.9,
+   "rmax": 221.0,
+   "gmax": 16.0,
+   "bmax": 15.0
+  },
+  "ring_diff": {
+   "diff_mean": 95.6,
+   "diff_max": 194.0,
+   "base_mean": 180.7,
+   "pass_frac": 0.58
+  },
+  "digit_diff": {
+   "diff_mean": 124.8,
+   "diff_max": 233.0,
+   "base_mean": 225.1,
+   "pass_frac": 0.71
+  },
+  "ring_sides": {
+   "top": 0.53,
+   "bottom": 0.56,
+   "left": 0.63,
+   "right": 0.61
+  }
+ },
+ "n4_red_2.8m_native": {
+  "view": 10.9,
+  "ring": {
+   "r": 63.0,
+   "g": 20.8,
+   "b": 21.1,
+   "rmax": 174.0,
+   "gmax": 76.0,
+   "bmax": 80.0
+  },
+  "dark": {
+   "r": 1.4,
+   "g": 1.4,
+   "b": 0.9,
+   "rmax": 11.0,
+   "gmax": 11.0,
+   "bmax": 6.0
+  },
+  "ring_diff": {
+   "diff_mean": 41.2,
+   "diff_max": 118.0,
+   "base_mean": 63.0,
+   "pass_frac": 0.28
+  },
+  "digit_diff": {
+   "diff_mean": 55.4,
+   "diff_max": 145.0,
+   "base_mean": 80.1,
+   "pass_frac": 0.39
+  },
+  "ring_sides": {
+   "top": 0.2,
+   "bottom": 0.19,
+   "left": 0.34,
+   "right": 0.44
+  }
+ },
+ "n7_blue_2.8m": {
+  "view": 10.9,
+  "ring": {
+   "r": 82.8,
+   "g": 105.4,
+   "b": 175.4,
+   "rmax": 249.0,
+   "gmax": 255.0,
+   "bmax": 255.0
+  },
+  "dark": {
+   "r": 4.5,
+   "g": 30.9,
+   "b": 164.4,
+   "rmax": 19.0,
+   "gmax": 65.0,
+   "bmax": 221.0
+  },
+  "ring_diff": {
+   "diff_mean": 69.9,
+   "diff_max": 174.0,
+   "base_mean": 175.4,
+   "pass_frac": 0.53
+  },
+  "digit_diff": {
+   "diff_mean": 76.6,
+   "diff_max": 188.0,
+   "base_mean": 219.0,
+   "pass_frac": 0.59
+  },
+  "ring_sides": {
+   "top": 0.64,
+   "bottom": 0.53,
+   "left": 0.34,
+   "right": 0.59
+  }
+ },
+ "n7_blue_2.8m_native": {
+  "view": 23.7,
+  "ring": {
+   "r": 16.6,
+   "g": 20.8,
+   "b": 60.4,
+   "rmax": 65.0,
+   "gmax": 73.0,
+   "bmax": 174.0
+  },
+  "dark": {
+   "r": 0.6,
+   "g": 1.3,
+   "b": 3.7,
+   "rmax": 4.0,
+   "gmax": 7.0,
+   "bmax": 30.0
+  },
+  "ring_diff": {
+   "diff_mean": 39.5,
+   "diff_max": 116.0,
+   "base_mean": 60.4,
+   "pass_frac": 0.25
+  },
+  "digit_diff": {
+   "diff_mean": 50.8,
+   "diff_max": 126.0,
+   "base_mean": 74.7,
+   "pass_frac": 0.36
+  },
+  "ring_sides": {
+   "top": 0.19,
+   "bottom": 0.2,
+   "left": 0.34,
+   "right": 0.3
+  }
+ },
+ "n3_blue_1.3m": {
+  "view": 5.4,
+  "ring": {
+   "r": 227.1,
+   "g": 244.4,
+   "b": 251.3,
+   "rmax": 255.0,
+   "gmax": 255.0,
+   "bmax": 255.0
+  },
+  "dark": {
+   "r": 21.2,
+   "g": 66.6,
+   "b": 190.3,
+   "rmax": 43.0,
+   "gmax": 123.0,
+   "bmax": 235.0
+  },
+  "ring_diff": {
+   "diff_mean": 6.8,
+   "diff_max": 131.0,
+   "base_mean": 251.3,
+   "pass_frac": 0.05
+  },
+  "digit_diff": {
+   "diff_mean": 0.3,
+   "diff_max": 7.0,
+   "base_mean": 254.7,
+   "pass_frac": 0.0
+  },
+  "ring_sides": {
+   "top": 0.04,
+   "bottom": 0.15,
+   "left": 0.0,
+   "right": 0.0
+  }
+ },
+ "n3_blue_1.3m_native": {
+  "view": 5.4,
+  "ring": {
+   "r": 26.4,
+   "g": 53.7,
+   "b": 194.3,
+   "rmax": 48.0,
+   "gmax": 71.0,
+   "bmax": 243.0
+  },
+  "dark": {
+   "r": 0.6,
+   "g": 0.7,
+   "b": 0.9,
+   "rmax": 8.0,
+   "gmax": 6.0,
+   "bmax": 9.0
+  },
+  "ring_diff": {
+   "diff_mean": 140.6,
+   "diff_max": 187.0,
+   "base_mean": 194.3,
+   "pass_frac": 0.96
+  },
+  "digit_diff": {
+   "diff_mean": 151.2,
+   "diff_max": 188.0,
+   "base_mean": 207.2,
+   "pass_frac": 1.0
+  },
+  "ring_sides": {
+   "top": 1.0,
+   "bottom": 0.85,
+   "left": 1.0,
+   "right": 1.0
+  }
+ },
+ "n3_blue_7.3m": {
+  "view": 13.5,
+  "ring": {
+   "r": 19.6,
+   "g": 41.6,
+   "b": 175.3,
+   "rmax": 237.0,
+   "gmax": 255.0,
+   "bmax": 255.0
+  },
+  "dark": {
+   "r": 10.2,
+   "g": 42.1,
+   "b": 186.7,
+   "rmax": 211.0,
+   "gmax": 251.0,
+   "bmax": 255.0
+  },
+  "ring_diff": {
+   "diff_mean": 133.7,
+   "diff_max": 187.0,
+   "base_mean": 175.3,
+   "pass_frac": 0.91
+  },
+  "digit_diff": {
+   "diff_mean": 121.8,
+   "diff_max": 186.0,
+   "base_mean": 205.9,
+   "pass_frac": 0.8
+  },
+  "ring_sides": {
+   "top": 0.8,
+   "bottom": 0.93,
+   "left": 0.99,
+   "right": 0.94
+  }
+ },
+ "n3_blue_7.3m_native": {
+  "view": 19.0,
+  "ring": {
+   "r": 8.5,
+   "g": 9.6,
+   "b": 30.0,
+   "rmax": 65.0,
+   "gmax": 68.0,
+   "bmax": 116.0
+  },
+  "dark": {
+   "r": 2.5,
+   "g": 2.5,
+   "b": 16.7,
+   "rmax": 62.0,
+   "gmax": 64.0,
+   "bmax": 84.0
+  },
+  "ring_diff": {
+   "diff_mean": 20.1,
+   "diff_max": 60.0,
+   "base_mean": 30.0,
+   "pass_frac": 0.06
+  },
+  "digit_diff": {
+   "diff_mean": 26.9,
+   "diff_max": 67.0,
+   "base_mean": 39.7,
+   "pass_frac": 0.07
+  },
+  "ring_sides": {
+   "top": 0.1,
+   "bottom": 0.01,
+   "left": 0.08,
+   "right": 0.06
+  }
+ }
+}

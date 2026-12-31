@@ -65,25 +65,44 @@ namespace rm_auto_aim
             RCLCPP_INFO(this->get_logger(), "前哨站检测模式已启用（outpost_mode=true）");
         }
 
+        // ===== 2027 新装甲板（点阵屏）检测器 =====
+        // new_armor_mode 默认 false；仿真里勾选 NEW ARMOR 时由 /sim/new_armor_enabled 自动切换。
+        new_armor_mode_ = this->declare_parameter("new_armor_mode", false);
+        new_armor_width_mm_ = this->declare_parameter("new_armor.width_mm", 112.4);
+        new_armor_height_mm_ = this->declare_parameter("new_armor.height_mm", 99.6);
+        new_armor_detector_ = initNewArmorDetector();
+        if (new_armor_mode_) {
+            outpost_mode_ = false;
+            RCLCPP_INFO(this->get_logger(), "新装甲检测模式已启用（new_armor_mode=true）");
+        }
+
         // ===== 跟随仿真器的靶标开关 =====
         // 仿真器在 ARMOR / OUTPOST 面板勾选 Enabled 时会发布这两个话题（transient local，
         // 后启动的节点也能收到当前值）。规则：只勾一个时自动切到对应模式；两个都勾或都不勾
         // 则保持当前模式不变，避免检测器跑出与场景不一致的结果。
-        sim_armor_enabled_ = !outpost_mode_;
+        sim_armor_enabled_ = !outpost_mode_ && !new_armor_mode_;
         sim_outpost_enabled_ = outpost_mode_;
+        sim_new_armor_enabled_ = new_armor_mode_;
         {
             const auto sim_qos = rclcpp::QoS(rclcpp::KeepLast(1)).transient_local().reliable();
             sim_armor_sub_ = this->create_subscription<std_msgs::msg::Bool>(
                 "/sim/armor_enabled", sim_qos,
                 [this](const std_msgs::msg::Bool::SharedPtr msg) {
                     sim_armor_enabled_ = msg->data;
-                    applyTargetMode(sim_armor_enabled_, sim_outpost_enabled_);
+                    applyTargetMode(sim_armor_enabled_, sim_outpost_enabled_, sim_new_armor_enabled_);
                 });
             sim_outpost_sub_ = this->create_subscription<std_msgs::msg::Bool>(
                 "/sim/outpost_enabled", sim_qos,
                 [this](const std_msgs::msg::Bool::SharedPtr msg) {
                     sim_outpost_enabled_ = msg->data;
-                    applyTargetMode(sim_armor_enabled_, sim_outpost_enabled_);
+                    applyTargetMode(sim_armor_enabled_, sim_outpost_enabled_, sim_new_armor_enabled_);
+                });
+            // 新装甲独立开关：/sim/armor_enabled = 旧四板 || 新四板，只有这个能区分新旧。
+            sim_new_armor_sub_ = this->create_subscription<std_msgs::msg::Bool>(
+                "/sim/new_armor_enabled", sim_qos,
+                [this](const std_msgs::msg::Bool::SharedPtr msg) {
+                    sim_new_armor_enabled_ = msg->data;
+                    applyTargetMode(sim_armor_enabled_, sim_outpost_enabled_, sim_new_armor_enabled_);
                 });
         }
         // 也允许运行中 ros2 param set /armor_detector outpost_mode true 手动切
@@ -92,12 +111,22 @@ namespace rm_auto_aim
                 rcl_interfaces::msg::SetParametersResult result;
                 result.successful = true;
                 for (const auto & p : params) {
-                    if (p.get_name() != "outpost_mode") continue;
-                    const bool want = p.as_bool();
-                    if (want == outpost_mode_) continue;
-                    outpost_mode_ = want;
-                    RCLCPP_INFO(this->get_logger(), "检测模式手动切换为 %s",
-                                want ? "OUTPOST" : "ARMOR");
+                    if (p.get_name() == "outpost_mode") {
+                        const bool want = p.as_bool();
+                        if (want == outpost_mode_ && !(want && new_armor_mode_)) continue;
+                        outpost_mode_ = want;
+                        if (want) new_armor_mode_ = false;
+                        RCLCPP_INFO(this->get_logger(), "检测模式手动切换为 %s",
+                                    want ? "OUTPOST" : (new_armor_mode_ ? "NEW_ARMOR" : "ARMOR"));
+                    } else if (p.get_name() == "new_armor_mode") {
+                        const bool want = p.as_bool();
+                        if (want == new_armor_mode_) continue;
+                        new_armor_mode_ = want;
+                        if (want) outpost_mode_ = false;
+                        if (want) ensureResultImagePublisher();
+                        RCLCPP_INFO(this->get_logger(), "检测模式手动切换为 %s",
+                                    want ? "NEW_ARMOR" : (outpost_mode_ ? "OUTPOST" : "ARMOR"));
+                    }
                 }
                 return result;
             });
@@ -167,7 +196,7 @@ namespace rm_auto_aim
                 {
                     cam_center_ = cv::Point2f(camera_info->k[2], camera_info->k[5]);
                     cam_info_ = std::make_shared<sensor_msgs::msg::CameraInfo>(*camera_info);
-                    pnp_solver_ = std::make_unique<PnPSolver>(camera_info->k, camera_info->d, tf_buffer_);
+                    pnp_solver_ = makePnPSolver(camera_info->k, camera_info->d);
                     cam_info_sub_.reset();
                 });
 
@@ -459,7 +488,7 @@ namespace rm_auto_aim
             cam_info_ = std::make_shared<sensor_msgs::msg::CameraInfo>(camera_info_manager_->getCameraInfo());
             cam_info_->header.frame_id = "camera_optical_frame";
             cam_center_ = cv::Point2f(cam_info_->k[2], cam_info_->k[5]);
-            pnp_solver_ = std::make_unique<PnPSolver>(cam_info_->k, cam_info_->d, tf_buffer_);
+            pnp_solver_ = makePnPSolver(cam_info_->k, cam_info_->d);
             cam_info_pub_ =
                 this->create_publisher<sensor_msgs::msg::CameraInfo>("/camera_info", rclcpp::SensorDataQoS());
             RCLCPP_INFO(
@@ -532,26 +561,103 @@ namespace rm_auto_aim
 #endif
     }
 
-    // 跟随仿真器靶标开关：只有"恰好勾选一个"时才切换模式。
-    // 两个都勾（场景里同时有四板和前哨站）或都不勾时保持原模式，
-    // 否则检测器会拿到与自身模式不匹配的灯条，配对必然失败。
-    void ArmorDetectorNode::applyTargetMode(bool armor_on, bool outpost_on)
+    // 跟随仿真器靶标开关：
+    //   new_armor_on=true                      -> NEW_ARMOR（优先；若旧四板也开着则打日志）
+    //   仅 armor_on（旧四板）                   -> ARMOR
+    //   仅 outpost_on                          -> OUTPOST
+    //   都不勾 / 旧四板与前哨站同时勾            -> 保持当前模式
+    // 注意 /sim/armor_enabled = 旧四板 || 新四板：新装甲开启时它也一定是 true，
+    // 所以必须先看 new_armor_on 再判断旧四板。
+    void ArmorDetectorNode::applyTargetMode(bool armor_on, bool outpost_on, bool new_armor_on)
     {
-        if (armor_on == outpost_on) {
+        bool want_outpost = outpost_mode_;
+        bool want_new = new_armor_mode_;
+        if (new_armor_on) {
             if (armor_on) {
-                RCLCPP_WARN(this->get_logger(),
-                            "ARMOR 与 OUTPOST 同时启用，检测模式保持不变（%s）",
-                            outpost_mode_ ? "OUTPOST" : "ARMOR");
+                RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 5000,
+                                     "NEW ARMOR 与旧 ARMOR 同时启用，优先使用新装甲模式");
+            }
+            want_new = true;
+            want_outpost = false;
+        } else if (armor_on && !outpost_on) {
+            want_new = false;
+            want_outpost = false;
+        } else if (outpost_on && !armor_on) {
+            want_new = false;
+            want_outpost = true;
+        } else {
+            // 都不勾或旧四板+前哨站同时勾：保持当前模式
+            if (armor_on && outpost_on) {
+                RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 5000,
+                                     "ARMOR 与 OUTPOST 同时启用，检测模式保持不变（%s）",
+                                     new_armor_mode_ ? "NEW_ARMOR"
+                                                     : (outpost_mode_ ? "OUTPOST" : "ARMOR"));
             }
             return;
         }
-        const bool want_outpost = outpost_on;
-        if (want_outpost == outpost_mode_) return;
+        if (want_outpost == outpost_mode_ && want_new == new_armor_mode_) {
+            return;
+        }
         outpost_mode_ = want_outpost;
+        new_armor_mode_ = want_new;
         // 同步刷新参数存储，这样 ros2 param get 看到的就是真实生效的模式
         this->set_parameter(rclcpp::Parameter("outpost_mode", want_outpost));
+        this->set_parameter(rclcpp::Parameter("new_armor_mode", want_new));
+        if (new_armor_mode_) {
+            ensureResultImagePublisher();
+        }
         RCLCPP_INFO(this->get_logger(), "检测模式已切换为 %s（跟随仿真器靶标开关）",
-                    want_outpost ? "OUTPOST" : "ARMOR");
+                    new_armor_mode_ ? "NEW_ARMOR" : (outpost_mode_ ? "OUTPOST" : "ARMOR"));
+    }
+
+    void ArmorDetectorNode::ensureResultImagePublisher()
+    {
+        if (!result_img_pub_) {
+            result_img_pub_ = image_transport::create_publisher(this, "/detector/result_img");
+        }
+    }
+
+    std::unique_ptr<NewArmorDetector> ArmorDetectorNode::initNewArmorDetector()
+    {
+        NewArmorDetector::Params p;
+        p.response_thres = this->declare_parameter("new_armor.response_thres", p.response_thres);
+        p.close_ksize = this->declare_parameter("new_armor.close_ksize", p.close_ksize);
+        p.min_contour_area = this->declare_parameter("new_armor.min_contour_area", p.min_contour_area);
+        p.min_side_px = this->declare_parameter("new_armor.min_side_px", p.min_side_px);
+        p.max_side_px = this->declare_parameter("new_armor.max_side_px", p.max_side_px);
+        p.min_aspect = this->declare_parameter("new_armor.min_aspect", p.min_aspect);
+        p.max_aspect = this->declare_parameter("new_armor.max_aspect", p.max_aspect);
+        p.max_candidates = this->declare_parameter("new_armor.max_candidates", p.max_candidates);
+        p.edge_peak_frac = this->declare_parameter("new_armor.edge_peak_frac", p.edge_peak_frac);
+        p.ring_outer_width_mm = this->declare_parameter("new_armor.ring_outer_width_mm", p.ring_outer_width_mm);
+        p.ring_outer_height_mm = this->declare_parameter("new_armor.ring_outer_height_mm", p.ring_outer_height_mm);
+        p.ring_scale_min = this->declare_parameter("new_armor.ring_scale_min", p.ring_scale_min);
+        p.ring_scale_max = this->declare_parameter("new_armor.ring_scale_max", p.ring_scale_max);
+        p.cell_radius = this->declare_parameter("new_armor.cell_radius", p.cell_radius);
+        p.min_ring_peak = this->declare_parameter("new_armor.min_ring_peak", p.min_ring_peak);
+        p.min_ring_coverage = this->declare_parameter("new_armor.min_ring_coverage", p.min_ring_coverage);
+        p.max_interior_bright = this->declare_parameter("new_armor.max_interior_bright", p.max_interior_bright);
+        p.min_interior_bright = this->declare_parameter("new_armor.min_interior_bright", p.min_interior_bright);
+        p.max_interior_median_ratio = this->declare_parameter("new_armor.max_interior_median_ratio", p.max_interior_median_ratio);
+        p.min_digit_score = this->declare_parameter("new_armor.min_digit_score", p.min_digit_score);
+        p.min_digit_margin = this->declare_parameter("new_armor.min_digit_margin", p.min_digit_margin);
+        p.min_digit_coverage = this->declare_parameter("new_armor.min_digit_coverage", p.min_digit_coverage);
+        p.white_dot_thres = this->declare_parameter("new_armor.white_dot_thres", p.white_dot_thres);
+        p.min_white_dots = this->declare_parameter("new_armor.min_white_dots", p.min_white_dots);
+        p.outside_margin_mm = this->declare_parameter("new_armor.outside_margin_mm", p.outside_margin_mm);
+        p.resp_scale_corr_x = this->declare_parameter("new_armor.resp_scale_corr_x", p.resp_scale_corr_x);
+        p.resp_scale_corr_y = this->declare_parameter("new_armor.resp_scale_corr_y", p.resp_scale_corr_y);
+        p.label_scale = this->declare_parameter("new_armor.label_scale", p.label_scale);
+        return std::make_unique<NewArmorDetector>(p);
+    }
+
+    std::unique_ptr<PnPSolver> ArmorDetectorNode::makePnPSolver(
+        const std::array<double, 9> & camera_matrix,
+        const std::vector<double> & distortion_coefficients)
+    {
+        return std::make_unique<PnPSolver>(
+            camera_matrix, distortion_coefficients, tf_buffer_, new_armor_width_mm_,
+            new_armor_height_mm_);
     }
 
     std::unique_ptr<Detector> ArmorDetectorNode::initDetector()
@@ -617,16 +723,45 @@ namespace rm_auto_aim
         detector_->binary_thres = get_parameter("binary_thres").as_int();
         detector_->detect_color = get_parameter("detect_color").as_int();
         detector_->classifier->threshold = get_parameter("classifier_threshold").as_double();
-            // outpost_mode 时改用前哨站检测器（不限灯条颜色，结果标记为 outpost）
-            auto armors = outpost_mode_ && outpost_detector_
-                            ? outpost_detector_->detect(img)
-                            : detector_->detect(img);
+
+        // 三种检测模式：新装甲（点阵屏） / 前哨站 / 旧四板。
+        // new_armor_mode 打开时完全不调用旧 Detector，避免访问旧调试数据（binary_img 等为空）。
+        std::vector<Armor> armors;
+        cv::Mat new_bgr;  // 新装甲模式使用的 BGR 图像（调试图也画在它上面）
+        if (new_armor_mode_ && new_armor_detector_) {
+            cv::cvtColor(img, new_bgr, cv::COLOR_RGB2BGR);
+            armors = new_armor_detector_->detect(new_bgr);
+        } else if (outpost_mode_ && outpost_detector_) {
+            armors = outpost_detector_->detect(img);
+        } else {
+            armors = detector_->detect(img);
+        }
         auto final_time = this->now();
         auto latency = (final_time - img_msg->header.stamp).seconds() * 1000;
         RCLCPP_DEBUG_STREAM(this->get_logger(), "Latency: " << latency << "ms");
 
-        // Publish debug info
-        if (debug_)
+        // 新装甲模式的可视化：/detector/result_img（绿色四边形 + 黄/白角点 + “红 1 号”标签）
+        // 即使 debug=false 也发布，方便 tracker_debug_overlay 直接显示；不访问旧 detector 字段。
+        if (new_armor_mode_ && new_armor_detector_) {
+            ensureResultImagePublisher();
+            cv::Mat bgr = new_bgr.empty() ? cv::Mat() : new_bgr.clone();
+            if (bgr.empty()) {
+                cv::cvtColor(img, bgr, cv::COLOR_RGB2BGR);
+            }
+            new_armor_detector_->drawResults(bgr);
+            cv::circle(bgr, cam_center_, 5, cv::Scalar(255, 0, 0), 2);
+            std::stringstream latency_ss;
+            latency_ss << "Latency: " << std::fixed << std::setprecision(2) << latency << "ms";
+            cv::putText(
+                bgr, latency_ss.str(), cv::Point(10, 30), cv::FONT_HERSHEY_SIMPLEX, 1.0,
+                cv::Scalar(0, 255, 0), 2);
+            cv::Mat rgb;
+            cv::cvtColor(bgr, rgb, cv::COLOR_BGR2RGB);
+            if (result_img_pub_) {
+                result_img_pub_.publish(
+                    cv_bridge::CvImage(img_msg->header, "rgb8", rgb).toImageMsg());
+            }
+        } else if (debug_)
         {
             binary_img_pub_.publish(
                 cv_bridge::CvImage(img_msg->header, "mono8", detector_->binary_img).toImageMsg());
@@ -690,6 +825,11 @@ namespace rm_auto_aim
         binary_img_pub_.shutdown();
         number_img_pub_.shutdown();
         result_img_pub_.shutdown();
+        result_img_pub_ = image_transport::Publisher();
+        // 新装甲模式下 result_img 始终保留
+        if (new_armor_mode_) {
+            ensureResultImagePublisher();
+        }
     }
 
     void ArmorDetectorNode::publishMarkers()

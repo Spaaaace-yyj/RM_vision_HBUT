@@ -1,0 +1,65 @@
+{
+ "name": "n1_red_static_74deg_native",
+ "config": "/home/twy/RM_vision_HBUT/tools/new_armor/sim/configs/n1_red_static_74deg_native.yaml",
+ "target": {
+  "number": 1,
+  "color": "red",
+  "x": -2.0,
+  "y": 0.0,
+  "z": 0.0,
+  "r1": 0.2,
+  "r2": 0.2,
+  "h1": 0.8,
+  "h2": 0.8,
+  "tilt": 15.0,
+  "speed": 0.0,
+  "angle": 1.3,
+  "whiteness": 0.06
+ },
+ "capture": {
+  "frames": 16,
+  "seconds": 2.5,
+  "format": "raw",
+  "camera_fps": 15.0
+ },
+ "tags": {
+  "group": "static",
+  "yaw_deg": 74,
+  "look": "native"
+ },
+ "notes": "native LED emission look (lamp_intensity=0, bloom=0.05); same target/capture as n1_red_static_74deg",
+ "dist_m": 2.82,
+ "camera": {
+  "camera_exposure": 1.0,
+  "camera_bloom": 0.05,
+  "camera_lamp_intensity": 0.0
+ },
+ "overrides": {
+  "armor_enabled": false,
+  "outpost_enabled": false,
+  "rune_enabled": false,
+  "new_armor_enabled": true,
+  "camera_shader": true,
+  "camera_fps": 15.0,
+  "viewer_max_fps": 5.0,
+  "initial_mode": "auto",
+  "initial_view": "orbit",
+  "camera_projectile_opacity": 1.0,
+  "new_armor_number": 1,
+  "new_armor_color": "red",
+  "new_armor_x": -2.0,
+  "new_armor_y": 0.0,
+  "new_armor_z": 0.0,
+  "new_armor_r1": 0.2,
+  "new_armor_r2": 0.2,
+  "new_armor_h1": 0.8,
+  "new_armor_h2": 0.8,
+  "new_armor_tilt_deg": 15.0,
+  "new_armor_angular_speed": 0.0,
+  "new_armor_initial_angle": 1.3,
+  "new_armor_light_whiteness": 0.06,
+  "camera_exposure": 1.0,
+  "camera_bloom": 0.05,
+  "camera_lamp_intensity": 0.0
+ }
+}

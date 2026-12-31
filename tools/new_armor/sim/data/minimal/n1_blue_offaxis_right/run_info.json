@@ -1,0 +1,200 @@
+{
+ "argv": [
+  "/home/twy/RM_vision_HBUT/tools/new_armor/sim/record_sim.py",
+  "--out",
+  "/tmp/new_armor_sim/raw/n1_blue_offaxis_right",
+  "--frames",
+  "40",
+  "--seconds",
+  "0.0",
+  "--format",
+  "raw",
+  "--jpeg-quality",
+  "97",
+  "--max-wall",
+  "20.0"
+ ],
+ "env": {
+  "DISPLAY": ":97",
+  "ROS_VERSION": "2",
+  "ROS_PYTHON_VERSION": "3",
+  "MESA_LOADER_DRIVER_OVERRIDE": "llvmpipe",
+  "LP_NUM_THREADS": "4",
+  "ROS_DOMAIN_ID": "87",
+  "LIBGL_ALWAYS_SOFTWARE": "1",
+  "ROS_LOCALHOST_ONLY": "0",
+  "ROS_DISTRO": "humble",
+  "RMW_IMPLEMENTATION": "rmw_fastrtps_cpp"
+ },
+ "start_wall": 1798694029.4022465,
+ "frames": 40,
+ "end_wall": 1798694035.7156086,
+ "frames_ns": [
+  3500000,
+  149000000,
+  215500000,
+  282500000,
+  361000000,
+  427500000,
+  567000000,
+  906500000,
+  1107000000,
+  1174000000,
+  1396500000,
+  1798500000,
+  1865000000,
+  1998500000,
+  2065000000,
+  2332000000,
+  2398500000,
+  2465000000,
+  2599000000,
+  2665500000,
+  2732500000,
+  2865500000,
+  3269000000,
+  3335500000,
+  3402000000,
+  4107500000,
+  4174500000,
+  4241000000,
+  4374500000,
+  4441000000,
+  4507500000,
+  4574500000,
+  4640500000,
+  4707500000,
+  4774000000,
+  4841000000,
+  4910500000,
+  4977000000,
+  5044000000,
+  5110500000
+ ],
+ "joints": {
+  "stamp_ns": 5240000000,
+  "name": [
+   "yaw_joint",
+   "pitch_joint"
+  ],
+  "position": [
+   0.0,
+   0.0
+  ],
+  "velocity": [
+   0.0,
+   0.0
+  ]
+ },
+ "camera_info": {
+  "stamp_ns": 5110500000,
+  "frame_id": "camera_optical_frame",
+  "width": 1280,
+  "height": 1024,
+  "distortion_model": "plumb_bob",
+  "d": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "k": [
+   1576.115369796753,
+   0.0,
+   656.2891085147858,
+   0.0,
+   1566.1756036422303,
+   510.5150860413418,
+   0.0,
+   0.0,
+   1.0
+  ],
+  "r": [
+   1.0,
+   0.0,
+   0.0,
+   0.0,
+   1.0,
+   0.0,
+   0.0,
+   0.0,
+   1.0
+  ],
+  "p": [
+   1576.115369796753,
+   0.0,
+   656.2891085147858,
+   0.0,
+   0.0,
+   1566.1756036422303,
+   510.5150860413418,
+   0.0,
+   0.0,
+   0.0,
+   1.0,
+   0.0
+  ]
+ },
+ "tf_static": {
+  "stamp_ns": 0,
+  "transforms": [
+   {
+    "parent": "pitch_link",
+    "child": "camera_link",
+    "stamp_ns": 0,
+    "t": [
+     0.13999999999999968,
+     0.0,
+     0.07999999999999996
+    ],
+    "q": [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "parent": "camera_link",
+    "child": "camera_optical_frame",
+    "stamp_ns": 0,
+    "t": [
+     0.040000000000000036,
+     0.0,
+     0.0
+    ],
+    "q": [
+     -0.5,
+     0.5,
+     -0.5,
+     0.5
+    ]
+   },
+   {
+    "parent": "pitch_link",
+    "child": "muzzle_link",
+    "stamp_ns": 0,
+    "t": [
+     0.4800000000000004,
+     0.0,
+     0.0
+    ],
+    "q": [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ]
+ },
+ "camera_fps": 13.999180501972594,
+ "switches": {
+  "new_armor_enabled": true,
+  "armor_enabled": true,
+  "outpost_enabled": false,
+  "rune_enabled": false
+ },
+ "completed": true
+}

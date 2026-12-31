@@ -128,7 +128,7 @@ def generate_launch_description():
         executable='armor_detector_node',
         name='armor_detector',
         output='screen',
-        emulate_tty=True,
+        emulate_tty=False,
         parameters=[detector_params, {'use_sim_time': use_sim_time,
                                       # 仿真灯条受渲染抗锯齿影响，长度比真车略短；放宽配对阈值。
                                       'armor.min_light_ratio': 0.6}],
@@ -154,7 +154,7 @@ def generate_launch_description():
         package='armor_tracker',
         executable='armor_tracker_node',
         output='screen',
-        emulate_tty=True,
+        emulate_tty=False,
         parameters=[processor_params, {'use_sim_time': use_sim_time}],
         arguments=['--ros-args', '--log-level', 'armor_tracker:=DEBUG'],
     )
@@ -164,7 +164,7 @@ def generate_launch_description():
         executable='tracker_overlay_node',
         name='tracker_overlay_node',
         output='screen',
-        emulate_tty=True,
+        emulate_tty=False,
         parameters=[{
             'debug_image_topic': '/detector/result_img',
             'target_topic': '/tracker/target',
@@ -196,7 +196,7 @@ def generate_launch_description():
         executable='gimbal_controller',
         name='gimbal_controller',
         output='screen',
-        emulate_tty=True,
+        emulate_tty=False,
         parameters=[controller_params, {'use_sim_time': use_sim_time}],
     )
     
@@ -205,7 +205,7 @@ def generate_launch_description():
         executable='lc_serial_node',
         namespace='',
         output='screen',
-        emulate_tty=True,
+        emulate_tty=False,
         parameters=[serial_params],
         condition=IfCondition(PythonExpression(
             ["not ", use_mujoco, " and ", use_serial])),
@@ -217,7 +217,7 @@ def generate_launch_description():
         executable='lc_serial_test',
         namespace='',
         output='screen',
-        emulate_tty=True,
+        emulate_tty=False,
         # parameters=[serial_params],
         condition=IfCondition(PythonExpression(
             ["not ", use_mujoco, " and ", use_serial])),

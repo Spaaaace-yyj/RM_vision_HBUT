@@ -1,0 +1,3343 @@
+{
+ "video": {
+  "source": "/tmp/ref480.m4s",
+  "frames": 2850,
+  "fps": 30,
+  "resolution": [
+   852,
+   480
+  ]
+ },
+ "scenes": [
+  {
+   "dist_m": 5,
+   "lens_mm": 15,
+   "view": "平视",
+   "t": [
+    0.0,
+    24.966666666666665
+   ],
+   "frames": [
+    0,
+    749
+   ]
+  },
+  {
+   "dist_m": 2,
+   "lens_mm": 24,
+   "view": "俯视",
+   "t": [
+    25.0,
+    44.96666666666667
+   ],
+   "frames": [
+    750,
+    1349
+   ]
+  },
+  {
+   "dist_m": 3,
+   "lens_mm": 24,
+   "view": "平视",
+   "t": [
+    45.0,
+    95.0
+   ],
+   "frames": [
+    1350,
+    2850
+   ]
+  }
+ ],
+ "labels": {
+  "edge": {
+   "tag_counts": {
+    "ok": 2818,
+    "trans": 5,
+    "none": 27
+   },
+   "label_counts": {
+    "blue1": 287,
+    "blue1x2": 7,
+    "blue3": 289,
+    "blue3x2": 8,
+    "blue4": 293,
+    "blue4x2": 7,
+    "blue7": 514,
+    "blue7x2": 8,
+    "red1": 355,
+    "red1x2": 13,
+    "red3": 272,
+    "red3x2": 16,
+    "red4": 273,
+    "red4x2": 26,
+    "red7": 437,
+    "red7x2": 13
+   },
+   "per_scene": {
+    "5m": {
+     "frames": 750,
+     "x2_frames": 5,
+     "x2_frac": 0.007,
+     "none_frames": 27
+    },
+    "2m": {
+     "frames": 600,
+     "x2_frames": 42,
+     "x2_frac": 0.07,
+     "none_frames": 0
+    },
+    "3m": {
+     "frames": 1500,
+     "x2_frames": 51,
+     "x2_frac": 0.034,
+     "none_frames": 0
+    }
+   }
+  },
+  "net": {
+   "tag_counts": {
+    "ok": 2847,
+    "none": 1,
+    "trans": 2
+   },
+   "label_counts": {
+    "blue1": 169,
+    "blue1x2": 130,
+    "blue3": 163,
+    "blue3x2": 137,
+    "blue4": 218,
+    "blue4x2": 82,
+    "blue7": 320,
+    "blue7x2": 205,
+    "red1": 249,
+    "red1x2": 124,
+    "red3": 191,
+    "red3x2": 109,
+    "red4": 189,
+    "red4x2": 111,
+    "red7": 302,
+    "red7x2": 148
+   },
+   "per_scene": {
+    "5m": {
+     "frames": 750,
+     "x2_frames": 75,
+     "x2_frac": 0.1,
+     "none_frames": 1
+    },
+    "2m": {
+     "frames": 600,
+     "x2_frames": 339,
+     "x2_frac": 0.565,
+     "none_frames": 0
+    },
+    "3m": {
+     "frames": 1500,
+     "x2_frames": 632,
+     "x2_frac": 0.421,
+     "none_frames": 0
+    }
+   }
+  },
+  "edge_vs_net": {
+   "both_ok_frames": 2815,
+   "same_team_and_number": 2808,
+   "different_team_or_number": 7,
+   "edge_count_lt_net": 928,
+   "edge_single_net_x2": 928,
+   "edge_count_gt_net": 2,
+   "edge_none_net_ok": 27
+  },
+  "edge_runs": [
+   {
+    "t_start": 0.0,
+    "t_end": 0.4,
+    "frames": [
+     0,
+     12
+    ],
+    "dist_m": 5,
+    "text": "红1号",
+    "count": 1
+   },
+   {
+    "t_start": 0.53,
+    "t_end": 1.23,
+    "frames": [
+     16,
+     37
+    ],
+    "dist_m": 5,
+    "text": "红1号",
+    "count": 1
+   },
+   {
+    "t_start": 1.33,
+    "t_end": 1.97,
+    "frames": [
+     40,
+     59
+    ],
+    "dist_m": 5,
+    "text": "红1号",
+    "count": 1
+   },
+   {
+    "t_start": 2.1,
+    "t_end": 2.47,
+    "frames": [
+     63,
+     74
+    ],
+    "dist_m": 5,
+    "text": "红1号",
+    "count": 1
+   },
+   {
+    "t_start": 2.83,
+    "t_end": 3.1,
+    "frames": [
+     85,
+     93
+    ],
+    "dist_m": 5,
+    "text": "红3号",
+    "count": 1
+   },
+   {
+    "t_start": 3.2,
+    "t_end": 3.47,
+    "frames": [
+     96,
+     104
+    ],
+    "dist_m": 5,
+    "text": "红3号",
+    "count": 1
+   },
+   {
+    "t_start": 3.9,
+    "t_end": 4.2,
+    "frames": [
+     117,
+     126
+    ],
+    "dist_m": 5,
+    "text": "红3号",
+    "count": 1
+   },
+   {
+    "t_start": 4.27,
+    "t_end": 4.57,
+    "frames": [
+     128,
+     137
+    ],
+    "dist_m": 5,
+    "text": "红3号",
+    "count": 1
+   },
+   {
+    "t_start": 4.63,
+    "t_end": 4.97,
+    "frames": [
+     139,
+     149
+    ],
+    "dist_m": 5,
+    "text": "红3号",
+    "count": 1
+   },
+   {
+    "t_start": 5.03,
+    "t_end": 7.47,
+    "frames": [
+     151,
+     224
+    ],
+    "dist_m": 5,
+    "text": "红4号",
+    "count": 1
+   },
+   {
+    "t_start": 7.5,
+    "t_end": 7.87,
+    "frames": [
+     225,
+     236
+    ],
+    "dist_m": 5,
+    "text": "红7号",
+    "count": 1
+   },
+   {
+    "t_start": 7.97,
+    "t_end": 8.67,
+    "frames": [
+     239,
+     260
+    ],
+    "dist_m": 5,
+    "text": "红7号",
+    "count": 1
+   },
+   {
+    "t_start": 8.73,
+    "t_end": 9.37,
+    "frames": [
+     262,
+     281
+    ],
+    "dist_m": 5,
+    "text": "红7号",
+    "count": 1
+   },
+   {
+    "t_start": 9.5,
+    "t_end": 12.47,
+    "frames": [
+     285,
+     374
+    ],
+    "dist_m": 5,
+    "text": "红7号",
+    "count": 1
+   },
+   {
+    "t_start": 12.5,
+    "t_end": 13.17,
+    "frames": [
+     375,
+     395
+    ],
+    "dist_m": 5,
+    "text": "蓝1号",
+    "count": 1
+   },
+   {
+    "t_start": 13.23,
+    "t_end": 13.5,
+    "frames": [
+     397,
+     405
+    ],
+    "dist_m": 5,
+    "text": "蓝1号",
+    "count": 1
+   },
+   {
+    "t_start": 13.6,
+    "t_end": 13.83,
+    "frames": [
+     408,
+     415
+    ],
+    "dist_m": 5,
+    "text": "蓝1号",
+    "count": 1
+   },
+   {
+    "t_start": 13.9,
+    "t_end": 14.23,
+    "frames": [
+     417,
+     427
+    ],
+    "dist_m": 5,
+    "text": "蓝1号",
+    "count": 1
+   },
+   {
+    "t_start": 14.3,
+    "t_end": 14.6,
+    "frames": [
+     429,
+     438
+    ],
+    "dist_m": 5,
+    "text": "蓝1号",
+    "count": 1
+   },
+   {
+    "t_start": 14.67,
+    "t_end": 14.97,
+    "frames": [
+     440,
+     449
+    ],
+    "dist_m": 5,
+    "text": "蓝1号",
+    "count": 1
+   },
+   {
+    "t_start": 15.0,
+    "t_end": 15.27,
+    "frames": [
+     450,
+     458
+    ],
+    "dist_m": 5,
+    "text": "蓝3号",
+    "count": 1
+   },
+   {
+    "t_start": 15.33,
+    "t_end": 15.77,
+    "frames": [
+     460,
+     473
+    ],
+    "dist_m": 5,
+    "text": "蓝3号",
+    "count": 1
+   },
+   {
+    "t_start": 15.83,
+    "t_end": 16.3,
+    "frames": [
+     475,
+     489
+    ],
+    "dist_m": 5,
+    "text": "蓝3号",
+    "count": 1
+   },
+   {
+    "t_start": 16.37,
+    "t_end": 16.8,
+    "frames": [
+     491,
+     504
+    ],
+    "dist_m": 5,
+    "text": "蓝3号",
+    "count": 1
+   },
+   {
+    "t_start": 16.87,
+    "t_end": 17.43,
+    "frames": [
+     506,
+     523
+    ],
+    "dist_m": 5,
+    "text": "蓝3号",
+    "count": 1
+   },
+   {
+    "t_start": 17.5,
+    "t_end": 19.97,
+    "frames": [
+     525,
+     599
+    ],
+    "dist_m": 5,
+    "text": "蓝4号",
+    "count": 1
+   },
+   {
+    "t_start": 20.13,
+    "t_end": 20.93,
+    "frames": [
+     604,
+     628
+    ],
+    "dist_m": 5,
+    "text": "蓝7号",
+    "count": 1
+   },
+   {
+    "t_start": 21.03,
+    "t_end": 21.3,
+    "frames": [
+     631,
+     639
+    ],
+    "dist_m": 5,
+    "text": "蓝7号",
+    "count": 1
+   },
+   {
+    "t_start": 21.37,
+    "t_end": 21.77,
+    "frames": [
+     641,
+     653
+    ],
+    "dist_m": 5,
+    "text": "蓝7号",
+    "count": 1
+   },
+   {
+    "t_start": 21.83,
+    "t_end": 22.2,
+    "frames": [
+     655,
+     666
+    ],
+    "dist_m": 5,
+    "text": "蓝7号",
+    "count": 1
+   },
+   {
+    "t_start": 22.27,
+    "t_end": 24.97,
+    "frames": [
+     668,
+     749
+    ],
+    "dist_m": 5,
+    "text": "蓝7号",
+    "count": 1
+   },
+   {
+    "t_start": 25.2,
+    "t_end": 25.53,
+    "frames": [
+     756,
+     766
+    ],
+    "dist_m": 2,
+    "text": "红1号",
+    "count": 1
+   },
+   {
+    "t_start": 25.6,
+    "t_end": 25.93,
+    "frames": [
+     768,
+     778
+    ],
+    "dist_m": 2,
+    "text": "红1号",
+    "count": 1
+   },
+   {
+    "t_start": 26.0,
+    "t_end": 26.37,
+    "frames": [
+     780,
+     791
+    ],
+    "dist_m": 2,
+    "text": "红1号",
+    "count": 1
+   },
+   {
+    "t_start": 26.43,
+    "t_end": 26.87,
+    "frames": [
+     793,
+     806
+    ],
+    "dist_m": 2,
+    "text": "红1号",
+    "count": 1
+   },
+   {
+    "t_start": 26.93,
+    "t_end": 27.43,
+    "frames": [
+     808,
+     823
+    ],
+    "dist_m": 2,
+    "text": "红1号",
+    "count": 1
+   },
+   {
+    "t_start": 27.5,
+    "t_end": 28.03,
+    "frames": [
+     825,
+     841
+    ],
+    "dist_m": 2,
+    "text": "红3号",
+    "count": 1
+   },
+   {
+    "t_start": 28.13,
+    "t_end": 28.6,
+    "frames": [
+     844,
+     858
+    ],
+    "dist_m": 2,
+    "text": "红3号",
+    "count": 1
+   },
+   {
+    "t_start": 28.67,
+    "t_end": 28.93,
+    "frames": [
+     860,
+     868
+    ],
+    "dist_m": 2,
+    "text": "红3号",
+    "count": 1
+   },
+   {
+    "t_start": 29.0,
+    "t_end": 29.3,
+    "frames": [
+     870,
+     879
+    ],
+    "dist_m": 2,
+    "text": "红3号",
+    "count": 1
+   },
+   {
+    "t_start": 29.4,
+    "t_end": 29.8,
+    "frames": [
+     882,
+     894
+    ],
+    "dist_m": 2,
+    "text": "红3号",
+    "count": 1
+   },
+   {
+    "t_start": 30.0,
+    "t_end": 30.63,
+    "frames": [
+     900,
+     919
+    ],
+    "dist_m": 2,
+    "text": "红4号",
+    "count": 1
+   },
+   {
+    "t_start": 30.7,
+    "t_end": 31.17,
+    "frames": [
+     921,
+     935
+    ],
+    "dist_m": 2,
+    "text": "红4号",
+    "count": 1
+   },
+   {
+    "t_start": 31.23,
+    "t_end": 31.7,
+    "frames": [
+     937,
+     951
+    ],
+    "dist_m": 2,
+    "text": "红4号",
+    "count": 1
+   },
+   {
+    "t_start": 31.77,
+    "t_end": 32.23,
+    "frames": [
+     953,
+     967
+    ],
+    "dist_m": 2,
+    "text": "红4号",
+    "count": 1
+   },
+   {
+    "t_start": 32.3,
+    "t_end": 32.47,
+    "frames": [
+     969,
+     974
+    ],
+    "dist_m": 2,
+    "text": "红4号",
+    "count": 1
+   },
+   {
+    "t_start": 32.6,
+    "t_end": 33.23,
+    "frames": [
+     978,
+     997
+    ],
+    "dist_m": 2,
+    "text": "红7号",
+    "count": 1
+   },
+   {
+    "t_start": 33.3,
+    "t_end": 34.13,
+    "frames": [
+     999,
+     1024
+    ],
+    "dist_m": 2,
+    "text": "红7号",
+    "count": 1
+   },
+   {
+    "t_start": 34.23,
+    "t_end": 34.5,
+    "frames": [
+     1027,
+     1035
+    ],
+    "dist_m": 2,
+    "text": "红7号",
+    "count": 1
+   },
+   {
+    "t_start": 34.57,
+    "t_end": 34.87,
+    "frames": [
+     1037,
+     1046
+    ],
+    "dist_m": 2,
+    "text": "红7号",
+    "count": 1
+   },
+   {
+    "t_start": 35.03,
+    "t_end": 36.1,
+    "frames": [
+     1051,
+     1083
+    ],
+    "dist_m": 2,
+    "text": "蓝1号",
+    "count": 1
+   },
+   {
+    "t_start": 36.17,
+    "t_end": 36.7,
+    "frames": [
+     1085,
+     1101
+    ],
+    "dist_m": 2,
+    "text": "蓝1号",
+    "count": 1
+   },
+   {
+    "t_start": 36.77,
+    "t_end": 37.3,
+    "frames": [
+     1103,
+     1119
+    ],
+    "dist_m": 2,
+    "text": "蓝1号",
+    "count": 1
+   },
+   {
+    "t_start": 37.5,
+    "t_end": 38.1,
+    "frames": [
+     1125,
+     1143
+    ],
+    "dist_m": 2,
+    "text": "蓝3号",
+    "count": 1
+   },
+   {
+    "t_start": 38.17,
+    "t_end": 38.7,
+    "frames": [
+     1145,
+     1161
+    ],
+    "dist_m": 2,
+    "text": "蓝3号",
+    "count": 1
+   },
+   {
+    "t_start": 38.8,
+    "t_end": 39.07,
+    "frames": [
+     1164,
+     1172
+    ],
+    "dist_m": 2,
+    "text": "蓝3号",
+    "count": 1
+   },
+   {
+    "t_start": 39.13,
+    "t_end": 39.43,
+    "frames": [
+     1174,
+     1183
+    ],
+    "dist_m": 2,
+    "text": "蓝3号",
+    "count": 1
+   },
+   {
+    "t_start": 39.5,
+    "t_end": 39.8,
+    "frames": [
+     1185,
+     1194
+    ],
+    "dist_m": 2,
+    "text": "蓝3号",
+    "count": 1
+   },
+   {
+    "t_start": 40.17,
+    "t_end": 40.8,
+    "frames": [
+     1205,
+     1224
+    ],
+    "dist_m": 2,
+    "text": "蓝4号",
+    "count": 1
+   },
+   {
+    "t_start": 40.87,
+    "t_end": 41.53,
+    "frames": [
+     1226,
+     1246
+    ],
+    "dist_m": 2,
+    "text": "蓝4号",
+    "count": 1
+   },
+   {
+    "t_start": 41.6,
+    "t_end": 42.27,
+    "frames": [
+     1248,
+     1268
+    ],
+    "dist_m": 2,
+    "text": "蓝4号",
+    "count": 1
+   },
+   {
+    "t_start": 42.5,
+    "t_end": 43.07,
+    "frames": [
+     1275,
+     1292
+    ],
+    "dist_m": 2,
+    "text": "蓝7号",
+    "count": 1
+   },
+   {
+    "t_start": 43.13,
+    "t_end": 44.23,
+    "frames": [
+     1294,
+     1327
+    ],
+    "dist_m": 2,
+    "text": "蓝7号",
+    "count": 1
+   },
+   {
+    "t_start": 44.3,
+    "t_end": 44.8,
+    "frames": [
+     1329,
+     1344
+    ],
+    "dist_m": 2,
+    "text": "蓝7号",
+    "count": 1
+   },
+   {
+    "t_start": 45.0,
+    "t_end": 45.4,
+    "frames": [
+     1350,
+     1362
+    ],
+    "dist_m": 3,
+    "text": "红1号",
+    "count": 1
+   },
+   {
+    "t_start": 45.47,
+    "t_end": 46.93,
+    "frames": [
+     1364,
+     1408
+    ],
+    "dist_m": 3,
+    "text": "红1号",
+    "count": 1
+   },
+   {
+    "t_start": 47.0,
+    "t_end": 47.33,
+    "frames": [
+     1410,
+     1420
+    ],
+    "dist_m": 3,
+    "text": "红1号",
+    "count": 1
+   },
+   {
+    "t_start": 47.4,
+    "t_end": 50.83,
+    "frames": [
+     1422,
+     1525
+    ],
+    "dist_m": 3,
+    "text": "红1号",
+    "count": 1
+   },
+   {
+    "t_start": 50.9,
+    "t_end": 51.43,
+    "frames": [
+     1527,
+     1543
+    ],
+    "dist_m": 3,
+    "text": "红1号",
+    "count": 1
+   },
+   {
+    "t_start": 51.5,
+    "t_end": 52.03,
+    "frames": [
+     1545,
+     1561
+    ],
+    "dist_m": 3,
+    "text": "红1号",
+    "count": 1
+   },
+   {
+    "t_start": 52.1,
+    "t_end": 52.47,
+    "frames": [
+     1563,
+     1574
+    ],
+    "dist_m": 3,
+    "text": "红1号",
+    "count": 1
+   },
+   {
+    "t_start": 52.5,
+    "t_end": 55.07,
+    "frames": [
+     1575,
+     1652
+    ],
+    "dist_m": 3,
+    "text": "红3号",
+    "count": 1
+   },
+   {
+    "t_start": 55.17,
+    "t_end": 55.43,
+    "frames": [
+     1655,
+     1663
+    ],
+    "dist_m": 3,
+    "text": "红3号",
+    "count": 1
+   },
+   {
+    "t_start": 55.5,
+    "t_end": 55.8,
+    "frames": [
+     1665,
+     1674
+    ],
+    "dist_m": 3,
+    "text": "红3号",
+    "count": 1
+   },
+   {
+    "t_start": 55.87,
+    "t_end": 56.33,
+    "frames": [
+     1676,
+     1690
+    ],
+    "dist_m": 3,
+    "text": "红3号",
+    "count": 1
+   },
+   {
+    "t_start": 56.47,
+    "t_end": 57.1,
+    "frames": [
+     1694,
+     1713
+    ],
+    "dist_m": 3,
+    "text": "红3号",
+    "count": 1
+   },
+   {
+    "t_start": 57.2,
+    "t_end": 57.47,
+    "frames": [
+     1716,
+     1724
+    ],
+    "dist_m": 3,
+    "text": "红3号",
+    "count": 1
+   },
+   {
+    "t_start": 57.5,
+    "t_end": 57.7,
+    "frames": [
+     1725,
+     1731
+    ],
+    "dist_m": 3,
+    "text": "红4号",
+    "count": 1
+   },
+   {
+    "t_start": 57.8,
+    "t_end": 58.1,
+    "frames": [
+     1734,
+     1743
+    ],
+    "dist_m": 3,
+    "text": "红4号",
+    "count": 1
+   },
+   {
+    "t_start": 58.17,
+    "t_end": 58.43,
+    "frames": [
+     1745,
+     1753
+    ],
+    "dist_m": 3,
+    "text": "红4号",
+    "count": 1
+   },
+   {
+    "t_start": 58.5,
+    "t_end": 58.83,
+    "frames": [
+     1755,
+     1765
+    ],
+    "dist_m": 3,
+    "text": "红4号",
+    "count": 1
+   },
+   {
+    "t_start": 58.9,
+    "t_end": 59.17,
+    "frames": [
+     1767,
+     1775
+    ],
+    "dist_m": 3,
+    "text": "红4号",
+    "count": 1
+   },
+   {
+    "t_start": 59.23,
+    "t_end": 59.53,
+    "frames": [
+     1777,
+     1786
+    ],
+    "dist_m": 3,
+    "text": "红4号",
+    "count": 1
+   },
+   {
+    "t_start": 59.63,
+    "t_end": 59.9,
+    "frames": [
+     1789,
+     1797
+    ],
+    "dist_m": 3,
+    "text": "红4号",
+    "count": 1
+   },
+   {
+    "t_start": 60.1,
+    "t_end": 60.47,
+    "frames": [
+     1803,
+     1814
+    ],
+    "dist_m": 3,
+    "text": "红4号×2",
+    "count": 2
+   },
+   {
+    "t_start": 60.5,
+    "t_end": 62.47,
+    "frames": [
+     1815,
+     1874
+    ],
+    "dist_m": 3,
+    "text": "红4号",
+    "count": 1
+   },
+   {
+    "t_start": 62.5,
+    "t_end": 65.43,
+    "frames": [
+     1875,
+     1963
+    ],
+    "dist_m": 3,
+    "text": "红7号",
+    "count": 1
+   },
+   {
+    "t_start": 65.5,
+    "t_end": 66.3,
+    "frames": [
+     1965,
+     1989
+    ],
+    "dist_m": 3,
+    "text": "红7号",
+    "count": 1
+   },
+   {
+    "t_start": 66.37,
+    "t_end": 66.77,
+    "frames": [
+     1991,
+     2003
+    ],
+    "dist_m": 3,
+    "text": "红7号",
+    "count": 1
+   },
+   {
+    "t_start": 66.83,
+    "t_end": 67.17,
+    "frames": [
+     2005,
+     2015
+    ],
+    "dist_m": 3,
+    "text": "红7号",
+    "count": 1
+   },
+   {
+    "t_start": 67.23,
+    "t_end": 69.9,
+    "frames": [
+     2017,
+     2097
+    ],
+    "dist_m": 3,
+    "text": "红7号",
+    "count": 1
+   },
+   {
+    "t_start": 70.2,
+    "t_end": 72.2,
+    "frames": [
+     2106,
+     2166
+    ],
+    "dist_m": 3,
+    "text": "蓝1号",
+    "count": 1
+   },
+   {
+    "t_start": 72.27,
+    "t_end": 72.9,
+    "frames": [
+     2168,
+     2187
+    ],
+    "dist_m": 3,
+    "text": "蓝1号",
+    "count": 1
+   },
+   {
+    "t_start": 72.97,
+    "t_end": 74.97,
+    "frames": [
+     2189,
+     2249
+    ],
+    "dist_m": 3,
+    "text": "蓝1号",
+    "count": 1
+   },
+   {
+    "t_start": 75.0,
+    "t_end": 79.97,
+    "frames": [
+     2250,
+     2399
+    ],
+    "dist_m": 3,
+    "text": "蓝3号",
+    "count": 1
+   },
+   {
+    "t_start": 80.0,
+    "t_end": 83.1,
+    "frames": [
+     2400,
+     2493
+    ],
+    "dist_m": 3,
+    "text": "蓝4号",
+    "count": 1
+   },
+   {
+    "t_start": 83.17,
+    "t_end": 84.03,
+    "frames": [
+     2495,
+     2521
+    ],
+    "dist_m": 3,
+    "text": "蓝4号",
+    "count": 1
+   },
+   {
+    "t_start": 84.1,
+    "t_end": 84.97,
+    "frames": [
+     2523,
+     2549
+    ],
+    "dist_m": 3,
+    "text": "蓝4号",
+    "count": 1
+   },
+   {
+    "t_start": 85.0,
+    "t_end": 86.6,
+    "frames": [
+     2550,
+     2598
+    ],
+    "dist_m": 3,
+    "text": "蓝7号",
+    "count": 1
+   },
+   {
+    "t_start": 86.67,
+    "t_end": 87.47,
+    "frames": [
+     2600,
+     2624
+    ],
+    "dist_m": 3,
+    "text": "蓝7号",
+    "count": 1
+   },
+   {
+    "t_start": 87.57,
+    "t_end": 94.97,
+    "frames": [
+     2627,
+     2849
+    ],
+    "dist_m": 3,
+    "text": "蓝7号",
+    "count": 1
+   }
+  ],
+  "net_runs": [
+   {
+    "t_start": 0.0,
+    "t_end": 1.2,
+    "frames": [
+     0,
+     36
+    ],
+    "dist_m": 5,
+    "text": "红1号",
+    "count": 1
+   },
+   {
+    "t_start": 1.4,
+    "t_end": 2.47,
+    "frames": [
+     42,
+     74
+    ],
+    "dist_m": 5,
+    "text": "红1号",
+    "count": 1
+   },
+   {
+    "t_start": 2.5,
+    "t_end": 2.7,
+    "frames": [
+     75,
+     81
+    ],
+    "dist_m": 5,
+    "text": "红3号",
+    "count": 1
+   },
+   {
+    "t_start": 2.83,
+    "t_end": 3.07,
+    "frames": [
+     85,
+     92
+    ],
+    "dist_m": 5,
+    "text": "红3号",
+    "count": 1
+   },
+   {
+    "t_start": 3.23,
+    "t_end": 3.43,
+    "frames": [
+     97,
+     103
+    ],
+    "dist_m": 5,
+    "text": "红3号",
+    "count": 1
+   },
+   {
+    "t_start": 3.6,
+    "t_end": 3.8,
+    "frames": [
+     108,
+     114
+    ],
+    "dist_m": 5,
+    "text": "红3号",
+    "count": 1
+   },
+   {
+    "t_start": 3.97,
+    "t_end": 4.13,
+    "frames": [
+     119,
+     124
+    ],
+    "dist_m": 5,
+    "text": "红3号",
+    "count": 1
+   },
+   {
+    "t_start": 4.3,
+    "t_end": 4.53,
+    "frames": [
+     129,
+     136
+    ],
+    "dist_m": 5,
+    "text": "红3号",
+    "count": 1
+   },
+   {
+    "t_start": 4.8,
+    "t_end": 4.97,
+    "frames": [
+     144,
+     149
+    ],
+    "dist_m": 5,
+    "text": "红3号",
+    "count": 1
+   },
+   {
+    "t_start": 5.1,
+    "t_end": 7.47,
+    "frames": [
+     153,
+     224
+    ],
+    "dist_m": 5,
+    "text": "红4号",
+    "count": 1
+   },
+   {
+    "t_start": 7.5,
+    "t_end": 7.87,
+    "frames": [
+     225,
+     236
+    ],
+    "dist_m": 5,
+    "text": "红7号",
+    "count": 1
+   },
+   {
+    "t_start": 8.0,
+    "t_end": 8.63,
+    "frames": [
+     240,
+     259
+    ],
+    "dist_m": 5,
+    "text": "红7号",
+    "count": 1
+   },
+   {
+    "t_start": 8.77,
+    "t_end": 9.37,
+    "frames": [
+     263,
+     281
+    ],
+    "dist_m": 5,
+    "text": "红7号",
+    "count": 1
+   },
+   {
+    "t_start": 9.5,
+    "t_end": 12.47,
+    "frames": [
+     285,
+     374
+    ],
+    "dist_m": 5,
+    "text": "红7号",
+    "count": 1
+   },
+   {
+    "t_start": 12.5,
+    "t_end": 12.77,
+    "frames": [
+     375,
+     383
+    ],
+    "dist_m": 5,
+    "text": "蓝1号",
+    "count": 1
+   },
+   {
+    "t_start": 12.87,
+    "t_end": 13.13,
+    "frames": [
+     386,
+     394
+    ],
+    "dist_m": 5,
+    "text": "蓝1号",
+    "count": 1
+   },
+   {
+    "t_start": 13.2,
+    "t_end": 13.5,
+    "frames": [
+     396,
+     405
+    ],
+    "dist_m": 5,
+    "text": "蓝1号",
+    "count": 1
+   },
+   {
+    "t_start": 13.57,
+    "t_end": 13.8,
+    "frames": [
+     407,
+     414
+    ],
+    "dist_m": 5,
+    "text": "蓝1号",
+    "count": 1
+   },
+   {
+    "t_start": 13.93,
+    "t_end": 14.2,
+    "frames": [
+     418,
+     426
+    ],
+    "dist_m": 5,
+    "text": "蓝1号",
+    "count": 1
+   },
+   {
+    "t_start": 14.3,
+    "t_end": 14.57,
+    "frames": [
+     429,
+     437
+    ],
+    "dist_m": 5,
+    "text": "蓝1号",
+    "count": 1
+   },
+   {
+    "t_start": 14.63,
+    "t_end": 14.97,
+    "frames": [
+     439,
+     449
+    ],
+    "dist_m": 5,
+    "text": "蓝1号",
+    "count": 1
+   },
+   {
+    "t_start": 15.0,
+    "t_end": 15.2,
+    "frames": [
+     450,
+     456
+    ],
+    "dist_m": 5,
+    "text": "蓝3号",
+    "count": 1
+   },
+   {
+    "t_start": 15.4,
+    "t_end": 15.67,
+    "frames": [
+     462,
+     470
+    ],
+    "dist_m": 5,
+    "text": "蓝3号",
+    "count": 1
+   },
+   {
+    "t_start": 15.87,
+    "t_end": 16.2,
+    "frames": [
+     476,
+     486
+    ],
+    "dist_m": 5,
+    "text": "蓝3号",
+    "count": 1
+   },
+   {
+    "t_start": 16.23,
+    "t_end": 16.4,
+    "frames": [
+     487,
+     492
+    ],
+    "dist_m": 5,
+    "text": "蓝3号×2",
+    "count": 2
+   },
+   {
+    "t_start": 16.43,
+    "t_end": 16.8,
+    "frames": [
+     493,
+     504
+    ],
+    "dist_m": 5,
+    "text": "蓝3号",
+    "count": 1
+   },
+   {
+    "t_start": 16.93,
+    "t_end": 17.33,
+    "frames": [
+     508,
+     520
+    ],
+    "dist_m": 5,
+    "text": "蓝3号",
+    "count": 1
+   },
+   {
+    "t_start": 17.5,
+    "t_end": 19.97,
+    "frames": [
+     525,
+     599
+    ],
+    "dist_m": 5,
+    "text": "蓝4号",
+    "count": 1
+   },
+   {
+    "t_start": 20.17,
+    "t_end": 20.5,
+    "frames": [
+     605,
+     615
+    ],
+    "dist_m": 5,
+    "text": "蓝7号",
+    "count": 1
+   },
+   {
+    "t_start": 20.57,
+    "t_end": 20.93,
+    "frames": [
+     617,
+     628
+    ],
+    "dist_m": 5,
+    "text": "蓝7号",
+    "count": 1
+   },
+   {
+    "t_start": 21.0,
+    "t_end": 21.33,
+    "frames": [
+     630,
+     640
+    ],
+    "dist_m": 5,
+    "text": "蓝7号",
+    "count": 1
+   },
+   {
+    "t_start": 21.43,
+    "t_end": 21.77,
+    "frames": [
+     643,
+     653
+    ],
+    "dist_m": 5,
+    "text": "蓝7号",
+    "count": 1
+   },
+   {
+    "t_start": 21.83,
+    "t_end": 22.2,
+    "frames": [
+     655,
+     666
+    ],
+    "dist_m": 5,
+    "text": "蓝7号",
+    "count": 1
+   },
+   {
+    "t_start": 22.27,
+    "t_end": 24.97,
+    "frames": [
+     668,
+     749
+    ],
+    "dist_m": 5,
+    "text": "蓝7号",
+    "count": 1
+   },
+   {
+    "t_start": 25.07,
+    "t_end": 25.27,
+    "frames": [
+     752,
+     758
+    ],
+    "dist_m": 2,
+    "text": "红1号×2",
+    "count": 2
+   },
+   {
+    "t_start": 25.87,
+    "t_end": 26.07,
+    "frames": [
+     776,
+     782
+    ],
+    "dist_m": 2,
+    "text": "红1号×2",
+    "count": 2
+   },
+   {
+    "t_start": 26.53,
+    "t_end": 26.73,
+    "frames": [
+     796,
+     802
+    ],
+    "dist_m": 2,
+    "text": "红1号",
+    "count": 1
+   },
+   {
+    "t_start": 26.77,
+    "t_end": 27.03,
+    "frames": [
+     803,
+     811
+    ],
+    "dist_m": 2,
+    "text": "红1号×2",
+    "count": 2
+   },
+   {
+    "t_start": 27.07,
+    "t_end": 27.3,
+    "frames": [
+     812,
+     819
+    ],
+    "dist_m": 2,
+    "text": "红1号",
+    "count": 1
+   },
+   {
+    "t_start": 27.5,
+    "t_end": 27.77,
+    "frames": [
+     825,
+     833
+    ],
+    "dist_m": 2,
+    "text": "红3号",
+    "count": 1
+   },
+   {
+    "t_start": 27.8,
+    "t_end": 28.27,
+    "frames": [
+     834,
+     848
+    ],
+    "dist_m": 2,
+    "text": "红3号×2",
+    "count": 2
+   },
+   {
+    "t_start": 28.3,
+    "t_end": 28.5,
+    "frames": [
+     849,
+     855
+    ],
+    "dist_m": 2,
+    "text": "红3号",
+    "count": 1
+   },
+   {
+    "t_start": 28.53,
+    "t_end": 28.7,
+    "frames": [
+     856,
+     861
+    ],
+    "dist_m": 2,
+    "text": "红3号×2",
+    "count": 2
+   },
+   {
+    "t_start": 28.9,
+    "t_end": 29.07,
+    "frames": [
+     867,
+     872
+    ],
+    "dist_m": 2,
+    "text": "红3号×2",
+    "count": 2
+   },
+   {
+    "t_start": 29.23,
+    "t_end": 29.47,
+    "frames": [
+     877,
+     884
+    ],
+    "dist_m": 2,
+    "text": "红3号×2",
+    "count": 2
+   },
+   {
+    "t_start": 29.5,
+    "t_end": 29.67,
+    "frames": [
+     885,
+     890
+    ],
+    "dist_m": 2,
+    "text": "红3号",
+    "count": 1
+   },
+   {
+    "t_start": 30.0,
+    "t_end": 30.47,
+    "frames": [
+     900,
+     914
+    ],
+    "dist_m": 2,
+    "text": "红4号",
+    "count": 1
+   },
+   {
+    "t_start": 30.5,
+    "t_end": 30.83,
+    "frames": [
+     915,
+     925
+    ],
+    "dist_m": 2,
+    "text": "红4号×2",
+    "count": 2
+   },
+   {
+    "t_start": 30.87,
+    "t_end": 31.07,
+    "frames": [
+     926,
+     932
+    ],
+    "dist_m": 2,
+    "text": "红4号",
+    "count": 1
+   },
+   {
+    "t_start": 31.1,
+    "t_end": 31.37,
+    "frames": [
+     933,
+     941
+    ],
+    "dist_m": 2,
+    "text": "红4号×2",
+    "count": 2
+   },
+   {
+    "t_start": 31.4,
+    "t_end": 31.57,
+    "frames": [
+     942,
+     947
+    ],
+    "dist_m": 2,
+    "text": "红4号",
+    "count": 1
+   },
+   {
+    "t_start": 31.6,
+    "t_end": 31.87,
+    "frames": [
+     948,
+     956
+    ],
+    "dist_m": 2,
+    "text": "红4号×2",
+    "count": 2
+   },
+   {
+    "t_start": 31.9,
+    "t_end": 32.13,
+    "frames": [
+     957,
+     964
+    ],
+    "dist_m": 2,
+    "text": "红4号",
+    "count": 1
+   },
+   {
+    "t_start": 32.17,
+    "t_end": 32.4,
+    "frames": [
+     965,
+     972
+    ],
+    "dist_m": 2,
+    "text": "红4号×2",
+    "count": 2
+   },
+   {
+    "t_start": 32.5,
+    "t_end": 32.67,
+    "frames": [
+     975,
+     980
+    ],
+    "dist_m": 2,
+    "text": "红7号×2",
+    "count": 2
+   },
+   {
+    "t_start": 32.7,
+    "t_end": 32.97,
+    "frames": [
+     981,
+     989
+    ],
+    "dist_m": 2,
+    "text": "红7号",
+    "count": 1
+   },
+   {
+    "t_start": 33.0,
+    "t_end": 33.63,
+    "frames": [
+     990,
+     1009
+    ],
+    "dist_m": 2,
+    "text": "红7号×2",
+    "count": 2
+   },
+   {
+    "t_start": 33.67,
+    "t_end": 34.03,
+    "frames": [
+     1010,
+     1021
+    ],
+    "dist_m": 2,
+    "text": "红7号",
+    "count": 1
+   },
+   {
+    "t_start": 34.07,
+    "t_end": 34.27,
+    "frames": [
+     1022,
+     1028
+    ],
+    "dist_m": 2,
+    "text": "红7号×2",
+    "count": 2
+   },
+   {
+    "t_start": 34.47,
+    "t_end": 34.63,
+    "frames": [
+     1034,
+     1039
+    ],
+    "dist_m": 2,
+    "text": "红7号×2",
+    "count": 2
+   },
+   {
+    "t_start": 34.8,
+    "t_end": 34.97,
+    "frames": [
+     1044,
+     1049
+    ],
+    "dist_m": 2,
+    "text": "红7号×2",
+    "count": 2
+   },
+   {
+    "t_start": 35.0,
+    "t_end": 35.2,
+    "frames": [
+     1050,
+     1056
+    ],
+    "dist_m": 2,
+    "text": "蓝1号×2",
+    "count": 2
+   },
+   {
+    "t_start": 35.23,
+    "t_end": 35.4,
+    "frames": [
+     1057,
+     1062
+    ],
+    "dist_m": 2,
+    "text": "蓝1号",
+    "count": 1
+   },
+   {
+    "t_start": 35.43,
+    "t_end": 35.7,
+    "frames": [
+     1063,
+     1071
+    ],
+    "dist_m": 2,
+    "text": "蓝1号×2",
+    "count": 2
+   },
+   {
+    "t_start": 35.73,
+    "t_end": 35.93,
+    "frames": [
+     1072,
+     1078
+    ],
+    "dist_m": 2,
+    "text": "蓝1号",
+    "count": 1
+   },
+   {
+    "t_start": 35.97,
+    "t_end": 36.27,
+    "frames": [
+     1079,
+     1088
+    ],
+    "dist_m": 2,
+    "text": "蓝1号×2",
+    "count": 2
+   },
+   {
+    "t_start": 36.3,
+    "t_end": 36.53,
+    "frames": [
+     1089,
+     1096
+    ],
+    "dist_m": 2,
+    "text": "蓝1号",
+    "count": 1
+   },
+   {
+    "t_start": 36.57,
+    "t_end": 36.83,
+    "frames": [
+     1097,
+     1105
+    ],
+    "dist_m": 2,
+    "text": "蓝1号×2",
+    "count": 2
+   },
+   {
+    "t_start": 36.87,
+    "t_end": 37.13,
+    "frames": [
+     1106,
+     1114
+    ],
+    "dist_m": 2,
+    "text": "蓝1号",
+    "count": 1
+   },
+   {
+    "t_start": 37.17,
+    "t_end": 37.47,
+    "frames": [
+     1115,
+     1124
+    ],
+    "dist_m": 2,
+    "text": "蓝1号×2",
+    "count": 2
+   },
+   {
+    "t_start": 37.63,
+    "t_end": 37.87,
+    "frames": [
+     1129,
+     1136
+    ],
+    "dist_m": 2,
+    "text": "蓝3号",
+    "count": 1
+   },
+   {
+    "t_start": 37.9,
+    "t_end": 38.33,
+    "frames": [
+     1137,
+     1150
+    ],
+    "dist_m": 2,
+    "text": "蓝3号×2",
+    "count": 2
+   },
+   {
+    "t_start": 38.37,
+    "t_end": 38.63,
+    "frames": [
+     1151,
+     1159
+    ],
+    "dist_m": 2,
+    "text": "蓝3号",
+    "count": 1
+   },
+   {
+    "t_start": 38.67,
+    "t_end": 38.83,
+    "frames": [
+     1160,
+     1165
+    ],
+    "dist_m": 2,
+    "text": "蓝3号×2",
+    "count": 2
+   },
+   {
+    "t_start": 39.0,
+    "t_end": 39.2,
+    "frames": [
+     1170,
+     1176
+    ],
+    "dist_m": 2,
+    "text": "蓝3号×2",
+    "count": 2
+   },
+   {
+    "t_start": 39.37,
+    "t_end": 39.57,
+    "frames": [
+     1181,
+     1187
+    ],
+    "dist_m": 2,
+    "text": "蓝3号×2",
+    "count": 2
+   },
+   {
+    "t_start": 39.73,
+    "t_end": 39.9,
+    "frames": [
+     1192,
+     1197
+    ],
+    "dist_m": 2,
+    "text": "蓝3号×2",
+    "count": 2
+   },
+   {
+    "t_start": 40.0,
+    "t_end": 40.3,
+    "frames": [
+     1200,
+     1209
+    ],
+    "dist_m": 2,
+    "text": "蓝4号×2",
+    "count": 2
+   },
+   {
+    "t_start": 40.33,
+    "t_end": 40.6,
+    "frames": [
+     1210,
+     1218
+    ],
+    "dist_m": 2,
+    "text": "蓝4号",
+    "count": 1
+   },
+   {
+    "t_start": 40.63,
+    "t_end": 41.03,
+    "frames": [
+     1219,
+     1231
+    ],
+    "dist_m": 2,
+    "text": "蓝4号×2",
+    "count": 2
+   },
+   {
+    "t_start": 41.07,
+    "t_end": 41.37,
+    "frames": [
+     1232,
+     1241
+    ],
+    "dist_m": 2,
+    "text": "蓝4号",
+    "count": 1
+   },
+   {
+    "t_start": 41.4,
+    "t_end": 41.7,
+    "frames": [
+     1242,
+     1251
+    ],
+    "dist_m": 2,
+    "text": "蓝4号×2",
+    "count": 2
+   },
+   {
+    "t_start": 41.87,
+    "t_end": 42.07,
+    "frames": [
+     1256,
+     1262
+    ],
+    "dist_m": 2,
+    "text": "蓝4号×2",
+    "count": 2
+   },
+   {
+    "t_start": 42.27,
+    "t_end": 42.47,
+    "frames": [
+     1268,
+     1274
+    ],
+    "dist_m": 2,
+    "text": "蓝4号×2",
+    "count": 2
+   },
+   {
+    "t_start": 42.5,
+    "t_end": 42.9,
+    "frames": [
+     1275,
+     1287
+    ],
+    "dist_m": 2,
+    "text": "蓝7号",
+    "count": 1
+   },
+   {
+    "t_start": 42.93,
+    "t_end": 43.2,
+    "frames": [
+     1288,
+     1296
+    ],
+    "dist_m": 2,
+    "text": "蓝7号×2",
+    "count": 2
+   },
+   {
+    "t_start": 43.23,
+    "t_end": 43.43,
+    "frames": [
+     1297,
+     1303
+    ],
+    "dist_m": 2,
+    "text": "蓝7号",
+    "count": 1
+   },
+   {
+    "t_start": 43.47,
+    "t_end": 43.73,
+    "frames": [
+     1304,
+     1312
+    ],
+    "dist_m": 2,
+    "text": "蓝7号×2",
+    "count": 2
+   },
+   {
+    "t_start": 43.77,
+    "t_end": 44.07,
+    "frames": [
+     1313,
+     1322
+    ],
+    "dist_m": 2,
+    "text": "蓝7号",
+    "count": 1
+   },
+   {
+    "t_start": 44.43,
+    "t_end": 44.63,
+    "frames": [
+     1333,
+     1339
+    ],
+    "dist_m": 2,
+    "text": "蓝7号",
+    "count": 1
+   },
+   {
+    "t_start": 44.67,
+    "t_end": 44.97,
+    "frames": [
+     1340,
+     1349
+    ],
+    "dist_m": 2,
+    "text": "蓝7号×2",
+    "count": 2
+   },
+   {
+    "t_start": 45.17,
+    "t_end": 45.37,
+    "frames": [
+     1355,
+     1361
+    ],
+    "dist_m": 3,
+    "text": "红1号",
+    "count": 1
+   },
+   {
+    "t_start": 45.73,
+    "t_end": 45.9,
+    "frames": [
+     1372,
+     1377
+    ],
+    "dist_m": 3,
+    "text": "红1号×2",
+    "count": 2
+   },
+   {
+    "t_start": 45.93,
+    "t_end": 46.13,
+    "frames": [
+     1378,
+     1384
+    ],
+    "dist_m": 3,
+    "text": "红1号",
+    "count": 1
+   },
+   {
+    "t_start": 46.33,
+    "t_end": 46.5,
+    "frames": [
+     1390,
+     1395
+    ],
+    "dist_m": 3,
+    "text": "红1号",
+    "count": 1
+   },
+   {
+    "t_start": 46.67,
+    "t_end": 46.9,
+    "frames": [
+     1400,
+     1407
+    ],
+    "dist_m": 3,
+    "text": "红1号",
+    "count": 1
+   },
+   {
+    "t_start": 47.1,
+    "t_end": 47.27,
+    "frames": [
+     1413,
+     1418
+    ],
+    "dist_m": 3,
+    "text": "红1号",
+    "count": 1
+   },
+   {
+    "t_start": 47.5,
+    "t_end": 48.07,
+    "frames": [
+     1425,
+     1442
+    ],
+    "dist_m": 3,
+    "text": "红1号×2",
+    "count": 2
+   },
+   {
+    "t_start": 48.1,
+    "t_end": 50.17,
+    "frames": [
+     1443,
+     1505
+    ],
+    "dist_m": 3,
+    "text": "红1号",
+    "count": 1
+   },
+   {
+    "t_start": 50.2,
+    "t_end": 50.43,
+    "frames": [
+     1506,
+     1513
+    ],
+    "dist_m": 3,
+    "text": "红1号×2",
+    "count": 2
+   },
+   {
+    "t_start": 50.47,
+    "t_end": 50.77,
+    "frames": [
+     1514,
+     1523
+    ],
+    "dist_m": 3,
+    "text": "红1号",
+    "count": 1
+   },
+   {
+    "t_start": 50.8,
+    "t_end": 51.0,
+    "frames": [
+     1524,
+     1530
+    ],
+    "dist_m": 3,
+    "text": "红1号×2",
+    "count": 2
+   },
+   {
+    "t_start": 51.03,
+    "t_end": 51.37,
+    "frames": [
+     1531,
+     1541
+    ],
+    "dist_m": 3,
+    "text": "红1号",
+    "count": 1
+   },
+   {
+    "t_start": 51.4,
+    "t_end": 51.6,
+    "frames": [
+     1542,
+     1548
+    ],
+    "dist_m": 3,
+    "text": "红1号×2",
+    "count": 2
+   },
+   {
+    "t_start": 51.63,
+    "t_end": 51.93,
+    "frames": [
+     1549,
+     1558
+    ],
+    "dist_m": 3,
+    "text": "红1号",
+    "count": 1
+   },
+   {
+    "t_start": 51.97,
+    "t_end": 52.2,
+    "frames": [
+     1559,
+     1566
+    ],
+    "dist_m": 3,
+    "text": "红1号×2",
+    "count": 2
+   },
+   {
+    "t_start": 52.23,
+    "t_end": 52.47,
+    "frames": [
+     1567,
+     1574
+    ],
+    "dist_m": 3,
+    "text": "红1号",
+    "count": 1
+   },
+   {
+    "t_start": 52.57,
+    "t_end": 54.97,
+    "frames": [
+     1577,
+     1649
+    ],
+    "dist_m": 3,
+    "text": "红3号",
+    "count": 1
+   },
+   {
+    "t_start": 55.0,
+    "t_end": 55.2,
+    "frames": [
+     1650,
+     1656
+    ],
+    "dist_m": 3,
+    "text": "红3号×2",
+    "count": 2
+   },
+   {
+    "t_start": 55.37,
+    "t_end": 55.53,
+    "frames": [
+     1661,
+     1666
+    ],
+    "dist_m": 3,
+    "text": "红3号×2",
+    "count": 2
+   },
+   {
+    "t_start": 55.97,
+    "t_end": 56.2,
+    "frames": [
+     1679,
+     1686
+    ],
+    "dist_m": 3,
+    "text": "红3号",
+    "count": 1
+   },
+   {
+    "t_start": 56.23,
+    "t_end": 56.6,
+    "frames": [
+     1687,
+     1698
+    ],
+    "dist_m": 3,
+    "text": "红3号×2",
+    "count": 2
+   },
+   {
+    "t_start": 56.63,
+    "t_end": 56.9,
+    "frames": [
+     1699,
+     1707
+    ],
+    "dist_m": 3,
+    "text": "红3号",
+    "count": 1
+   },
+   {
+    "t_start": 56.93,
+    "t_end": 57.2,
+    "frames": [
+     1708,
+     1716
+    ],
+    "dist_m": 3,
+    "text": "红3号×2",
+    "count": 2
+   },
+   {
+    "t_start": 57.3,
+    "t_end": 57.47,
+    "frames": [
+     1719,
+     1724
+    ],
+    "dist_m": 3,
+    "text": "红3号",
+    "count": 1
+   },
+   {
+    "t_start": 57.6,
+    "t_end": 57.87,
+    "frames": [
+     1728,
+     1736
+    ],
+    "dist_m": 3,
+    "text": "红4号×2",
+    "count": 2
+   },
+   {
+    "t_start": 58.77,
+    "t_end": 58.93,
+    "frames": [
+     1763,
+     1768
+    ],
+    "dist_m": 3,
+    "text": "红4号×2",
+    "count": 2
+   },
+   {
+    "t_start": 59.13,
+    "t_end": 59.3,
+    "frames": [
+     1774,
+     1779
+    ],
+    "dist_m": 3,
+    "text": "红4号×2",
+    "count": 2
+   },
+   {
+    "t_start": 59.5,
+    "t_end": 59.67,
+    "frames": [
+     1785,
+     1790
+    ],
+    "dist_m": 3,
+    "text": "红4号×2",
+    "count": 2
+   },
+   {
+    "t_start": 59.87,
+    "t_end": 60.5,
+    "frames": [
+     1796,
+     1815
+    ],
+    "dist_m": 3,
+    "text": "红4号×2",
+    "count": 2
+   },
+   {
+    "t_start": 60.53,
+    "t_end": 60.73,
+    "frames": [
+     1816,
+     1822
+    ],
+    "dist_m": 3,
+    "text": "红4号",
+    "count": 1
+   },
+   {
+    "t_start": 60.77,
+    "t_end": 61.2,
+    "frames": [
+     1823,
+     1836
+    ],
+    "dist_m": 3,
+    "text": "红4号×2",
+    "count": 2
+   },
+   {
+    "t_start": 61.23,
+    "t_end": 62.47,
+    "frames": [
+     1837,
+     1874
+    ],
+    "dist_m": 3,
+    "text": "红4号",
+    "count": 1
+   },
+   {
+    "t_start": 62.5,
+    "t_end": 64.87,
+    "frames": [
+     1875,
+     1946
+    ],
+    "dist_m": 3,
+    "text": "红7号",
+    "count": 1
+   },
+   {
+    "t_start": 65.0,
+    "t_end": 65.27,
+    "frames": [
+     1950,
+     1958
+    ],
+    "dist_m": 3,
+    "text": "红7号",
+    "count": 1
+   },
+   {
+    "t_start": 65.3,
+    "t_end": 65.67,
+    "frames": [
+     1959,
+     1970
+    ],
+    "dist_m": 3,
+    "text": "红7号×2",
+    "count": 2
+   },
+   {
+    "t_start": 65.7,
+    "t_end": 66.07,
+    "frames": [
+     1971,
+     1982
+    ],
+    "dist_m": 3,
+    "text": "红7号",
+    "count": 1
+   },
+   {
+    "t_start": 66.1,
+    "t_end": 66.4,
+    "frames": [
+     1983,
+     1992
+    ],
+    "dist_m": 3,
+    "text": "红7号×2",
+    "count": 2
+   },
+   {
+    "t_start": 66.43,
+    "t_end": 66.7,
+    "frames": [
+     1993,
+     2001
+    ],
+    "dist_m": 3,
+    "text": "红7号",
+    "count": 1
+   },
+   {
+    "t_start": 66.9,
+    "t_end": 67.1,
+    "frames": [
+     2007,
+     2013
+    ],
+    "dist_m": 3,
+    "text": "红7号",
+    "count": 1
+   },
+   {
+    "t_start": 67.13,
+    "t_end": 67.3,
+    "frames": [
+     2014,
+     2019
+    ],
+    "dist_m": 3,
+    "text": "红7号×2",
+    "count": 2
+   },
+   {
+    "t_start": 67.33,
+    "t_end": 67.97,
+    "frames": [
+     2020,
+     2039
+    ],
+    "dist_m": 3,
+    "text": "红7号",
+    "count": 1
+   },
+   {
+    "t_start": 68.0,
+    "t_end": 69.3,
+    "frames": [
+     2040,
+     2079
+    ],
+    "dist_m": 3,
+    "text": "红7号×2",
+    "count": 2
+   },
+   {
+    "t_start": 69.37,
+    "t_end": 69.97,
+    "frames": [
+     2081,
+     2099
+    ],
+    "dist_m": 3,
+    "text": "红7号×2",
+    "count": 2
+   },
+   {
+    "t_start": 70.07,
+    "t_end": 70.27,
+    "frames": [
+     2102,
+     2108
+    ],
+    "dist_m": 3,
+    "text": "蓝1号×2",
+    "count": 2
+   },
+   {
+    "t_start": 70.3,
+    "t_end": 70.53,
+    "frames": [
+     2109,
+     2116
+    ],
+    "dist_m": 3,
+    "text": "蓝1号",
+    "count": 1
+   },
+   {
+    "t_start": 70.57,
+    "t_end": 70.77,
+    "frames": [
+     2117,
+     2123
+    ],
+    "dist_m": 3,
+    "text": "蓝1号×2",
+    "count": 2
+   },
+   {
+    "t_start": 70.8,
+    "t_end": 71.03,
+    "frames": [
+     2124,
+     2131
+    ],
+    "dist_m": 3,
+    "text": "蓝1号",
+    "count": 1
+   },
+   {
+    "t_start": 71.07,
+    "t_end": 71.3,
+    "frames": [
+     2132,
+     2139
+    ],
+    "dist_m": 3,
+    "text": "蓝1号×2",
+    "count": 2
+   },
+   {
+    "t_start": 71.33,
+    "t_end": 71.57,
+    "frames": [
+     2140,
+     2147
+    ],
+    "dist_m": 3,
+    "text": "蓝1号",
+    "count": 1
+   },
+   {
+    "t_start": 71.6,
+    "t_end": 71.83,
+    "frames": [
+     2148,
+     2155
+    ],
+    "dist_m": 3,
+    "text": "蓝1号×2",
+    "count": 2
+   },
+   {
+    "t_start": 71.87,
+    "t_end": 72.1,
+    "frames": [
+     2156,
+     2163
+    ],
+    "dist_m": 3,
+    "text": "蓝1号",
+    "count": 1
+   },
+   {
+    "t_start": 72.13,
+    "t_end": 72.3,
+    "frames": [
+     2164,
+     2169
+    ],
+    "dist_m": 3,
+    "text": "蓝1号×2",
+    "count": 2
+   },
+   {
+    "t_start": 72.5,
+    "t_end": 72.67,
+    "frames": [
+     2175,
+     2180
+    ],
+    "dist_m": 3,
+    "text": "蓝1号×2",
+    "count": 2
+   },
+   {
+    "t_start": 73.03,
+    "t_end": 73.2,
+    "frames": [
+     2191,
+     2196
+    ],
+    "dist_m": 3,
+    "text": "蓝1号",
+    "count": 1
+   },
+   {
+    "t_start": 73.57,
+    "t_end": 73.73,
+    "frames": [
+     2207,
+     2212
+    ],
+    "dist_m": 3,
+    "text": "蓝1号×2",
+    "count": 2
+   },
+   {
+    "t_start": 74.17,
+    "t_end": 74.33,
+    "frames": [
+     2225,
+     2230
+    ],
+    "dist_m": 3,
+    "text": "蓝1号",
+    "count": 1
+   },
+   {
+    "t_start": 74.37,
+    "t_end": 74.6,
+    "frames": [
+     2231,
+     2238
+    ],
+    "dist_m": 3,
+    "text": "蓝1号×2",
+    "count": 2
+   },
+   {
+    "t_start": 74.63,
+    "t_end": 74.83,
+    "frames": [
+     2239,
+     2245
+    ],
+    "dist_m": 3,
+    "text": "蓝1号",
+    "count": 1
+   },
+   {
+    "t_start": 75.0,
+    "t_end": 75.6,
+    "frames": [
+     2250,
+     2268
+    ],
+    "dist_m": 3,
+    "text": "蓝3号",
+    "count": 1
+   },
+   {
+    "t_start": 75.63,
+    "t_end": 76.6,
+    "frames": [
+     2269,
+     2298
+    ],
+    "dist_m": 3,
+    "text": "蓝3号×2",
+    "count": 2
+   },
+   {
+    "t_start": 76.63,
+    "t_end": 76.83,
+    "frames": [
+     2299,
+     2305
+    ],
+    "dist_m": 3,
+    "text": "蓝3号",
+    "count": 1
+   },
+   {
+    "t_start": 77.03,
+    "t_end": 77.63,
+    "frames": [
+     2311,
+     2329
+    ],
+    "dist_m": 3,
+    "text": "蓝3号",
+    "count": 1
+   },
+   {
+    "t_start": 77.67,
+    "t_end": 77.87,
+    "frames": [
+     2330,
+     2336
+    ],
+    "dist_m": 3,
+    "text": "蓝3号×2",
+    "count": 2
+   },
+   {
+    "t_start": 78.03,
+    "t_end": 78.27,
+    "frames": [
+     2341,
+     2348
+    ],
+    "dist_m": 3,
+    "text": "蓝3号×2",
+    "count": 2
+   },
+   {
+    "t_start": 78.3,
+    "t_end": 78.5,
+    "frames": [
+     2349,
+     2355
+    ],
+    "dist_m": 3,
+    "text": "蓝3号",
+    "count": 1
+   },
+   {
+    "t_start": 78.53,
+    "t_end": 78.87,
+    "frames": [
+     2356,
+     2366
+    ],
+    "dist_m": 3,
+    "text": "蓝3号×2",
+    "count": 2
+   },
+   {
+    "t_start": 78.9,
+    "t_end": 79.17,
+    "frames": [
+     2367,
+     2375
+    ],
+    "dist_m": 3,
+    "text": "蓝3号",
+    "count": 1
+   },
+   {
+    "t_start": 79.2,
+    "t_end": 79.53,
+    "frames": [
+     2376,
+     2386
+    ],
+    "dist_m": 3,
+    "text": "蓝3号×2",
+    "count": 2
+   },
+   {
+    "t_start": 79.63,
+    "t_end": 79.97,
+    "frames": [
+     2389,
+     2399
+    ],
+    "dist_m": 3,
+    "text": "蓝3号",
+    "count": 1
+   },
+   {
+    "t_start": 80.0,
+    "t_end": 82.47,
+    "frames": [
+     2400,
+     2474
+    ],
+    "dist_m": 3,
+    "text": "蓝4号",
+    "count": 1
+   },
+   {
+    "t_start": 82.6,
+    "t_end": 82.83,
+    "frames": [
+     2478,
+     2485
+    ],
+    "dist_m": 3,
+    "text": "蓝4号",
+    "count": 1
+   },
+   {
+    "t_start": 83.1,
+    "t_end": 83.33,
+    "frames": [
+     2493,
+     2500
+    ],
+    "dist_m": 3,
+    "text": "蓝4号×2",
+    "count": 2
+   },
+   {
+    "t_start": 83.37,
+    "t_end": 83.6,
+    "frames": [
+     2501,
+     2508
+    ],
+    "dist_m": 3,
+    "text": "蓝4号",
+    "count": 1
+   },
+   {
+    "t_start": 83.8,
+    "t_end": 83.97,
+    "frames": [
+     2514,
+     2519
+    ],
+    "dist_m": 3,
+    "text": "蓝4号",
+    "count": 1
+   },
+   {
+    "t_start": 85.07,
+    "t_end": 85.4,
+    "frames": [
+     2552,
+     2562
+    ],
+    "dist_m": 3,
+    "text": "蓝7号×2",
+    "count": 2
+   },
+   {
+    "t_start": 85.43,
+    "t_end": 85.77,
+    "frames": [
+     2563,
+     2573
+    ],
+    "dist_m": 3,
+    "text": "蓝7号",
+    "count": 1
+   },
+   {
+    "t_start": 85.8,
+    "t_end": 85.97,
+    "frames": [
+     2574,
+     2579
+    ],
+    "dist_m": 3,
+    "text": "蓝7号×2",
+    "count": 2
+   },
+   {
+    "t_start": 86.0,
+    "t_end": 86.2,
+    "frames": [
+     2580,
+     2586
+    ],
+    "dist_m": 3,
+    "text": "蓝7号",
+    "count": 1
+   },
+   {
+    "t_start": 86.37,
+    "t_end": 86.53,
+    "frames": [
+     2591,
+     2596
+    ],
+    "dist_m": 3,
+    "text": "蓝7号",
+    "count": 1
+   },
+   {
+    "t_start": 86.73,
+    "t_end": 86.9,
+    "frames": [
+     2602,
+     2607
+    ],
+    "dist_m": 3,
+    "text": "蓝7号",
+    "count": 1
+   },
+   {
+    "t_start": 87.1,
+    "t_end": 87.27,
+    "frames": [
+     2613,
+     2618
+    ],
+    "dist_m": 3,
+    "text": "蓝7号",
+    "count": 1
+   },
+   {
+    "t_start": 87.5,
+    "t_end": 88.33,
+    "frames": [
+     2625,
+     2650
+    ],
+    "dist_m": 3,
+    "text": "蓝7号×2",
+    "count": 2
+   },
+   {
+    "t_start": 88.4,
+    "t_end": 88.67,
+    "frames": [
+     2652,
+     2660
+    ],
+    "dist_m": 3,
+    "text": "蓝7号×2",
+    "count": 2
+   },
+   {
+    "t_start": 88.7,
+    "t_end": 89.97,
+    "frames": [
+     2661,
+     2699
+    ],
+    "dist_m": 3,
+    "text": "蓝7号",
+    "count": 1
+   },
+   {
+    "t_start": 90.1,
+    "t_end": 90.33,
+    "frames": [
+     2703,
+     2710
+    ],
+    "dist_m": 3,
+    "text": "蓝7号",
+    "count": 1
+   },
+   {
+    "t_start": 90.37,
+    "t_end": 90.6,
+    "frames": [
+     2711,
+     2718
+    ],
+    "dist_m": 3,
+    "text": "蓝7号×2",
+    "count": 2
+   },
+   {
+    "t_start": 90.63,
+    "t_end": 91.0,
+    "frames": [
+     2719,
+     2730
+    ],
+    "dist_m": 3,
+    "text": "蓝7号",
+    "count": 1
+   },
+   {
+    "t_start": 91.03,
+    "t_end": 91.27,
+    "frames": [
+     2731,
+     2738
+    ],
+    "dist_m": 3,
+    "text": "蓝7号×2",
+    "count": 2
+   },
+   {
+    "t_start": 91.3,
+    "t_end": 91.63,
+    "frames": [
+     2739,
+     2749
+    ],
+    "dist_m": 3,
+    "text": "蓝7号",
+    "count": 1
+   },
+   {
+    "t_start": 91.83,
+    "t_end": 92.0,
+    "frames": [
+     2755,
+     2760
+    ],
+    "dist_m": 3,
+    "text": "蓝7号",
+    "count": 1
+   },
+   {
+    "t_start": 92.5,
+    "t_end": 93.03,
+    "frames": [
+     2775,
+     2791
+    ],
+    "dist_m": 3,
+    "text": "蓝7号",
+    "count": 1
+   },
+   {
+    "t_start": 93.07,
+    "t_end": 94.73,
+    "frames": [
+     2792,
+     2842
+    ],
+    "dist_m": 3,
+    "text": "蓝7号×2",
+    "count": 2
+   },
+   {
+    "t_start": 94.8,
+    "t_end": 94.97,
+    "frames": [
+     2844,
+     2849
+    ],
+    "dist_m": 3,
+    "text": "蓝7号×2",
+    "count": 2
+   }
+  ]
+ },
+ "quad_extraction": {
+  "edge": {
+   "count1_frames": 2720,
+   "count1_quads_matched": 2639,
+   "count1_rate": 0.97,
+   "count2_frames": 98,
+   "count2_quads_matched": 85,
+   "count2_rate": 0.867
+  },
+  "net": {
+   "count1_frames": 1801,
+   "count1_quads_matched": 1782,
+   "count1_rate": 0.989,
+   "count2_frames": 1046,
+   "count2_quads_matched": 741,
+   "count2_rate": 0.708
+  }
+ },
+ "corner_semantics": {
+  "green_line_vs_marker_offset_px": {
+   "n_corners": 569,
+   "mean_dx": 0.04,
+   "mean_dy": -0.03,
+   "mean_abs_dx": 0.83,
+   "mean_abs_dy": 0.91,
+   "mean_dist": 1.36,
+   "median_dist": 1.23,
+   "p90_dist": 2.29
+  },
+  "green_line_support_mean": 0.81,
+  "led_ring_boundary": {
+   "n_quads": 240,
+   "mean_outside_frac": 0.126,
+   "mean_ring_led_px": 191.2,
+   "mean_inner_led_px": 813.4
+  },
+  "marker_dot_px": {
+   "n_quads": 240,
+   "mean_white_dot_px": 6.94,
+   "tl_marker_px_mean": null
+  },
+  "aspect_frontal_mean_w_over_h": 1.097,
+  "aspect_frontal_n": 134,
+  "official_opening_aspect": 1.156,
+  "official_ring_outer_aspect": 1.157
+ },
+ "evidence_figure_examples": [
+  "x2 双板 (PlateNet, 3m)",
+  "单板 red4 (边缘版, 3m)",
+  "单板 blue3 (边缘版, 3m)"
+ ]
+}

@@ -1,0 +1,113 @@
+{
+  "work_max_dim": 1920,
+  "red_diff_thr": 48.0,
+  "red_r_thr": 105.0,
+  "blue_diff_thr": 40.0,
+  "blue_b_thr": 95.0,
+  "close_kernels": [
+    3,
+    7,
+    13
+  ],
+  "red_diff_thr_loose": 14.0,
+  "red_r_thr_loose": 25.0,
+  "blue_diff_thr_loose": 12.0,
+  "blue_b_thr_loose": 20.0,
+  "close_kernels_loose": [
+    3,
+    5,
+    9,
+    15,
+    21
+  ],
+  "min_side_px": 9.0,
+  "min_area_px": 90.0,
+  "max_area_frac": 0.2,
+  "aspect_min": 0.2,
+  "aspect_max": 1.75,
+  "max_candidates_per_color": 10,
+  "edge_samples": 72,
+  "edge_t_lo": 0.14,
+  "edge_t_hi": 0.86,
+  "edge_search_in_frac": 0.28,
+  "edge_search_out_frac": 0.12,
+  "edge_search_in_min": 2.5,
+  "edge_search_in_max": 26.0,
+  "edge_search_out_min": 2.0,
+  "edge_search_out_max": 9.0,
+  "edge_frac": 0.5,
+  "edge_min_contrast": 16.0,
+  "edge_iters": 3,
+  "edge_huber_delta": 0.6,
+  "min_side_native": 10.0,
+  "max_corner_move_frac": 0.4,
+  "max_reproj_rms": 2.0,
+  "min_ring_inlier_frac": 0.45,
+  "quad_aspect_min": 0.18,
+  "quad_aspect_max": 1.75,
+  "precheck_min_contrast": 22.0,
+  "g_quad_scale_min": 0.84,
+  "g_quad_scale_max": 1.16,
+  "min_side_peak_prominence": 6.0,
+  "ring_band_half": 5,
+  "safe_inset": 14,
+  "min_ring_contrast": 28.0,
+  "max_center_bright_ratio": 0.86,
+  "min_color_ratio": 1.15,
+  "no_number_min_contrast": 70.0,
+  "no_number_min_ring_cov": 0.78,
+  "no_number_min_ring_px": 24.0,
+  "small_plate_px": 55.0,
+  "small_plate_corner_scale": 0.92,
+  "geometry_scale_min": 0.45,
+  "geometry_scale_max": 1.12,
+  "ring_peak_search": [
+    2,
+    44
+  ],
+  "ring_side_windows": {
+    "top": [
+      0,
+      46
+    ],
+    "bottom": [
+      154,
+      199
+    ],
+    "left": [
+      0,
+      50
+    ],
+    "right": [
+      174,
+      224
+    ]
+  },
+  "default_content_scale": 0.88,
+  "digit_mask_thr": 0.5,
+  "digit_bbox_w_over_h_min": 0.35,
+  "digit_bbox_w_over_h_max": 1.2,
+  "digit_bbox_center_dx_max": 30.0,
+  "digit_bbox_center_dy_max": 24.0,
+  "digit_bbox_h_min": 85.0,
+  "digit_bbox_h_max": 185.0,
+  "digit_mask_dilate": 7,
+  "digit_search_s": 5,
+  "digit_search_s_half": 0.05,
+  "digit_search_dx": 5,
+  "digit_search_dx_half": 4.0,
+  "digit_search_dy": 5,
+  "digit_search_dy_half": 4.0,
+  "digit_fallback_s_half": 0.1,
+  "digit_fallback_dx_half": 10.0,
+  "digit_fallback_dy_half": 8.0,
+  "digit_accept_corr": 0.52,
+  "digit_accept_margin": 0.1,
+  "digit_pool_xy": [
+    5,
+    7
+  ],
+  "min_confidence": 0.35,
+  "nms_iou": 0.25,
+  "corner_mode": "ring_outer"
+}

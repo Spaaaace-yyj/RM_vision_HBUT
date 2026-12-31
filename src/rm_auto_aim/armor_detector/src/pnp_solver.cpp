@@ -10,9 +10,12 @@ namespace rm_auto_aim
 {
     PnPSolver::PnPSolver(
         const std::array<double, 9>& camera_matrix, const std::vector<double>& dist_coeffs,
-        std::shared_ptr<tf2_ros::Buffer> tf_buffer)
+        std::shared_ptr<tf2_ros::Buffer> tf_buffer, double new_armor_width_mm,
+        double new_armor_height_mm)
         : camera_matrix_(cv::Mat(3, 3, CV_64F, const_cast<double*>(camera_matrix.data())).clone()),
           dist_coeffs_(cv::Mat(1, 5, CV_64F, const_cast<double*>(dist_coeffs.data())).clone()),
+          new_armor_width_mm_(new_armor_width_mm),
+          new_armor_height_mm_(new_armor_height_mm),
           tf_buffer_(tf_buffer)
     {
         // Unit: m
@@ -20,6 +23,8 @@ namespace rm_auto_aim
         constexpr double small_half_z = SMALL_ARMOR_HEIGHT / 2.0 / 1000.0;
         constexpr double large_half_y = LARGE_ARMOR_WIDTH / 2.0 / 1000.0;
         constexpr double large_half_z = LARGE_ARMOR_HEIGHT / 2.0 / 1000.0;
+        const double new_half_y = new_armor_width_mm_ / 2.0 / 1000.0;
+        const double new_half_z = new_armor_height_mm_ / 2.0 / 1000.0;
 
         // Start from bottom left in clockwise order
         // Model coordinate: x forward, y left, z up
@@ -32,6 +37,20 @@ namespace rm_auto_aim
         large_armor_points_.emplace_back(cv::Point3f(0, large_half_y, large_half_z));
         large_armor_points_.emplace_back(cv::Point3f(0, -large_half_y, large_half_z));
         large_armor_points_.emplace_back(cv::Point3f(0, -large_half_y, -large_half_z));
+
+        // 新装甲板：角点语义 = 灯环可见外缘（≈内框开口）。
+        // 与旧装甲板一致的顺序（BL, TL, TR, BR）与坐标系约定（x 法向、y 观察者左、z 上），
+        // 这样 optimizeYaw 的 15° 上仰模型与 tracker 的 yaw 约定可以原样复用。
+        new_armor_points_.emplace_back(cv::Point3f(0, new_half_y, -new_half_z));
+        new_armor_points_.emplace_back(cv::Point3f(0, new_half_y, new_half_z));
+        new_armor_points_.emplace_back(cv::Point3f(0, -new_half_y, new_half_z));
+        new_armor_points_.emplace_back(cv::Point3f(0, -new_half_y, -new_half_z));
+
+        // 先给一个确定值，避免没有 TF 时使用未初始化矩阵
+        R_camera2world_ = Eigen::Matrix3d::Identity();
+        t_camera2world_ = Eigen::Vector3d::Zero();
+        R_world2camera_ = Eigen::Matrix3d::Identity();
+        t_world2camera_ = Eigen::Vector3d::Zero();
     }
 
     bool PnPSolver::solvePnP(Armor& armor, cv::Mat& rvec, cv::Mat& tvec, rclcpp::Time time)
@@ -40,6 +59,25 @@ namespace rm_auto_aim
         updateTransform(time);
 
         std::vector<cv::Point2f> image_armor_points;
+
+        if (armor.is_new_armor)
+        {
+            // 新装甲板：corners 为 TL, TR, BR, BL；PnP 对象点顺序为 BL, TL, TR, BR。
+            image_armor_points.emplace_back(armor.corners[3]);
+            image_armor_points.emplace_back(armor.corners[0]);
+            image_armor_points.emplace_back(armor.corners[1]);
+            image_armor_points.emplace_back(armor.corners[2]);
+
+            const auto & object_points = new_armor_points_;
+            bool success = cv::solvePnP(
+                object_points, image_armor_points, camera_matrix_, dist_coeffs_, rvec, tvec, false,
+                cv::SOLVEPNP_IPPE);
+            if (!success)
+                return false;
+
+            optimizeYaw(armor, object_points, image_armor_points, rvec, tvec, time);
+            return true;
+        }
 
         // Fill in image points
         //装甲板四个灯条的角点
@@ -87,6 +125,20 @@ namespace rm_auto_aim
 
     void PnPSolver::updateTransform(const rclcpp::Time& time)
     {
+        if (!tf_buffer_)
+        {
+            // 离线工具没有 TF：回退到相机前左上坐标系
+            if (!tf_available_)
+            {
+                R_camera2world_ << 0, 0, 1,
+                                   -1, 0, 0,
+                                   0, -1, 0;
+                t_camera2world_.setZero();
+                R_world2camera_ = R_camera2world_.transpose();
+                t_world2camera_ = -R_world2camera_ * t_camera2world_;
+            }
+            return;
+        }
         geometry_msgs::msg::TransformStamped tf;
 
         try
@@ -103,6 +155,17 @@ namespace rm_auto_aim
         catch (tf2::TransformException& ex)
         {
             std::cerr << ex.what() << std::endl;
+            if (!tf_available_)
+            {
+                // 离线视频 / 没有 odom->camera TF 时：用相机前左上坐标系作为回退
+                // （x 前、y 左、z 上），保证 optimizeYaw 与 yaw 输出是确定值。
+                R_camera2world_ << 0, 0, 1,
+                                   -1, 0, 0,
+                                   0, -1, 0;
+                t_camera2world_.setZero();
+                R_world2camera_ = R_camera2world_.transpose();
+                t_world2camera_ = -R_world2camera_ * t_camera2world_;
+            }
             return;
         }
 
@@ -126,6 +189,7 @@ namespace rm_auto_aim
         // inverse
         R_world2camera_ = R_camera2world_.transpose();
         t_world2camera_ = -R_world2camera_ * t_camera2world_;
+        tf_available_ = true;
     }
 
     float PnPSolver::calculateDistanceToCenter(const cv::Point2f& image_point)

@@ -75,8 +75,14 @@ struct Armor
   //观测噪声协方差矩阵
   Eigen::Matrix4d measurement_covariance;
 
-  float yaw_raw;
-  float best_yaw;
+  float yaw_raw = 0.0f;
+  float best_yaw = 0.0f;
+
+  // ===== 2027 新装甲板（点阵屏）字段 =====
+  // 旧双灯条检测器不使用这些字段，保留默认值即可完全不影响旧逻辑。
+  bool is_new_armor = false;
+  int color = -1;                  // BLUE / RED，旧方案从灯条颜色推断
+  cv::Point2f corners[4];          // TL, TR, BR, BL：灯环可见外缘（≈内框开口）四角
 };
 
 }  // namespace rm_auto_aim

@@ -1,0 +1,247 @@
+{
+ "scenario": "n1_red_tilt0",
+ "target": {
+  "number": 1,
+  "color": "red",
+  "x": -2.0,
+  "y": 0.0,
+  "z": 0.0,
+  "r1": 0.2,
+  "r2": 0.2,
+  "h1": 0.8,
+  "h2": 0.8,
+  "tilt": 0.0,
+  "speed": 0.0,
+  "angle": 0.0,
+  "whiteness": 0.06
+ },
+ "tags": {
+  "group": "tilt",
+  "tilt": 0
+ },
+ "dist_m": 2.82,
+ "notes": "",
+ "camera_info": {
+  "stamp_ns": 1092500000,
+  "frame_id": "camera_optical_frame",
+  "width": 1280,
+  "height": 1024,
+  "distortion_model": "plumb_bob",
+  "d": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "k": [
+   1576.115369796753,
+   0.0,
+   656.2891085147858,
+   0.0,
+   1566.1756036422303,
+   510.5150860413418,
+   0.0,
+   0.0,
+   1.0
+  ],
+  "r": [
+   1.0,
+   0.0,
+   0.0,
+   0.0,
+   1.0,
+   0.0,
+   0.0,
+   0.0,
+   1.0
+  ],
+  "p": [
+   1576.115369796753,
+   0.0,
+   656.2891085147858,
+   0.0,
+   0.0,
+   1566.1756036422303,
+   510.5150860413418,
+   0.0,
+   0.0,
+   0.0,
+   1.0,
+   0.0
+  ]
+ },
+ "camera_frame": "camera_optical_frame",
+ "corner_models": {
+  "order": "TL, TR, BR, BL (clockwise, image pixels, zero-based centres)",
+  "ring_outer": "primary GT: LED ring outer envelope, tangent rectangle 112.4 x 99.6 mm (+-56.2 mm y, +-49.8 mm z) on the screen plane x=+2.5 mm",
+  "opening": "inner bezel opening 111 x 96 mm (+-55.5, +-48.0 mm) at the front bezel plane x=+5.0 mm",
+  "ring_emissive": "flat emissive LED top faces, 111.5 x 98.7 mm at x=+3.35 mm",
+  "brief_112.7x97.4": "BRIEF's approximate ring size (112.7 x 97.4 mm); kept for comparison only"
+ },
+ "render": {
+  "simulator": "rm_auto_aim_sim (unmodified binary, MuJoCo 3.3.7, Xvfb + Mesa llvmpipe, camera_shader=true)",
+  "width": 1280,
+  "height": 1024,
+  "tf_align": "each frame's /tf nearest to its header.stamp (see camera.tf_align_ms)"
+ },
+ "frames": [
+  {
+   "frame": 0,
+   "file": "frame_0000.png",
+   "stamp_ns": 2000000,
+   "sim_time": 0.002,
+   "target": {
+    "number": 1,
+    "color": "red",
+    "rot_angle_rad": 0.0
+   },
+   "camera": {
+    "pos_world": [
+     -4.82,
+     0.0,
+     0.99
+    ],
+    "R_world_optical": [
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      -1.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      -1.0,
+      0.0
+     ]
+    ],
+    "K": [
+     1576.115369796753,
+     1566.1756036422303,
+     656.2891085147858,
+     510.5150860413418
+    ],
+    "width": 1280,
+    "height": 1024,
+    "tf_align_ms": -2.0,
+    "yaw_deg": 0.0,
+    "pitch_deg": 0.0
+   },
+   "plates": [
+    {
+     "plate": 2,
+     "view_deg": 4.14777653808087,
+     "dist_m": 2.6268802789621,
+     "center_world": [
+      -2.2,
+      2.4492935982947065e-17,
+      0.8
+     ],
+     "R_world_plate": [
+      [
+       -1.0,
+       -1.2246467991473532e-16,
+       0.0
+      ],
+      [
+       1.2246467991473532e-16,
+       -1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center_px": [
+      656.2891085147858,
+      624.0927061528013
+     ],
+     "ring_outer": [
+      [
+       622.4485416446511,
+       594.4034603032867
+      ],
+      [
+       690.1296753849205,
+       594.4034603032867
+      ],
+      [
+       690.1296753849205,
+       653.9989102069222
+      ],
+      [
+       622.4485416446511,
+       653.9989102069222
+      ]
+     ],
+     "opening": [
+      [
+       622.8380939741663,
+       595.5617153787018
+      ],
+      [
+       689.7401230554052,
+       595.5617153787018
+      ],
+      [
+       689.7401230554052,
+       653.0580281701566
+      ],
+      [
+       622.8380939741663,
+       653.0580281701566
+      ]
+     ],
+     "ring_emissive": [
+      [
+       622.7146256024853,
+       594.7060402798973
+      ],
+      [
+       689.8635914270862,
+       594.7060402798973
+      ],
+      [
+       689.8635914270862,
+       653.7701904594838
+      ],
+      [
+       622.7146256024853,
+       653.7701904594838
+      ]
+     ],
+     "brief_112.7x97.4": [
+      [
+       622.358219846955,
+       595.0616429829453
+      ],
+      [
+       690.2199971826165,
+       595.0616429829453
+      ],
+      [
+       690.2199971826165,
+       653.3407275272637
+      ],
+      [
+       622.358219846955,
+       653.3407275272637
+      ]
+     ],
+     "area_px2": 4033.4876152395154,
+     "area_clipped_px2": 4033.4876152395154,
+     "in_frame": true,
+     "color": "red",
+     "number": "1"
+    }
+   ],
+   "extreme": []
+  }
+ ]
+}

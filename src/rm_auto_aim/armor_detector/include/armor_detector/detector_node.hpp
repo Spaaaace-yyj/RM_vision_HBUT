@@ -35,6 +35,7 @@
 #endif
 
 #include "armor_detector/detector.hpp"
+#include "armor_detector/new_armor_detector.hpp"
 #include "armor_detector/number_classifier.hpp"
 #include "armor_detector/pnp_solver.hpp"
 #include "auto_aim_interfaces/msg/armors.hpp"
@@ -77,12 +78,31 @@ private:
   bool outpost_mode_ = false;
   std::unique_ptr<OutpostDetector> outpost_detector_;
 
-  // 跟随仿真器的靶标开关：只勾一个时切换检测模式，两个都勾/都不勾则保持原模式。
-  void applyTargetMode(bool armor_on, bool outpost_on);
+  // 2027 新装甲板（点阵屏）检测模式：new_armor_mode=true 时使用。
+  // 默认 false，不影响旧四板/前哨站行为。
+  bool new_armor_mode_ = false;
+  std::unique_ptr<NewArmorDetector> new_armor_detector_;
+  double new_armor_width_mm_ = 112.4;
+  double new_armor_height_mm_ = 99.6;
+  std::unique_ptr<NewArmorDetector> initNewArmorDetector();
+  std::unique_ptr<PnPSolver> makePnPSolver(
+    const std::array<double, 9> & camera_matrix,
+    const std::vector<double> & distortion_coefficients);
+
+  // 跟随仿真器的靶标开关：
+  //   /sim/new_armor_enabled=true  -> 新装甲模式（优先于旧四板；与旧四板同时勾选时打日志）
+  //   /sim/armor_enabled=true 且前哨站关 -> 旧四板模式
+  //   /sim/outpost_enabled=true 且旧四板关 -> 前哨站模式
+  //   都不勾/同时勾 -> 保持当前模式
+  // 注意 /sim/armor_enabled = 旧四板 || 新四板，不能单独用它判断旧四板。
+  void applyTargetMode(bool armor_on, bool outpost_on, bool new_armor_on);
+  void ensureResultImagePublisher();
   bool sim_armor_enabled_ = true;
   bool sim_outpost_enabled_ = false;
+  bool sim_new_armor_enabled_ = false;
   rclcpp::Subscription<std_msgs::msg::Bool>::SharedPtr sim_armor_sub_;
   rclcpp::Subscription<std_msgs::msg::Bool>::SharedPtr sim_outpost_sub_;
+  rclcpp::Subscription<std_msgs::msg::Bool>::SharedPtr sim_new_armor_sub_;
   rclcpp::node_interfaces::OnSetParametersCallbackHandle::SharedPtr param_callback_handle_;
 
   // Detected armors publisher

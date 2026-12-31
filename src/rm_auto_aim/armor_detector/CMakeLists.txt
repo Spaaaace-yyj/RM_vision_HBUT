@@ -31,6 +31,14 @@ ament_auto_add_library(${PROJECT_NAME} SHARED
 target_include_directories(${PROJECT_NAME} PUBLIC ${OpenCV_INCLUDE_DIRS})
 target_link_libraries(${PROJECT_NAME} ${OpenCV_LIBS})
 
+## ===== 新装甲板离线小工具 =====
+## 直接用 C++ 版 NewArmorDetector 跑图片/视频并出标注图/JSON，便于脱离 ROS 验证。
+add_executable(new_armor_offline tools/new_armor_offline.cpp)
+target_link_libraries(new_armor_offline ${PROJECT_NAME})
+target_include_directories(new_armor_offline PRIVATE ${OpenCV_INCLUDE_DIRS})
+set_target_properties(new_armor_offline PROPERTIES BUILD_RPATH "$ORIGIN")
+install(TARGETS new_armor_offline DESTINATION lib/${PROJECT_NAME})
+
 ## ===== 内嵌相机模式：链接 MindVision SDK =====
 ## use_embedded_camera:=true 时，检测节点自己调 SDK 取图，跳过 /image_raw 话题。
 ## 找不到 SDK 只告警，不影响原来的订阅模式。

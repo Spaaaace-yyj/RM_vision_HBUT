@@ -1,0 +1,59 @@
+{
+ "name": "n3_blue_spin_4.8m_fast",
+ "config": "/home/twy/RM_vision_HBUT/tools/new_armor/sim/configs/n3_blue_spin_4.8m_fast.yaml",
+ "target": {
+  "number": 3,
+  "color": "blue",
+  "x": 0.0,
+  "y": 0.0,
+  "z": 0.0,
+  "r1": 0.2,
+  "r2": 0.2,
+  "h1": 0.8,
+  "h2": 0.8,
+  "tilt": 15.0,
+  "speed": 3.0,
+  "angle": 0.0,
+  "whiteness": 0.06
+ },
+ "capture": {
+  "frames": 36,
+  "seconds": 0.0,
+  "format": "raw",
+  "camera_fps": 15.0
+ },
+ "tags": {
+  "group": "speed",
+  "speed": 3.0,
+  "dist": 4.8,
+  "look": "default"
+ },
+ "notes": "",
+ "dist_m": 4.82,
+ "camera": {},
+ "overrides": {
+  "armor_enabled": false,
+  "outpost_enabled": false,
+  "rune_enabled": false,
+  "new_armor_enabled": true,
+  "camera_shader": true,
+  "camera_fps": 15.0,
+  "viewer_max_fps": 5.0,
+  "initial_mode": "auto",
+  "initial_view": "orbit",
+  "camera_projectile_opacity": 1.0,
+  "new_armor_number": 3,
+  "new_armor_color": "blue",
+  "new_armor_x": 0.0,
+  "new_armor_y": 0.0,
+  "new_armor_z": 0.0,
+  "new_armor_r1": 0.2,
+  "new_armor_r2": 0.2,
+  "new_armor_h1": 0.8,
+  "new_armor_h2": 0.8,
+  "new_armor_tilt_deg": 15.0,
+  "new_armor_angular_speed": 3.0,
+  "new_armor_initial_angle": 0.0,
+  "new_armor_light_whiteness": 0.06
+ }
+}

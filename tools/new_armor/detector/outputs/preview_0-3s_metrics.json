@@ -1,0 +1,240 @@
+{
+  "video": {
+    "width": 3840,
+    "height": 2160,
+    "fps_src": 60.00542514802708,
+    "frames_processed": 60
+  },
+  "detection": {
+    "frames_with_any": 60,
+    "frame_detection_rate": 1.0,
+    "frames_with_front_plate": 60,
+    "front_plate_frame_rate": 1.0,
+    "frames_side_plate_only": 0,
+    "detections_total": 65,
+    "front_detections": 61,
+    "side_detections": 4,
+    "front_per_frame": 1.017,
+    "side_per_frame": 0.067,
+    "detections_per_frame_hist": {
+      "1": 55,
+      "2": 5
+    }
+  },
+  "false_positives": {
+    "distractor_region_hits": {},
+    "distractor_hits_total": 0,
+    "note": "static distractor boxes: red plastic bucket, blue bin, small red/blue background objects"
+  },
+  "color_number": {
+    "color_counts": {
+      "red": 65
+    },
+    "number_counts_all": {
+      "1": 61,
+      "7": 1,
+      "": 3
+    },
+    "front_number_counts": {
+      "1": 61
+    },
+    "front_number_known_rate": 1.0,
+    "front_number_1_rate": 1.0,
+    "note": "ground truth for the user video: red 1 only (front + side plates)"
+  },
+  "corner_jitter": {
+    "front": {
+      "n": 52,
+      "median_px": 0.378,
+      "p90_px": 1.364,
+      "rms_px": 0.836
+    },
+    "side": {},
+    "note": "per-corner high-frequency jitter estimate = RMS of 2nd temporal difference / sqrt(6) on consecutive tracked frames, in original pixels"
+  },
+  "timing": {
+    "note": "preview 0-3s ran concurrently with lead's 6-worker full-video demo (CPU/memory contended; values not representative). Uncontended 4K native single-process benchmark (frames 200/290/380/470/560/650): mean 353 ms, median 325 ms; single front plate ~280-360 ms, front+side ~450 ms.",
+    "contended_preview_mean_ms": 1500.39,
+    "contended_preview_median_ms": 464.51,
+    "uncontended_mean_ms": 353.0,
+    "uncontended_median_ms": 325.0,
+    "detect_elapsed_s": 162.3,
+    "throughput_fps": 0.37
+  },
+  "by_second": {
+    "0": {
+      "frames": 21,
+      "with_det": 21,
+      "front": 21,
+      "num_known": 21,
+      "num1": 21,
+      "front_rate": 1.0,
+      "num1_rate": 1.0
+    },
+    "1": {
+      "frames": 20,
+      "with_det": 20,
+      "front": 20,
+      "num_known": 20,
+      "num1": 20,
+      "front_rate": 1.0,
+      "num1_rate": 1.0
+    },
+    "2": {
+      "frames": 19,
+      "with_det": 19,
+      "front": 20,
+      "num_known": 20,
+      "num1": 20,
+      "front_rate": 1.05,
+      "num1_rate": 1.0
+    }
+  },
+  "front_by_size_px": {
+    "0-40": {
+      "n": 0,
+      "number_known_rate": 0.0,
+      "number_1_rate": 0.0
+    },
+    "40-55": {
+      "n": 20,
+      "number_known_rate": 1.0,
+      "number_1_rate": 1.0
+    },
+    "55-70": {
+      "n": 41,
+      "number_known_rate": 1.0,
+      "number_1_rate": 1.0
+    },
+    "70-+": {
+      "n": 0,
+      "number_known_rate": 0.0,
+      "number_1_rate": 0.0
+    }
+  },
+  "outputs": {
+    "video": "outputs/preview_0-3s_960.mp4",
+    "json": "outputs/preview_0-3s.json",
+    "debug_dir": "outputs/frames"
+  },
+  "params": {
+    "work_max_dim": 1920,
+    "red_diff_thr": 48.0,
+    "red_r_thr": 105.0,
+    "blue_diff_thr": 40.0,
+    "blue_b_thr": 95.0,
+    "close_kernels": [
+      3,
+      7,
+      13
+    ],
+    "red_diff_thr_loose": 14.0,
+    "red_r_thr_loose": 25.0,
+    "blue_diff_thr_loose": 12.0,
+    "blue_b_thr_loose": 20.0,
+    "close_kernels_loose": [
+      3,
+      5,
+      9,
+      15,
+      21
+    ],
+    "min_side_px": 9.0,
+    "min_area_px": 90.0,
+    "max_area_frac": 0.2,
+    "aspect_min": 0.2,
+    "aspect_max": 1.75,
+    "max_candidates_per_color": 10,
+    "edge_samples": 72,
+    "edge_t_lo": 0.14,
+    "edge_t_hi": 0.86,
+    "edge_search_in_frac": 0.28,
+    "edge_search_out_frac": 0.12,
+    "edge_search_in_min": 2.5,
+    "edge_search_in_max": 26.0,
+    "edge_search_out_min": 2.0,
+    "edge_search_out_max": 9.0,
+    "edge_frac": 0.5,
+    "edge_min_contrast": 16.0,
+    "edge_iters": 3,
+    "edge_huber_delta": 0.6,
+    "min_side_native": 10.0,
+    "max_corner_move_frac": 0.4,
+    "max_reproj_rms": 2.0,
+    "min_ring_inlier_frac": 0.45,
+    "quad_aspect_min": 0.18,
+    "quad_aspect_max": 1.75,
+    "precheck_min_contrast": 22.0,
+    "g_quad_scale_min": 0.84,
+    "g_quad_scale_max": 1.16,
+    "min_side_peak_prominence": 6.0,
+    "ring_band_half": 5,
+    "safe_inset": 14,
+    "min_ring_contrast": 28.0,
+    "max_center_bright_ratio": 0.86,
+    "min_color_ratio": 1.15,
+    "no_number_min_contrast": 70.0,
+    "no_number_min_ring_cov": 0.78,
+    "no_number_min_ring_px": 24.0,
+    "small_plate_px": 55.0,
+    "small_plate_corner_scale": 0.92,
+    "geometry_scale_min": 0.45,
+    "geometry_scale_max": 1.12,
+    "ring_peak_search": [
+      2,
+      44
+    ],
+    "ring_side_windows": {
+      "top": [
+        0,
+        46
+      ],
+      "bottom": [
+        154,
+        199
+      ],
+      "left": [
+        0,
+        50
+      ],
+      "right": [
+        174,
+        224
+      ]
+    },
+    "default_content_scale": 0.88,
+    "digit_mask_thr": 0.5,
+    "digit_bbox_w_over_h_min": 0.35,
+    "digit_bbox_w_over_h_max": 1.2,
+    "digit_bbox_center_dx_max": 30.0,
+    "digit_bbox_center_dy_max": 24.0,
+    "digit_bbox_h_min": 85.0,
+    "digit_bbox_h_max": 185.0,
+    "digit_mask_dilate": 7,
+    "digit_search_s": 5,
+    "digit_search_s_half": 0.05,
+    "digit_search_dx": 5,
+    "digit_search_dx_half": 4.0,
+    "digit_search_dy": 5,
+    "digit_search_dy_half": 4.0,
+    "digit_fallback_s_half": 0.1,
+    "digit_fallback_dx_half": 10.0,
+    "digit_fallback_dy_half": 8.0,
+    "digit_accept_corr": 0.52,
+    "digit_accept_margin": 0.1,
+    "digit_pool_xy": [
+      5,
+      7
+    ],
+    "min_confidence": 0.35,
+    "nms_iou": 0.25,
+    "corner_mode": "ring_outer"
+  },
+  "verification": {
+    "lead_full_demo": "tools/new_armor/demo/ (stride=2, 1460 frames, detector sha fe3f657a0466baaa)",
+    "common_frames_preview_vs_demo": 30,
+    "color_number_agreement": "30/30",
+    "front_red1_corner_diff_px_mean": 0.0036,
+    "note": "same detect() call; differences only JSON corner rounding"
+  }
+}
