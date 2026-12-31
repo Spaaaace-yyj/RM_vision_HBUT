@@ -385,3 +385,28 @@ python3 eval_detector.py --data /tmp/new_armor_sim/full --scenarios "$(python3 -
 | `data/gt_full.json` / `data/sample/` / `data/sample_native/` / `data/minimal/` | 全量 GT / 样本 / C++ 离线集 |
 | `samples/` | GT 叠加、九宫格、外观对比、评测叠加（`viz_*` 在 `results/`） |
 | `results/eval_*.{json,md}` | 检测评测结果：`eval_detector_default_final`（默认外观全量）、`eval_detector_native_final`（native 18 关键场景，最终检测器）、`eval_detector_native_snapshot1331_full`（native 全量旧快照）、`eval_detector_default_v1.md`、`eval_oracle_*.md`；另有 `domain_gap.json`、`gt_validation_native.json` 与 `viz_*` 叠加图 |
+
+---
+
+## 12. 2026-12-31 晚更新：C++ 新装甲自瞄闭环最终结果
+
+> 详见 [`autoaim_results/README.md`](autoaim_results/README.md)（原始 report/hits/tracker/trace/summary）与 [`../ros/README.md`](../ros/README.md) §6.3/§7。
+
+- **最终构建**：检测库 `libarmor_detector.so` 19:15（`min_white_dots=14`，default minimal primary 98%/FP0；detector-sim 负责）+ 本轮 tracker/controller/bringup 改动（`new_armor` 消息标志、新装甲几何匹配/鲁棒 EKF、100 Hz 状态外推发布、未锁定停火/年龄补偿、新装甲弹道下坠补偿）。
+- **默认外观主矩阵（12 s/场景，真实 MuJoCo + 软渲染，无并行干扰）**：
+
+| 场景 | 发数 | 命中 | 命中率 | 跟踪率（总/锁定后） | 检测帧率 | 中心/预测脱靶均值 |
+|---|---:|---:|---:|---|---:|---|
+| n3_blue_2.8m run2 | 67 | 67 | **100%** | 91.8% / 100% | 4.2 Hz | 1.8 / 1.6 cm |
+| n3_blue_2.8m run3 | 69 | 68 | **98.6%** | 91.7% / 100% | 3.3 Hz | 1.4 / 1.2 cm |
+| n3_blue_3.8m | 64 | 64 | **100%**（修复前 0/46） | 88.2% / 100% | 4.4 Hz | 4.7 / 4.6 cm |
+| n3_blue_1.3m | 71 | 71 | **100%** | 91.6% / 100% | 4.3 Hz | 1.7 / 1.8 cm |
+| n7_red_2.8m | 57 | 53 | **93.0%** | 79.2% / 83.6%（2 次重锁） | 3.9 Hz | 7.5 / 4.8 cm |
+| n3_blue_2.8m_native | 69 | 69 | **100%** | 89.5% / 100% | 6.1 Hz | 0.7 / 0.6 cm |
+| n3_blue_2.8m 低帧率离群（非最终构建） | 20 | 15 | 75.0% | 26.0% / 29.0% | 5.5 Hz | 12.8 / 8.0 cm |
+
+- 旧基线（改动前，n3_blue_2.8m 12 s）：24 发 11 中=45.8%。2.8 m 弹道修复前另 2 次复测 98.5%/97.1%，最终构建合计 268/272=98.5%。
+- 云台实际 pitch：2.8 m ≈ -0.0169 rad，3.8 m ≈ +0.0013 rad；命中点 z 均值 0.81–0.83 m（板中心 0.80）；开火条件 `|yaw_ref-gimbal_yaw| < 0.5*atan(半板宽/距离)` 且 `min_yaw <= 20°`；未锁定/过期立即停火。
+- `/tracker/target` 发布 84–88 Hz；检测 3.3–7.0 Hz 受软渲染相机（5–11 fps）限制；`run_autoaim.sh --mode cxx` 默认 `tracker_overlay_debug:=False`、结果图按订阅者绘制。
+- 旧模式回归：旧四板 43 发 18 中=41.9%（旧检测器 7 fps、无弹道补偿，属旧管线水平；锁定后跟踪 100%、0 丢锁）；旧前哨站 25 s 复测 109 发 26 中=23.9%（26 次全部 outpost 命中，锁定后跟踪 100%），确认旧链路未破坏。
+- 遗留：低帧率/离群下首锁仍可能丢锁（run1 75%、n7 2 次重锁）；弹道模型未扣枪口前伸 0.48 m；软渲染相机限速；检测器全量 FP 场景的 tracker 鲁棒性待评测。

@@ -43,7 +43,7 @@
       resp_scale_corr_x: 0.90
       resp_scale_corr_y: 0.94
       white_dot_thres: 140.0
-      min_white_dots: 30
+      min_white_dots: 14
       min_ring_peak: 45.0
       min_ring_coverage: 0.50
       max_interior_bright: 0.93
@@ -165,6 +165,45 @@
       # 小陀螺需要相对大一些
       sigma2_q_yaw: 10.0
 
+    # ── 2027 新装甲（点阵屏）跟踪参数 ──
+    # 默认 new_armor_mode: false：旧四板/前哨站完全走原逻辑。
+    # 仿真勾选 NEW ARMOR 时由 /sim/new_armor_enabled 自动切到新装甲跟踪；
+    # 实车/无 sim 开关时可 `ros2 param set /armor_tracker new_armor_mode true` 或 launch 传 new_armor_mode:=True。
+    new_armor_mode: false
+    new_armor:
+      # 新装甲按几何（预测板位置+朝向）匹配，不看 number；下面是位置/朝向门限。
+      # max_match_distance 要大于 PnP 位置噪声、小于相邻板间距 0.283 m 的一半左右。
+      max_match_distance: 0.40
+      # 新装甲 PnP 偶发 yaw 离群（侧板分支错误），硬门限放宽到 2.6 rad（≈149°），
+      # 由 robust.yaw_gate 在 EKF 更新时对 yaw 分量降权，不直接丢弃整帧观测。
+      max_match_yaw_diff: 2.6
+      # 进入 TRACKING 需连续匹配 > tracking_thres 帧且连续稳定观测 ≥ min_detect_time(0.7 s)，
+      # 等 v_yaw/圆心收敛后再开火；低帧率+单帧 PnP yaw 偶发偏差时，短 warmup 能避免
+      # 第一把锁带着错 yaw/v_yaw 开火——实测第一把锁质量决定整局命中率。
+      tracking_thres: 2
+      # 检测断流/连续漏检超过该时间判 LOST 并重新初始化 [s]
+      # 仿真软渲染帧率 4-10 fps，检测隔几帧空/卡顿很常见，放宽到 1.5 s 避免反复丢锁
+      lost_time_thres: 1.5
+      # 新装甲四板已知固定半径 [m]（官方四板同半径同高；<=0 表示交给 EKF 估计）
+      fixed_radius: 0.2
+      # 观测噪声（方差）：新装甲 PnP 角点精度高，比旧 ypda 默认值更信任观测
+      ekf:
+        r_azimuth: 0.0002
+        r_pitch: 0.0003
+        r_distance_base: 0.40
+        r_yaw_base: 0.03
+        # >0 时覆盖全局 ekf.sigma2_q_xyz / sigma2_q_yaw；-1 表示沿用全局值
+        # 小陀螺目标匀速（圆心不动）：过程噪声压到 1.0，避免低帧率下速度随机游走
+        # （实测 10.0 时 PnP 离群会让 vx/vy 漂移、圆心被带跑 ~0.5 m；1.0 平滑稳定）
+        sigma2_q_xyz: 1.0
+        sigma2_q_yaw: 0.5
+      # 鲁棒更新门限：残差超过门限的观测分量降权，防止单帧 PnP 离群拖走状态
+      robust:
+        range_gate: 0.25   # 距离残差 [m] 超限 -> 仅距离分量降权（方位/俯仰/朝向保留）
+        yaw_gate: 0.35     # 朝向残差 [rad] 超限 -> 平滑降权该帧 yaw（>20° 残差降权，>60° 基本忽略）
+        pos_gate: 0.15     # 位置残差 [m] 超限 -> 方位/俯仰/距离一起强降权（防单帧离群拖走圆心）
+        lateral_gate: 0.15 # 横向/俯仰残差 [m] 超限 -> 整帧拒绝（PnP 离群/错配不参与融合）
+
 /trt_armor_detector:
   ros__parameters:
     subscribe_compressed: false
@@ -224,6 +263,20 @@
     pitch_scan_range: 0.0
     pitch_scan_f: 0.0
     yaw_scan_speed: 0.0
+
+    # ── 2027 新装甲（点阵屏）瞄准参数 ──
+    # 控制器按 /tracker/target 的 new_armor 字段自动启用新装甲路径（未锁定停火、
+    # 时间戳年龄补偿），不需要额外开关；new_armor_mode 仅用于强制。
+    new_armor_mode: false
+    new_armor:
+      # 新装甲启用弹道下坠补偿（is_pitch_gain=false 时旧四板仍走直瞄，行为不变）。
+      # 无补偿时 2.8m 仅擦下沿，3.8m 下坠 > 板半高会全脱靶；开启后弹着点回到板中心。
+      ballistic_pitch: true
+      # 额外延迟补偿 [s]：tracker 已把状态外推到 header.stamp，控制器再补
+      # 弹道飞行时间 + 消息年龄；实测有系统偏差时可微调此项（正=多提前）。
+      extra_delay: 0.0
+      # 目标时间戳超过该年龄视为无效并停火 [s]
+      max_stamp_age: 0.5
     
     # 龙格库塔法求解落点的迭代次数
     R_K_iter: 50

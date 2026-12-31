@@ -57,10 +57,18 @@ namespace rm_auto_aim
         }
 
         tracked_id = tracked_armor.number;
+        recent_numbers_.clear();
+        if (new_armor_mode_ && !tracked_id.empty())
+        {
+            recent_numbers_.push_back(tracked_id);
+        }
         updateArmorsNum(tracked_armor);
         initEKF(tracked_armor);
         RCLCPP_DEBUG(rclcpp::get_logger("armor_tracker"), "Init 11D EKF!");
 
+        detect_count_ = 0;
+        lost_count_ = 0;
+        detect_elapsed_ = 0.0;
         tracker_state = DETECTING;
     }
 
@@ -71,36 +79,82 @@ namespace rm_auto_aim
         bool matched = false;
         target_state = ekf_prediction;
 
-        int same_id_armors_count = 0;
-
-        if (!armors_msg->armors.empty())
+        if (new_armor_mode_)
         {
+            // ===== 新装甲（点阵屏）：按几何匹配，不依赖 number =====
+            // 1) 对每块观测选择最吻合的模型板（位置 + 朝向）；
+            // 2) 位置/朝向门限内取分数最高的一块做 EKF 更新；
+            // 3) number 只用于多数投票显示 tracked_id，不参与匹配。
+            last_candidate_num = static_cast<int>(armors_msg->armors.size());
+            last_best_pos_diff = -1.0;
+            last_best_yaw_diff = -1.0;
+            last_match_ok = false;
+
+            double min_pos = DBL_MAX;
+            double min_yaw = DBL_MAX;
+            Armor best_armor;
+            ArmorMatch best_match;
+            bool have_candidate = false;
+
             for (const auto& armor : armors_msg->armors)
             {
-                if (armor.number != tracked_id)
+                const ArmorMatch m = matchArmorNew(armor, ekf_prediction);
+                if (m.id < 0) continue;
+                min_pos = std::min(min_pos, m.pos_diff);
+                min_yaw = std::min(min_yaw, m.yaw_diff);
+                if (m.pos_diff > max_match_distance_ || m.yaw_diff > max_match_yaw_diff_) continue;
+                if (!have_candidate || m.score < best_match.score)
                 {
-                    continue;
-                }
-
-                // 尽量保持目标类型一致。若某一帧大小分类抖动，可以先只按 number 匹配。
-                if (!tracked_armor.type.empty() && !armor.type.empty() && armor.type != tracked_armor.type)
-                {
-                    continue;
-                }
-
-                same_id_armors_count++;
-                if (updateOneArmor(armor))
-                {
-                    matched = true;
-                    tracked_armor = armor;
-                    updateArmorsNum(tracked_armor);
+                    have_candidate = true;
+                    best_match = m;
+                    best_armor = armor;
                 }
             }
-        }
+            last_best_pos_diff = (min_pos < DBL_MAX) ? min_pos : -1.0;
+            last_best_yaw_diff = (min_yaw < DBL_MAX) ? min_yaw : -1.0;
 
-        if (!matched && same_id_armors_count == 0)
+            if (have_candidate && updateOneArmor(best_armor, best_match.id))
+            {
+                matched = true;
+                last_match_ok = true;
+                tracked_armor = best_armor;
+                updateArmorsNum(tracked_armor);
+                updateTrackedIdVote(best_armor.number);
+            }
+        }
+        else
         {
-            RCLCPP_WARN(rclcpp::get_logger("armor_tracker"), "No matched armor found! Same armor num = 0");
+            int same_id_armors_count = 0;
+
+            if (!armors_msg->armors.empty())
+            {
+                for (const auto& armor : armors_msg->armors)
+                {
+                    if (armor.number != tracked_id)
+                    {
+                        continue;
+                    }
+
+                    // 尽量保持目标类型一致。若某一帧大小分类抖动，可以先只按 number 匹配。
+                    if (!tracked_armor.type.empty() && !armor.type.empty() && armor.type != tracked_armor.type)
+                    {
+                        continue;
+                    }
+
+                    same_id_armors_count++;
+                    if (updateOneArmor(armor))
+                    {
+                        matched = true;
+                        tracked_armor = armor;
+                        updateArmorsNum(tracked_armor);
+                    }
+                }
+            }
+
+            if (!matched && same_id_armors_count == 0)
+            {
+                RCLCPP_WARN(rclcpp::get_logger("armor_tracker"), "No matched armor found! Same armor num = 0");
+            }
         }
 
         clampGeometryState();
@@ -112,10 +166,28 @@ namespace rm_auto_aim
             if (matched)
             {
                 detect_count_++;
-                if (detect_count_ > tracking_thres)
+                lost_count_ = 0;
+                detect_elapsed_ += std::max(0.0, std::min(current_dt_, 0.5));
+                const bool settled = !new_armor_mode_ ||
+                  (detect_elapsed_ >= detect_min_time_s_);
+                if (detect_count_ > tracking_thres && settled)
                 {
                     detect_count_ = 0;
+                    detect_elapsed_ = 0.0;
                     tracker_state = TRACKING;
+                }
+            }
+            else if (new_armor_mode_)
+            {
+                // 新装甲低帧率/低召回：检测态允许短暂漏检，累计超时才判丢重初始化；
+                // 漏检时清零连续匹配计数/稳定时长，要求锁定前连续稳定观测。
+                detect_count_ = 0;
+                detect_elapsed_ = 0.0;
+                lost_count_++;
+                if (lost_count_ > lost_thres)
+                {
+                    lost_count_ = 0;
+                    tracker_state = LOST;
                 }
             }
             else
@@ -162,7 +234,12 @@ namespace rm_auto_aim
         const double yaw = continuousYaw(raw_yaw, 0.0);
         last_yaw_ = yaw;
 
-        const double r = initialRadius(a);
+        double r = initialRadius(a);
+        if (new_armor_mode_ && new_armor_fixed_radius_ > 0.0)
+        {
+            // 新装甲四板已知固定半径/等高：固定 r 让圆心估计更稳（l=h=0）。
+            r = new_armor_fixed_radius_;
+        }
         const double xc = xa + r * std::cos(yaw);
         const double yc = ya + r * std::sin(yaw);
 
@@ -177,6 +254,12 @@ namespace rm_auto_aim
 
     void Tracker::updateArmorsNum(const Armor& armor)
     {
+        if (new_armor_mode_)
+        {
+            // 2027 新装甲四板：同半径同高，全部按普通四板模型处理。
+            tracked_armors_num = ArmorsNum::NORMAL_4;
+            return;
+        }
         if (armor.type == "large" && (tracked_id == "3" || tracked_id == "4" || tracked_id == "5"))
         {
             tracked_armors_num = ArmorsNum::BALANCE_2;
@@ -191,20 +274,71 @@ namespace rm_auto_aim
         }
     }
 
-    bool Tracker::updateOneArmor(const Armor& a)
+    bool Tracker::updateOneArmor(const Armor& a, int forced_id)
     {
         if (target_state.size() != 11)
         {
             return false;
         }
 
-        const int id = matchArmorId(a, target_state);
+        const int id = (forced_id >= 0) ? forced_id : matchArmorId(a, target_state);
         last_model_id = id;
 
         const Eigen::Vector4d z = makeArmorYpdaMeasurement(a);
         const Eigen::Vector3d armor_xyz(a.pose.position.x, a.pose.position.y, a.pose.position.z);
-        const Eigen::Matrix4d R = makeYpdaMeasurementNoiseR(armor_xyz, z[3], r_params);
+        Eigen::Matrix4d R = makeYpdaMeasurementNoiseR(armor_xyz, z[3], r_params);
         const Eigen::MatrixXd H = hJacobian(target_state, id);
+
+        // 调试信息：当前观测和选中的模型装甲板之间的差异
+        const Eigen::Vector4d z_pred = hArmorYPDA(target_state, id);
+        const Eigen::Vector3d pred_xyz = hArmorXYZ(target_state, id);
+        info_position_diff = (pred_xyz - armor_xyz).norm();
+        info_yaw_diff = std::abs(angles::shortest_angular_distance(z_pred[3], z[3]));
+        info_lateral_diff = 0.0;
+        if (new_armor_mode_)
+        {
+            // 把位置残差分解为沿视线径向 + 垂直于视线的横向/俯仰分量：
+            // 横向误差直接决定瞄准角（也要参与板号关联），离群时整帧拒绝；
+            // 径向误差（PnP 距离噪声）只影响弹道距离、对瞄准角影响小，交给下面 R 降权。
+            const Eigen::Vector3d err = armor_xyz - pred_xyz;
+            const Eigen::Vector3d los = armor_xyz.normalized();
+            const double radial_err = err.dot(los);
+            info_lateral_diff = (err - radial_err * los).norm();
+            if (info_lateral_diff > robust_lateral_gate_)
+            {
+                return false;
+            }
+        }
+
+        if (new_armor_mode_)
+        {
+            // 新装甲 PnP 偶发离群（侧板 yaw 分支错误、距离异常）：把对应观测分量方差放大，
+            // 阻止单帧离群把圆心/朝向拖走（平滑 Huber 式降权，避免硬门限导致状态卡死：
+            // 中等残差仍能缓慢纠正，只有远超门限的离群才基本忽略）。
+            if (info_yaw_diff > robust_yaw_gate_)
+            {
+                const double ratio = info_yaw_diff / robust_yaw_gate_;
+                R(3, 3) *= std::min(100.0, 4.0 * ratio * ratio);
+            }
+            // 位置残差大（PnP 角点/板号偶发错配）→ 方位/俯仰/距离一起强降权，
+            // 避免一帧方位离群把圆心横向拖走 0.3-0.5 m（实测是偶发脱靶主因之一）。
+            if (info_position_diff > robust_pos_gate_)
+            {
+                const double ratio = info_position_diff / robust_pos_gate_;
+                const double f = std::min(1000.0, 4.0 * ratio * ratio * ratio * ratio);
+                R(0, 0) *= f;
+                R(1, 1) *= f;
+                R(2, 2) *= f;
+            }
+            const double range_res = std::abs(z[2] - z_pred[2]);
+            if (range_res > robust_range_gate_)
+            {
+                // 只降权距离分量：PnP 距离/位姿离群时不拖走圆心径向位置；
+                // 方位/俯仰/朝向仍正常更新（它们决定瞄准角，且对距离离群不敏感）。
+                const double ratio = range_res / robust_range_gate_;
+                R(2, 2) *= std::min(100.0, 4.0 * ratio * ratio);
+            }
+        }
 
         auto h = [this, id](const Eigen::VectorXd& x) -> Eigen::VectorXd {
             return hArmorYPDA(x, id);
@@ -220,12 +354,6 @@ namespace rm_auto_aim
             }
             return c;
         };
-
-        // 调试信息：当前观测和选中的模型装甲板之间的差异
-        const Eigen::Vector4d z_pred = hArmorYPDA(target_state, id);
-        const Eigen::Vector3d pred_xyz = hArmorXYZ(target_state, id);
-        info_position_diff = (pred_xyz - armor_xyz).norm();
-        info_yaw_diff = std::abs(angles::shortest_angular_distance(z_pred[3], z[3]));
 
         measurement = z;
         R_meas_ = R;
@@ -285,6 +413,72 @@ namespace rm_auto_aim
         }
 
         return best_id;
+    }
+
+    Tracker::ArmorMatch Tracker::matchArmorNew(const Armor& a, const Eigen::VectorXd& x) const
+    {
+        ArmorMatch best;
+        const auto xyza_list = armorXYZAList(x);
+        if (xyza_list.empty())
+        {
+            return best;
+        }
+
+        const Eigen::Vector3d armor_xyz(a.pose.position.x, a.pose.position.y, a.pose.position.z);
+        const Eigen::Vector3d armor_ypd = xyzToYpd(armor_xyz);
+        const double raw_yaw = getRawYaw(a.pose.orientation);
+
+        for (int i = 0; i < static_cast<int>(xyza_list.size()); ++i)
+        {
+            const Eigen::Vector3d pred_xyz(xyza_list[i](0), xyza_list[i](1), xyza_list[i](2));
+            const Eigen::Vector3d pred_ypd = xyzToYpd(pred_xyz);
+            const double pos_diff = (pred_xyz - armor_xyz).norm();
+            // 板正反面对称（180° 等价于 id+2），与四块模型板逐一比较取最小即可。
+            const double yaw_diff =
+                std::abs(angles::shortest_angular_distance(xyza_list[i](3), raw_yaw));
+            const double view_diff =
+                std::abs(angles::shortest_angular_distance(pred_ypd[0], armor_ypd[0]));
+            // 位置主导板号匹配（四块板间距 0.283 m，PnP 位置比 yaw 更可靠），yaw 只做轻微加权
+            const double score = pos_diff + 0.05 * yaw_diff + 0.02 * view_diff;
+            if (score < best.score)
+            {
+                best.id = i;
+                best.pos_diff = pos_diff;
+                best.yaw_diff = yaw_diff;
+                best.view_diff = view_diff;
+                best.score = score;
+            }
+        }
+        return best;
+    }
+
+    void Tracker::updateTrackedIdVote(const std::string& number)
+    {
+        if (number.empty())
+        {
+            return;
+        }
+        recent_numbers_.push_back(number);
+        if (recent_numbers_.size() > 9)
+        {
+            recent_numbers_.pop_front();
+        }
+        std::map<std::string, int> counts;
+        for (const auto& n : recent_numbers_)
+        {
+            counts[n]++;
+        }
+        std::string best = tracked_id;
+        int best_count = counts.count(tracked_id) ? counts[tracked_id] : 0;
+        for (const auto& kv : counts)
+        {
+            if (kv.second > best_count)
+            {
+                best = kv.first;
+                best_count = kv.second;
+            }
+        }
+        tracked_id = best;
     }
 
     Eigen::Vector4d Tracker::makeArmorYpdaMeasurement(const Armor& a) const
@@ -405,6 +599,15 @@ namespace rm_auto_aim
         target_state(9) = r2 - r1;
         target_state(10) = std::clamp(target_state(10), -0.50, 0.50);
         target_state(6) = limitRad(target_state(6));
+        if (new_armor_mode_)
+        {
+            // 新装甲低帧率下限制速度状态，防止一帧坏 yaw 更新把 v_yaw 打到 3-4 rad/s
+            // 后外推瞄准点乱飞（实测 v_yaw 尖峰是丢锁/脱靶的主要来源）。
+            target_state(1) = std::clamp(target_state(1), -3.0, 3.0);
+            target_state(3) = std::clamp(target_state(3), -3.0, 3.0);
+            target_state(5) = std::clamp(target_state(5), -2.0, 2.0);
+            target_state(7) = std::clamp(target_state(7), -6.0, 6.0);
+        }
 
         ekf.setState(target_state);
     }
@@ -425,6 +628,23 @@ namespace rm_auto_aim
     Eigen::MatrixXd Tracker::initialCovariance(const Armor& armor) const
     {
         Eigen::VectorXd p0(11);
+        if (new_armor_mode_)
+        {
+            // 新装甲：yaw 由 PnP yaw 优化给出，初值给中等不确定度；
+            // r/l/h 已知（同半径同高）→ 固定，只让 EKF 估计圆心/速度/角速度。
+            if (new_armor_fixed_radius_ > 0.0)
+            {
+                // 低速小陀螺：圆心速度/角速度初值宁可小，避免低帧率下速度随机游走
+                // （v_yaw 初值方差 2.25 = std 1.5 rad/s；太大时 2-3 帧内 v_yaw 会冲到 4 rad/s，
+                //  外推后瞄准点乱跳、门限拒观测，第一把锁直接坏掉）
+                p0 << 1, 4, 1, 4, 1, 4, 0.25, 2.25, 1e-4, 1e-4, 1e-4;
+            }
+            else
+            {
+                p0 << 1, 4, 1, 4, 1, 4, 0.25, 2.25, 0.25, 0.05, 0.05;
+            }
+            return p0.asDiagonal();
+        }
         const bool is_balance = armor.type == "large" &&
             (armor.number == "3" || armor.number == "4" || armor.number == "5");
 

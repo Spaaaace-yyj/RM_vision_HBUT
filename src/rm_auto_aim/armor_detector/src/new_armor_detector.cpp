@@ -652,206 +652,344 @@ RingFit fitRingResp(const cv::Mat & rect, const NewArmorDetector::Params & prm)
   return best;
 }
 
-// 仿真/白点灯环：LED 灯珠在 white 图上是一颗颗紧凑白点。
-// 1) 白点连通域质心的外接范围反推初始缩放/偏移（LED 中心外接 108.8 x 96 mm）；
-// 2) 最近邻把 64 个灯环 LED 与白点配对，最小二乘拟合 物理(x,z)->画布(u,v) 的完整仿射；
-//    这样即使粗四边形被 bloom/相邻板拉偏，灯环网格仍能准确恢复。
-RingFit fitRingByDots(const cv::Mat & rwhite, const NewArmorDetector::Params & prm)
+// 物理 LED 点阵位置：环与数字灯珠都落在半整数倍 6.4mm 网格上（环角 4 颗在整数倍位置）。
+// 仿真 default 的白点灯环 / native 的暗屏亮点都可检测成离散亮点，用“凸包初始化单应 +
+// 迭代互近邻格点匹配 + RANSAC 单应”恢复 物理(x,z)->正视图(u,v)，旋转/剪切/透视都能吸收，
+// 且对相邻板混入的离群亮点、bloom 粘连成团的质心偏移具有鲁棒性。
+const std::vector<Cell> & latticePoints()
 {
-  RingFit fail;
-  fail.valid = false;
-  const auto & ring = ringLeds();
-  const auto & gaps = ringGaps();
-  const double rw = prm.ring_outer_width_mm;
-  const double rh = prm.ring_outer_height_mm;
+  static const std::vector<Cell> kPts = []() {
+    std::vector<Cell> pts;
+    for (int ix = -9; ix <= 8; ++ix) {
+      for (int iz = -8; iz <= 7; ++iz) {
+        pts.push_back({(ix + 0.5) * kPitch, (iz + 0.5) * kPitch});
+      }
+    }
+    for (int sx = -1; sx <= 1; sx += 2) {
+      for (int sz = -1; sz <= 1; sz += 2) {
+        pts.push_back({sx * 8.0 * kPitch, sz * 7.0 * kPitch});
+      }
+    }
+    return pts;
+  }();
+  return kPts;
+}
 
-  cv::Mat mask = rwhite > prm.white_dot_thres;
+double matPercentile(const cv::Mat & m, double q)
+{
+  std::array<int, 256> hist{};
+  for (int y = 0; y < m.rows; ++y) {
+    const uchar * row = m.ptr<uchar>(y);
+    for (int x = 0; x < m.cols; ++x) {
+      ++hist[row[x]];
+    }
+  }
+  const double total = static_cast<double>(m.total());
+  const double target = clampD(q, 0.0, 1.0) * (total - 1.0);
+  double acc = 0.0;
+  for (int v = 0; v < 256; ++v) {
+    acc += hist[static_cast<size_t>(v)];
+    if (acc > target) {
+      return static_cast<double>(v);
+    }
+  }
+  return 255.0;
+}
+
+inline void applyH(const cv::Mat & H, double x, double z, double & u, double & v)
+{
+  const double w = H.at<double>(2, 0) * x + H.at<double>(2, 1) * z + H.at<double>(2, 2);
+  const double ws = std::abs(w) < 1e-12 ? 1e-12 : w;
+  u = (H.at<double>(0, 0) * x + H.at<double>(0, 1) * z + H.at<double>(0, 2)) / ws;
+  v = (H.at<double>(1, 0) * x + H.at<double>(1, 1) * z + H.at<double>(1, 2)) / ws;
+}
+
+int detectDots(const cv::Mat & map, double thr, std::vector<cv::Point2f> & dots)
+{
+  dots.clear();
+  cv::Mat mask;
+  cv::compare(map, thr, mask, cv::CMP_GT);
   cv::Mat labels, stats, centroids;
   const int n = cv::connectedComponentsWithStats(mask, labels, stats, centroids, 8, CV_32S);
-  std::vector<cv::Point2f> dots;
-  dots.reserve(static_cast<size_t>(n));
+  dots.reserve(static_cast<size_t>(std::max(0, n - 1)));
   for (int i = 1; i < n; ++i) {
     const int area = stats.at<int>(i, cv::CC_STAT_AREA);
     const int w = stats.at<int>(i, cv::CC_STAT_WIDTH);
     const int h = stats.at<int>(i, cv::CC_STAT_HEIGHT);
-    if (area < 3 || area > 500 || w > 40 || h > 40) {
+    if (area < 2 || area > 900 || w > 70 || h > 70) {
       continue;
     }
     dots.emplace_back(
       static_cast<float>(centroids.at<double>(i, 0)),
       static_cast<float>(centroids.at<double>(i, 1)));
   }
-  if (static_cast<int>(dots.size()) < prm.min_white_dots) {
+  return static_cast<int>(dots.size());
+}
+
+// 点云凸包 -> 4 边形（环 LED 中心外接矩形的投影）；失败时退回 minAreaRect
+bool quadFromDots(const std::vector<cv::Point2f> & dots, cv::Point2f q[4])
+{
+  if (dots.size() < 4) {
+    return false;
+  }
+  std::vector<cv::Point2f> hull;
+  cv::convexHull(dots, hull);
+  if (hull.size() < 4) {
+    return false;
+  }
+  const double peri = cv::arcLength(hull, true);
+  static const double kEps[] = {0.02, 0.03, 0.04, 0.05, 0.07, 0.09, 0.12};
+  for (double eps : kEps) {
+    std::vector<cv::Point2f> approx;
+    cv::approxPolyDP(hull, approx, eps * peri, true);
+    if (approx.size() == 4) {
+      cv::Point2f raw[4];
+      for (int i = 0; i < 4; ++i) {
+        raw[i] = approx[static_cast<size_t>(i)];
+      }
+      orderQuad(raw, q);
+      return true;
+    }
+  }
+  cv::RotatedRect rr = cv::minAreaRect(dots);
+  cv::Point2f raw[4];
+  rr.points(raw);
+  orderQuad(raw, q);
+  return true;
+}
+
+// 当前单应下“亮点 <-> 格点”互近邻且残差 < tol 的数量（越大越可信）
+int latticeScore(
+  const cv::Mat & H, const std::vector<cv::Point2f> & dots,
+  const std::vector<Cell> & grid, double tol_px)
+{
+  std::vector<float> gu(grid.size()), gv(grid.size());
+  for (size_t g = 0; g < grid.size(); ++g) {
+    double u = 0.0, v = 0.0;
+    applyH(H, grid[g].x, grid[g].z, u, v);
+    gu[g] = static_cast<float>(u);
+    gv[g] = static_cast<float>(v);
+  }
+  std::vector<int> near_grid(dots.size(), -1);
+  std::vector<float> dd(dots.size(), 1e9f);
+  std::vector<int> near_dot(grid.size(), -1);
+  std::vector<float> gd(grid.size(), 1e9f);
+  for (size_t i = 0; i < dots.size(); ++i) {
+    int bg = -1;
+    float bd = 1e9f;
+    for (size_t g = 0; g < grid.size(); ++g) {
+      const float dx = dots[i].x - gu[g];
+      const float dy = dots[i].y - gv[g];
+      const float d2 = dx * dx + dy * dy;
+      if (d2 < bd) {
+        bd = d2;
+        bg = static_cast<int>(g);
+      }
+    }
+    near_grid[i] = bg;
+    dd[i] = std::sqrt(bd);
+    if (bg >= 0 && bd < gd[static_cast<size_t>(bg)]) {
+      gd[static_cast<size_t>(bg)] = bd;
+      near_dot[static_cast<size_t>(bg)] = static_cast<int>(i);
+    }
+  }
+  int cnt = 0;
+  for (size_t i = 0; i < dots.size(); ++i) {
+    const int g = near_grid[i];
+    if (g < 0 || near_dot[static_cast<size_t>(g)] != static_cast<int>(i)) {
+      continue;
+    }
+    if (dd[i] <= tol_px) {
+      ++cnt;
+    }
+  }
+  return cnt;
+}
+
+RingFit fitRingByLattice(
+  const cv::Mat &, const std::vector<cv::Point2f> & dots,
+  const NewArmorDetector::Params & prm, int & inliers_out)
+{
+  RingFit fail;
+  fail.valid = false;
+  inliers_out = 0;
+  if (dots.size() < 8) {
     return fail;
   }
-  float minx = dots[0].x, maxx = dots[0].x, miny = dots[0].y, maxy = dots[0].y;
-  for (const auto & p : dots) {
-    minx = std::min(minx, p.x);
-    maxx = std::max(maxx, p.x);
-    miny = std::min(miny, p.y);
-    maxy = std::max(maxy, p.y);
-  }
-  // 灯环 LED 中心外接：水平 ±54.4mm（108.8），竖直 ±48mm（96）
-  const double sx_per_mm = (kCanonW - 1) / rw;
-  const double sy_per_mm = (kCanonH - 1) / rh;
-  double sx = (maxx - minx) / (108.8 * sx_per_mm);
-  double sy = (maxy - miny) / (96.0 * sy_per_mm);
-  double dx = 0.5 * (minx + maxx) - 0.5 * (kCanonW - 1);
-  double dy = 0.5 * (miny + maxy) - 0.5 * (kCanonH - 1);
-  if (sx < 0.2 || sy < 0.2 || sx > 2.0 || sy > 2.0 || sx / sy < 0.55 || sx / sy > 1.8) {
+  cv::Point2f hq[4];
+  if (!quadFromDots(dots, hq)) {
     return fail;
   }
-  RingFit fit = makeScaleFit(sx, sy, dx, dy, rw, rh);
-
-  // 迭代最近邻 + 最小二乘仿射
-  auto matchRingDots = [&](const RingFit & f, std::vector<cv::Point2f> & src_pts,
-                           std::vector<cv::Point2f> & dst_pts) {
-    src_pts.clear();
-    dst_pts.clear();
-    const double avg_s = 0.5 * (f.sx + f.sy);
-    const double match_r = clampD(0.55 * 12.8 * avg_s, 3.5, 9.0);
-    std::vector<bool> used(dots.size(), false);
-    for (size_t k = 0; k < ring.size(); ++k) {
-      double pu = 0.0, pv = 0.0;
-      fitPoint(f, ring[k].x, ring[k].z, pu, pv);
-      int best_j = -1;
-      double best_d = match_r * match_r;
-      for (size_t j = 0; j < dots.size(); ++j) {
-        if (used[j]) continue;
-        const double ddx = dots[j].x - pu;
-        const double ddy = dots[j].y - pv;
-        const double d2 = ddx * ddx + ddy * ddy;
-        if (d2 < best_d) {
-          best_d = d2;
-          best_j = static_cast<int>(j);
-        }
-      }
-      if (best_j >= 0) {
-        used[static_cast<size_t>(best_j)] = true;
-        src_pts.emplace_back(static_cast<float>(ring[k].x), static_cast<float>(ring[k].z));
-        dst_pts.push_back(dots[static_cast<size_t>(best_j)]);
-      }
-    }
-  };
-
-  // 迭代：稳健的仿射最小二乘（6 自由度，不会像边界点单应 RANSAC 那样退化）
-  std::vector<cv::Point2f> src_pts, dst_pts;
-  for (int iter = 0; iter < 4; ++iter) {
-    matchRingDots(fit, src_pts, dst_pts);
-    if (src_pts.size() < 24) {
-      return fail;
-    }
-    cv::Mat A(3, 3, CV_64F, cv::Scalar(0));
-    cv::Mat bu(3, 1, CV_64F, cv::Scalar(0));
-    cv::Mat bv(3, 1, CV_64F, cv::Scalar(0));
-    for (size_t i = 0; i < src_pts.size(); ++i) {
-      const double x = src_pts[i].x, z = src_pts[i].y;
-      const double u = dst_pts[i].x, v = dst_pts[i].y;
-      const double p[3] = {x, z, 1.0};
-      for (int r = 0; r < 3; ++r) {
-        for (int c = 0; c < 3; ++c) {
-          A.at<double>(r, c) += p[r] * p[c];
-        }
-        bu.at<double>(r, 0) += p[r] * u;
-        bv.at<double>(r, 0) += p[r] * v;
-      }
-    }
-    cv::Mat xu, xv;
-    if (!cv::solve(A, bu, xu, cv::DECOMP_SVD) || !cv::solve(A, bv, xv, cv::DECOMP_SVD)) {
-      return fail;
-    }
-    const double a = xu.at<double>(0, 0), tx = xu.at<double>(2, 0);
-    const double d = xv.at<double>(1, 0), ty = xv.at<double>(2, 0);
-    const double nsx = a * rw / (kCanonW - 1);
-    const double nsy = -d * rh / (kCanonH - 1);
-    if (!std::isfinite(nsx) || !std::isfinite(nsy) || nsx < 0.2 || nsy < 0.2 || nsx > 2.0 ||
-        nsy > 2.0 || nsx / nsy < 0.45 || nsx / nsy > 2.2) {
-      return fail;
-    }
-    fit = makeScaleFit(nsx, nsy, tx - 0.5 * (kCanonW - 1), ty - 0.5 * (kCanonH - 1), rw, rh);
+  const double rw = prm.ring_outer_width_mm;
+  const double rh = prm.ring_outer_height_mm;
+  // LED 中心外接（比 ring_outer 内缩 1.8mm）
+  const double lx = rw * 0.5 - 1.8;
+  const double lz = rh * 0.5 - 1.8;
+  const cv::Point2f phys[4] = {
+    cv::Point2f(static_cast<float>(-lx), static_cast<float>(lz)),
+    cv::Point2f(static_cast<float>(lx), static_cast<float>(lz)),
+    cv::Point2f(static_cast<float>(lx), static_cast<float>(-lz)),
+    cv::Point2f(static_cast<float>(-lx), static_cast<float>(-lz))};
+  const std::vector<cv::Point2f> src(phys, phys + 4);
+  const std::vector<cv::Point2f> dst(hq, hq + 4);
+  cv::Mat Hd;
+  cv::getPerspectiveTransform(src, dst).convertTo(Hd, CV_64F);
+  const auto & grid = latticePoints();
+  std::vector<cv::Point2f> grid_phys;
+  grid_phys.reserve(grid.size());
+  for (const auto & c : grid) {
+    grid_phys.emplace_back(static_cast<float>(c.x), static_cast<float>(c.z));
   }
-
-  // 最终：在稳定的仿射匹配上做一次 RANSAC 单应，修正透视/粗四边形畸变；
-  // 若单应结果与仿射相差过大或把四角映射到画布外，则退回仿射，保证不会发散。
+  int best_score = -1;
+  cv::Mat bestH = Hd.clone();
+  for (int it = 0; it < prm.dot_refine_iters; ++it) {
+    double u0 = 0.0, v0 = 0.0, u1 = 0.0, v1 = 0.0;
+    applyH(Hd, 0.0, 0.0, u0, v0);
+    applyH(Hd, kPitch, 0.0, u1, v1);
+    const double pitch_px = std::hypot(u1 - u0, v1 - v0);
+    if (!(pitch_px > 1.5) || pitch_px > 60.0) {
+      break;
+    }
+    const double match_r = clampD(
+      prm.dot_match_frac * pitch_px, prm.dot_match_min_px, prm.dot_match_max_px);
+    std::vector<float> gu(grid.size()), gv(grid.size());
+    for (size_t g = 0; g < grid.size(); ++g) {
+      double u = 0.0, v = 0.0;
+      applyH(Hd, grid[g].x, grid[g].z, u, v);
+      gu[g] = static_cast<float>(u);
+      gv[g] = static_cast<float>(v);
+    }
+    std::vector<int> near_grid(dots.size(), -1);
+    std::vector<float> dd(dots.size(), 1e9f);
+    std::vector<int> near_dot(grid.size(), -1);
+    std::vector<float> gd(grid.size(), 1e9f);
+    for (size_t i = 0; i < dots.size(); ++i) {
+      int bg = -1;
+      float bd = 1e9f;
+      for (size_t g = 0; g < grid.size(); ++g) {
+        const float dx = dots[i].x - gu[g];
+        const float dy = dots[i].y - gv[g];
+        const float d2 = dx * dx + dy * dy;
+        if (d2 < bd) {
+          bd = d2;
+          bg = static_cast<int>(g);
+        }
+      }
+      near_grid[i] = bg;
+      dd[i] = std::sqrt(bd);
+      if (bg >= 0 && bd < gd[static_cast<size_t>(bg)]) {
+        gd[static_cast<size_t>(bg)] = bd;
+        near_dot[static_cast<size_t>(bg)] = static_cast<int>(i);
+      }
+    }
+    std::vector<cv::Point2f> ms, md;
+    ms.reserve(dots.size());
+    md.reserve(dots.size());
+    for (size_t i = 0; i < dots.size(); ++i) {
+      const int g = near_grid[i];
+      if (g < 0 || near_dot[static_cast<size_t>(g)] != static_cast<int>(i)) {
+        continue;
+      }
+      if (dd[i] > match_r) {
+        continue;
+      }
+      ms.push_back(grid_phys[static_cast<size_t>(g)]);
+      md.push_back(dots[i]);
+    }
+    if (ms.size() < 6) {
+      break;
+    }
+    cv::theRNG().state = 0x5eed1234ULL;
+    std::vector<uchar> inl;
+    cv::Mat Hn = cv::findHomography(ms, md, cv::RANSAC, 1.5, inl, 2000, 0.995);
+    if (Hn.empty() || Hn.rows != 3 || Hn.cols != 3) {
+      break;
+    }
+    Hn.convertTo(Hd, CV_64F);
+    const int sc = latticeScore(Hd, dots, grid, 1.8);
+    if (sc > best_score) {
+      best_score = sc;
+      bestH = Hd.clone();
+    }
+    if (sc < 6) {
+      break;
+    }
+  }
+  if (best_score < 8 ||
+    best_score < static_cast<int>(0.42 * static_cast<double>(dots.size())))
   {
-    matchRingDots(fit, src_pts, dst_pts);
-    if (src_pts.size() >= 24) {
-      // 固定 RNG 种子保证同一帧结果可复现
-      cv::theRNG().state = 0x5eed1234ULL;
-      std::vector<uchar> inliers;
-      cv::Mat H = cv::findHomography(src_pts, dst_pts, cv::RANSAC, 1.5, inliers);
-      int n_inl = 0;
-      for (uchar v : inliers) {
-        if (v) ++n_inl;
-      }
-      if (n_inl >= 32) {
-        std::vector<cv::Point2f> si, di;
-        si.reserve(static_cast<size_t>(n_inl));
-        di.reserve(static_cast<size_t>(n_inl));
-        for (size_t i = 0; i < inliers.size(); ++i) {
-          if (inliers[i]) {
-            si.push_back(src_pts[i]);
-            di.push_back(dst_pts[i]);
-          }
-        }
-        cv::Mat H2 = cv::findHomography(si, di, 0);
-        if (!H2.empty() && H2.rows == 3 && H2.cols == 3) {
-          H = H2;
-        }
-      }
-      if (!H.empty() && H.rows == 3 && H.cols == 3) {
-        cv::Mat Hd;
-        H.convertTo(Hd, CV_64F);
-        RingFit hf = fit;
-        for (int i = 0; i < 9; ++i) {
-          hf.h[i] = Hd.at<double>(i / 3, i % 3);
-        }
-        const double cpx[4] = {-rw * 0.5, rw * 0.5, rw * 0.5, -rw * 0.5};
-        const double cpz[4] = {rh * 0.5, rh * 0.5, -rh * 0.5, -rh * 0.5};
-        bool sane = true;
-        double max_diff = 0.0;
-        for (int k = 0; k < 4; ++k) {
-          double ua = 0.0, va = 0.0, uh = 0.0, vh = 0.0;
-          fitPoint(fit, cpx[k], cpz[k], ua, va);
-          fitPoint(hf, cpx[k], cpz[k], uh, vh);
-          if (!std::isfinite(uh) || !std::isfinite(vh) || uh < -40.0 || uh > kCanonW + 40.0 ||
-              vh < -40.0 || vh > kCanonH + 40.0) {
-            sane = false;
-          }
-          max_diff = std::max(max_diff, std::hypot(uh - ua, vh - va));
-        }
-        if (sane && max_diff < 25.0) {
-          fit = hf;
-        }
-      }
-    }
+    return fail;
   }
-  // 调试量：中心点与 x/z 方向等效缩放
-  {
-    double u0 = 0.0, v0 = 0.0, ux = 0.0, vx = 0.0, uz = 0.0, vz = 0.0;
-    fitPoint(fit, 0.0, 0.0, u0, v0);
-    fitPoint(fit, 10.0, 0.0, ux, vx);
-    fitPoint(fit, 0.0, 10.0, uz, vz);
-    fit.dx = u0 - 0.5 * (kCanonW - 1);
-    fit.dy = v0 - 0.5 * (kCanonH - 1);
-    fit.sx = std::hypot(ux - u0, vx - v0) / 10.0 * rw / (kCanonW - 1);
-    fit.sy = std::hypot(uz - u0, vz - v0) / 10.0 * rh / (kCanonH - 1);
-    if (!std::isfinite(fit.sx) || !std::isfinite(fit.sy) || fit.sx < 0.2 || fit.sy < 0.2 ||
-        fit.sx > 2.0 || fit.sy > 2.0 || fit.sx / fit.sy < 0.45 || fit.sx / fit.sy > 2.2) {
+
+  // 合理性校验：环外缘投影在画布附近、尺寸合理、方向一致
+  const double rw2 = rw * 0.5;
+  const double rh2 = rh * 0.5;
+  const double cpx[4] = {-rw2, rw2, rw2, -rw2};
+  const double cpz[4] = {rh2, rh2, -rh2, -rh2};
+  double cu[4], cvv[4];
+  double minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
+  for (int k = 0; k < 4; ++k) {
+    applyH(bestH, cpx[k], cpz[k], cu[k], cvv[k]);
+    if (!std::isfinite(cu[k]) || !std::isfinite(cvv[k]) ||
+      cu[k] < -50.0 || cu[k] > kCanonW + 50.0 || cvv[k] < -50.0 || cvv[k] > kCanonH + 50.0)
+    {
+      return fail;
+    }
+    minx = std::min(minx, cu[k]);
+    maxx = std::max(maxx, cu[k]);
+    miny = std::min(miny, cvv[k]);
+    maxy = std::max(maxy, cvv[k]);
+  }
+  const double w_px = maxx - minx;
+  const double h_px = maxy - miny;
+  if (w_px < 40.0 || h_px < 40.0 || w_px > 520.0 || h_px > 520.0) {
+    return fail;
+  }
+  std::vector<cv::Point2f> cpoly;
+  cpoly.reserve(4);
+  for (int k = 0; k < 4; ++k) {
+    cpoly.emplace_back(static_cast<float>(cu[k]), static_cast<float>(cvv[k]));
+  }
+  const double area = cv::contourArea(cpoly);
+  if (area < 0.08 * kCanonW * kCanonH || area > 2.6 * kCanonW * kCanonH) {
+    return fail;
+  }
+  double sign = 0.0;
+  for (int k = 0; k < 4; ++k) {
+    const double ax = cu[(k + 1) % 4] - cu[k];
+    const double ay = cvv[(k + 1) % 4] - cvv[k];
+    const double bx = cu[(k + 2) % 4] - cu[(k + 1) % 4];
+    const double by = cvv[(k + 2) % 4] - cvv[(k + 1) % 4];
+    const double cr = ax * by - ay * bx;
+    if (std::abs(cr) < 1e-6) {
+      return fail;
+    }
+    if (sign == 0.0) {
+      sign = cr;
+    } else if (cr * sign <= 0.0) {
       return fail;
     }
   }
-
-  // 灯环统计（白点环 gap 用窄窗口）
-  std::vector<float> rv, gv;
-  sampleCells(rwhite, ring, fit, prm.cell_radius, rv);
-  sampleCells(rwhite, gaps, fit, 0, gv);
-  fit.ring_mean = meanOf(rv);
-  fit.gap_mean = meanOf(gv);
-  fit.outside_mean = 0.0;
-  fit.score = fit.ring_mean - fit.gap_mean;
-  fit.valid = true;
-  return fit;
+  RingFit f;
+  f.valid = true;
+  for (int i = 0; i < 9; ++i) {
+    f.h[i] = bestH.at<double>(i / 3, i % 3);
+  }
+  double u0 = 0.0, v0 = 0.0, ux = 0.0, vx = 0.0, uz = 0.0, vz = 0.0;
+  fitPoint(f, 0.0, 0.0, u0, v0);
+  fitPoint(f, 10.0, 0.0, ux, vx);
+  fitPoint(f, 0.0, 10.0, uz, vz);
+  f.dx = u0 - 0.5 * (kCanonW - 1);
+  f.dy = v0 - 0.5 * (kCanonH - 1);
+  f.sx = std::hypot(ux - u0, vx - v0) / 10.0 * rw / (kCanonW - 1);
+  f.sy = std::hypot(uz - u0, vz - v0) / 10.0 * rh / (kCanonH - 1);
+  if (!std::isfinite(f.sx) || !std::isfinite(f.sy) || f.sx < 0.15 || f.sy < 0.15 ||
+    f.sx > 3.0 || f.sy > 3.0 || f.sx / f.sy < 0.25 || f.sx / f.sy > 1.42)
+  {
+    return fail;
+  }
+  inliers_out = best_score;
+  return f;
 }
 
 // ---------------------------------------------------------------------------
@@ -936,51 +1074,167 @@ struct CandidateEval
   double confidence = 0.0;
 };
 
+struct DotFitResult
+{
+  bool ok = false;
+  bool white = false;
+  RingFit fit;
+  int dots = 0;
+  int inliers = 0;
+};
+
+// 在正视图上尝试“亮点灯环”拟合：先 white 图（仿真 default 白点灯环），
+// 暗屏（native）再试 resp 图（彩色亮点），两者都要求灯环对比度/覆盖通过才采用。
+DotFitResult tryDotRingFit(
+  const cv::Mat & rwhite, const cv::Mat & rresp, bool dark_scene,
+  const NewArmorDetector::Params & prm)
+{
+  DotFitResult out;
+  {
+    const double p995 = matPercentile(rwhite, 0.995);
+    if (p995 >= 0.5 * prm.min_white_map_level) {
+      const double thr = clampD(
+        prm.dot_white_rel * p995, prm.dot_white_min_level, prm.white_dot_thres);
+      std::vector<cv::Point2f> dots;
+      const int nd = detectDots(rwhite, thr, dots);
+      if (nd >= prm.min_white_dots) {
+        int inl = 0;
+        const RingFit f = fitRingByLattice(rwhite, dots, prm, inl);
+        if (f.valid) {
+          std::vector<float> rv, gv;
+          sampleCells(rwhite, ringLeds(), f, prm.cell_radius, rv);
+          sampleCells(rwhite, ringGaps(), f, 0, gv);
+          const double wp = percentile(rv, 0.75);
+          const double rmean = meanOf(rv);
+          const double gmean = meanOf(gv);
+          int cov = 0;
+          for (float v : rv) {
+            if (v > 0.35 * wp) {
+              ++cov;
+            }
+          }
+          if (wp >= std::max(prm.min_ring_peak, prm.min_white_map_level) &&
+            cov >= 0.5 * static_cast<int>(rv.size()) && (rmean - gmean) >= 0.3 * rmean)
+          {
+            out.ok = true;
+            out.white = true;
+            out.fit = f;
+            out.dots = nd;
+            out.inliers = inl;
+            return out;
+          }
+        }
+      }
+    }
+  }
+  if (dark_scene && matPercentile(rresp, 0.5) <= prm.resp_dot_max_bg) {
+    const double p995 = matPercentile(rresp, 0.995);
+    const double thr = clampD(prm.dot_resp_rel * p995, prm.dot_resp_min_level, 90.0);
+    std::vector<cv::Point2f> dots;
+    const int nd = detectDots(rresp, thr, dots);
+    if (nd >= prm.min_white_dots) {
+      int inl = 0;
+      const RingFit f = fitRingByLattice(rresp, dots, prm, inl);
+      if (f.valid) {
+        std::vector<float> rv, gv;
+        sampleCells(rresp, ringLeds(), f, prm.cell_radius, rv);
+        sampleCells(rresp, ringGaps(), f, 0, gv);
+        const double wp = percentile(rv, 0.75);
+        const double rmean = meanOf(rv);
+        const double gmean = meanOf(gv);
+        int cov = 0;
+        for (float v : rv) {
+          if (v > 0.35 * wp) {
+            ++cov;
+          }
+        }
+        if (wp >= 32.0 && cov >= 0.6 * static_cast<int>(rv.size()) &&
+          (rmean - gmean) >= 0.25 * rmean)
+        {
+          out.ok = true;
+          out.white = false;
+          out.fit = f;
+          out.dots = nd;
+          out.inliers = inl;
+          return out;
+        }
+      }
+    }
+  }
+  return out;
+}
+
 CandidateEval evaluateCandidate(
   const cv::Mat & resp, const cv::Mat & white, const cv::Mat & red_map,
   const cv::Mat & blue_map, const cv::Point2f quad[4],
-  const NewArmorDetector::Params & prm)
+  const NewArmorDetector::Params & prm, bool dark_scene, bool dot_domain)
 {
   CandidateEval out;
   const double rw = prm.ring_outer_width_mm;
   const double rh = prm.ring_outer_height_mm;
 
-  // 正视图变换
-  std::vector<cv::Point2f> src(quad, quad + 4);
-  std::vector<cv::Point2f> dst = {
-    cv::Point2f(0, 0), cv::Point2f(kCanonW - 1, 0), cv::Point2f(kCanonW - 1, kCanonH - 1),
-    cv::Point2f(0, kCanonH - 1)};
-  const cv::Mat H = cv::getPerspectiveTransform(src, dst);
+  // 正视图变换：候选四边形略外扩（rect_expand），避免候选框紧贴/偏移导致灯环被裁切；
+  // 首轮点阵拟合失败时用更大的外扩系数重试一次（候选来自过曝 bloom/相邻板时框会偏移）。
+  cv::Mat H;
   cv::Mat rresp, rwhite;
-  cv::warpPerspective(resp, rresp, H, cv::Size(kCanonW, kCanonH), cv::INTER_LINEAR);
-  cv::warpPerspective(white, rwhite, H, cv::Size(kCanonW, kCanonH), cv::INTER_LINEAR);
-
-  // 灯环网格拟合：
-  //   1) 先在 white 图上找“白点灯环”（仿真 HDR：灯珠接近白色，白点独立、最稳最快）；
-  //   2) 若白点不成立（实拍饱和红/蓝灯环），再在 resp 图上做 ring/outside 对比度拟合。
   bool used_white = false;
+  bool used_resp_dots = false;
+  int dot_count = 0;
+  int dot_inliers = 0;
+  double used_expand = 0.0;
   RingFit fit;
-  {
-    const RingFit fit_white = fitRingByDots(rwhite, prm);
-    if (fit_white.valid) {
-      std::vector<float> rv, gv;
-      sampleCells(rwhite, ringLeds(), fit_white, prm.cell_radius, rv);
-      sampleCells(rwhite, ringGaps(), fit_white, 0, gv);
-      const double wp = percentile(rv, 0.75);
-      const double rmean = meanOf(rv);
-      const double gmean = meanOf(gv);
-      int cov = 0;
-      for (float v : rv) {
-        if (v > 0.35 * wp) ++cov;
+  bool fit_ready = false;
+  double attempt_expand = prm.rect_expand;
+  auto tryAttempt = [&](double expand, bool allow_dots) {
+      attempt_expand = expand;
+      cv::Point2f qc(0, 0);
+      for (int k = 0; k < 4; ++k) {
+        qc += quad[k];
       }
-      if (wp >= prm.min_ring_peak && cov >= 0.5 * static_cast<int>(rv.size()) &&
-          (rmean - gmean) >= 0.3 * rmean) {
-        fit = fit_white;
-        used_white = true;
+      qc *= 0.25f;
+      std::vector<cv::Point2f> src(4);
+      for (int k = 0; k < 4; ++k) {
+        src[static_cast<size_t>(k)] =
+          qc + (quad[k] - qc) * static_cast<float>(expand);
       }
+      const std::vector<cv::Point2f> dst = {
+        cv::Point2f(0, 0), cv::Point2f(kCanonW - 1, 0),
+        cv::Point2f(kCanonW - 1, kCanonH - 1), cv::Point2f(0, kCanonH - 1)};
+      H = cv::getPerspectiveTransform(src, dst);
+      cv::warpPerspective(resp, rresp, H, cv::Size(kCanonW, kCanonH), cv::INTER_LINEAR);
+      cv::warpPerspective(white, rwhite, H, cv::Size(kCanonW, kCanonH), cv::INTER_LINEAR);
+      if (!allow_dots) {
+        return;
+      }
+      const DotFitResult r = tryDotRingFit(rwhite, rresp, dark_scene, prm);
+      if (r.ok) {
+        fit = r.fit;
+        used_white = r.white;
+        used_resp_dots = !r.white;
+        dot_count = r.dots;
+        dot_inliers = r.inliers;
+        used_expand = expand;
+        fit_ready = true;
+      }
+    };
+  if (dot_domain) {
+    // 仿真 default / native：先外扩 1.28 做点阵灯环拟合，失败再更大外扩重试
+    tryAttempt(prm.rect_expand, true);
+    if (!fit_ready && prm.rect_expand_retry > prm.rect_expand + 1e-6) {
+      tryAttempt(prm.rect_expand_retry, true);
     }
-    if (!used_white) {
-      fit = fitRingResp(rresp, prm);
+  } else {
+    // 实拍连续亮环：保持原路径（不外扩、直接 resp 亮环拟合 + bloom 收缩）
+    tryAttempt(1.0, false);
+  }
+  bool dot_fallback_reject = false;
+  if (!fit_ready) {
+    fit = fitRingResp(rresp, prm);
+    used_expand = attempt_expand;
+    // 点阵域（仿真 default/native）点阵拟合失败时不回退到连续亮环拟合：
+    // 过曝屏/稀疏灯珠下连续亮环拟合会锁到局部区域，产生 FP 与大角点误差。
+    if (dot_domain) {
+      dot_fallback_reject = true;
     }
   }
   const cv::Mat & rmap = used_white ? rwhite : rresp;
@@ -988,8 +1242,8 @@ CandidateEval evaluateCandidate(
   // 实拍连续亮环：bloom 会把灯环外缘外扩约 10%，fitRingResp 拟合到的是 Bloom 外缘。
   // 必须在采样灯环/内区/数字之前就把网格收回到真实灯环，否则远帧/小板的数字与内区
   // 全落在 Bloom 上（interior_median 接近 ring_peak、digit 相关下降，被验收条件误杀）。
-  // 仿真白点路径由单应拟合，不做该修正。
-  if (!used_white) {
+  // 点阵单应拟合（仿真 default/native）不做该修正。
+  if (!used_white && !used_resp_dots) {
     double u0 = 0.0, v0 = 0.0;
     fitPoint(fit, 0.0, 0.0, u0, v0);
     const double cx = prm.resp_scale_corr_x, cy = prm.resp_scale_corr_y;
@@ -1005,7 +1259,7 @@ CandidateEval evaluateCandidate(
 
   // 灯环采样统计
   std::vector<float> ring_vals, gap_vals;
-  const int gap_rad = used_white ? 0 : prm.cell_radius;
+  const int gap_rad = (used_white || used_resp_dots) ? 0 : prm.cell_radius;
   sampleCells(rmap, ringLeds(), fit, prm.cell_radius, ring_vals);
   sampleCells(rmap, ringGaps(), fit, gap_rad, gap_vals);
   const double ring_peak = percentile(ring_vals, 0.75);
@@ -1154,11 +1408,21 @@ CandidateEval evaluateCandidate(
                               prm.max_aspect)) {
     ok = false;
   }
+  if (dot_fallback_reject) {
+    ok = false;
+  }
 
   // 填 debug
   NewArmorDetector::DebugDetection & d = out.dbg;
   d.accepted = ok;
   d.used_white_map = used_white;
+  d.used_resp_dots = used_resp_dots;
+  d.dot_count = dot_count;
+  d.dot_inliers = dot_inliers;
+  for (int k = 0; k < 4; ++k) {
+    d.quad[static_cast<size_t>(k)] = quad[k];
+  }
+  d.rect_expand_used = used_expand;
   d.ring_scale = fit.sx;
   d.ring_scale_y = fit.sy;
   d.ring_dx = fit.dx;
@@ -1236,6 +1500,26 @@ std::vector<Armor> NewArmorDetector::detect(const cv::Mat & bgr_in)
   cv::Mat resp = cv::max(red_map, blue_map);
   cv::Mat white = cv::min(cv::min(b, g), r);
 
+  // 场景分域：仿真 default（过曝屏 + 白点灯环）全图白点占比很低但很亮；实拍整幅画面偏亮
+  // （白点占比高）、灯环是连续饱和色；native 灯珠是彩色亮点（白点图基本为暗）。
+  bool white_dot_domain = false;
+  {
+    const int step = std::max(1, std::max(white.rows, white.cols) / 512);
+    long long total = 0, hi = 0;
+    int mx = 0;
+    for (int y = 0; y < white.rows; y += step) {
+      const uchar * wrow = white.ptr<uchar>(y);
+      for (int x = 0; x < white.cols; x += step) {
+        const int v = wrow[x];
+        ++total;
+        if (v > 120) ++hi;
+        if (v > mx) mx = v;
+      }
+    }
+    const double frac = total > 0 ? static_cast<double>(hi) / static_cast<double>(total) : 0.0;
+    white_dot_domain = (mx >= 150 && frac > 1e-5 && frac < 0.05);
+  }
+
   // 2. 候选：双阈值（基础阈值 + 高阈值收缩 bloom 防止相邻板/背景粘连）+ 闭运算 + 外部轮廓
   double max_resp = 0.0;
   {
@@ -1245,13 +1529,15 @@ std::vector<Armor> NewArmorDetector::detect(const cv::Mat & bgr_in)
   // 暗场景/无 Bloom（如仿真 native 外观、远距离弱灯）：高亮像素极少时自动降低阈值并加大闭运算核。
   double eff_thres = params_.response_thres;
   int eff_close = params_.close_ksize;
+  bool dark_scene = false;
   {
     cv::Mat dump;
     cv::threshold(resp, dump, params_.response_thres, 255.0, cv::THRESH_BINARY);
     const double cnt = static_cast<double>(cv::countNonZero(dump));
-    if (cnt > 30.0 && cnt < 0.001 * static_cast<double>(resp.total())) {
+    if (cnt > 30.0 && cnt < 0.003 * static_cast<double>(resp.total())) {
       eff_thres = std::min(eff_thres, 12.0);
-      eff_close = std::max(eff_close, 11);
+      eff_close = 9;  // 暗屏灯珠是 1-2px 亮点：用膨胀（而非闭运算）把灯环连成整块
+      dark_scene = true;
     }
   }
   std::vector<double> thresholds;
@@ -1276,7 +1562,12 @@ std::vector<Armor> NewArmorDetector::detect(const cv::Mat & bgr_in)
     cv::Mat mask;
     cv::threshold(resp, mask, th, 255.0, cv::THRESH_BINARY);
     if (eff_close > 1) {
-      cv::morphologyEx(mask, mask, cv::MORPH_CLOSE, close_kernel);
+      if (dark_scene) {
+        // 暗屏（native）灯珠稀疏且只有 1-2px：闭运算会把细灯环腐蚀断，改用膨胀连接灯环
+        cv::dilate(mask, mask, close_kernel);
+      } else {
+        cv::morphologyEx(mask, mask, cv::MORPH_CLOSE, close_kernel);
+      }
     }
     std::vector<std::vector<cv::Point>> contours;
     cv::findContours(mask, contours, cv::RETR_EXTERNAL, cv::CHAIN_APPROX_SIMPLE);
@@ -1353,7 +1644,9 @@ std::vector<Armor> NewArmorDetector::detect(const cv::Mat & bgr_in)
   std::vector<CandidateEval> accepted;
   for (const auto & c : coarse) {
     cv::Point2f refined[4];
-    if (!refineQuad(resp, c.quad, params_, refined)) {
+    // 暗屏（仿真 native）灯环是稀疏亮点，按“边缘等值线”精修容易只锁到部分灯环/数字，
+    // 导致候选框偏斜缺角；点阵拟合本身会从亮点恢复单应，故暗屏直接用粗四边形。
+    if (dark_scene || !refineQuad(resp, c.quad, params_, refined)) {
       for (int k = 0; k < 4; ++k) {
         refined[k] = c.quad[k];
       }
@@ -1362,7 +1655,9 @@ std::vector<Armor> NewArmorDetector::detect(const cv::Mat & bgr_in)
     if (!validQuad(refined, params_.min_side_px * 0.8, params_.max_side_px, 0.2, 4.0)) {
       continue;
     }
-    CandidateEval ev = evaluateCandidate(resp, white, red_map, blue_map, refined, params_);
+    CandidateEval ev = evaluateCandidate(
+      resp, white, red_map, blue_map, refined, params_, dark_scene,
+      dark_scene || white_dot_domain);
     if (ev.accepted) {
       accepted.push_back(ev);
     } else {

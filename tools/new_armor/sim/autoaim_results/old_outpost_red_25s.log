@@ -1,0 +1,541 @@
+===== self_aim.log (old_outpost_red 25s) =====
+[INFO] [1798716202.399164144] [new_armor_self_aim]: watching /detector/armors (auto_aim_interfaces/msg/Armors)
+[INFO] [1798716202.400388391] [new_armor_self_aim]: watching /tracker/target (auto_aim_interfaces/msg/Target)
+[INFO] [1798716202.400977433] [new_armor_self_aim]: watching /gimbal/yaw (std_msgs/msg/Float64)
+[INFO] [1798716202.401509720] [new_armor_self_aim]: watching /gimbal/pitch (std_msgs/msg/Float64)
+[INFO] [1798716202.401960716] [new_armor_self_aim]: watching /sim/armor_hit_count (std_msgs/msg/UInt64)
+[INFO] [1798716202.402355791] [new_armor_self_aim]: watching /sim/armor_hit_rate (std_msgs/msg/Float64)
+
+=== self_aim report ===
+source=monitor scenario=old_outpost_red sim_time=25.97s frames=197
+stats: shots=109 hits=26 hit_rate=0.238532 new_armor_plate_hits=[0, 0, 0, 0]
+projectile_hit events=106 by_type={'outpost': 26, 'environment': 80} new_armor_hits=0 by_plate={}
+watched topic counts: {'/detector/armors': 177, '/gimbal/yaw': 3584, '/gimbal/pitch': 3585, '/sim/armor_hit_count': 3584, '/sim/armor_hit_rate': 3585, '/tracker/target': 2386}
+tracker: msgs=2386 tracking=1869 ratio=0.7833193629505448 after_lock=0.9999999744738656 lost_events=0 gaps=None ids={'': 517, 'outpost': 1869} rate=95.4Hz age={'mean': 0.2982878544686685, 'p90': 3.552713678800501e-12, 'max': 14.500000000001734, 'n': 1869}
+detector: msgs=177 empty=87 rate=7.1Hz age={'mean': 148.17231638418153, 'p90': 168.00000000000102, 'max': 187.00000000000117, 'n': 177}
+-> /tmp/final_old_outpost25/report.json
+
+===== bringup.log (old_outpost_red 25s) =====
+[INFO] [launch]: All log files can be found below /home/twy/.ros/log/2026-12-31-19-23-20-799034-twy-Dell-131495
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [static_transform_publisher-1]: process started with pid [131499]
+[static_transform_publisher-1] [INFO] [1798716200.930706039] [mujoco_base_to_odom]: Spinning until stopped - publishing transform
+[static_transform_publisher-1] translation: ('0.000000', '0.000000', '0.260000')
+[static_transform_publisher-1] rotation: ('0.000000', '0.000000', '0.000000', '1.000000')
+[static_transform_publisher-1] from 'base_link' to 'odom'
+[INFO] [armor_detector_node-2]: process started with pid [131540]
+[INFO] [gimbal_controller-3]: process started with pid [131542]
+[gimbal_controller-3] [INFO] [1798716201.940254850] [gimbal_controller]: 前哨站模式：只做三块板的高度补偿，其余逻辑与四板完全相同（已强制关闭 MPC）
+[gimbal_controller-3] [INFO] [1798716201.946362209] [gimbal_controller]: Gimbal Controller Init!
+[armor_detector_node-2] [INFO] [1798716201.993582399] [armor_detector]: Starting DetectorNode!
+[armor_detector_node-2] [INFO] [1798716201.994794998] [armor_detector]: 前哨站检测模式已启用（outpost_mode=true）
+[armor_detector_node-2] [cal] LT=(-0.058,0.042) RT=(-0.079,-0.086) LB=(0.076,0.088) RB=(0.068,-0.042)
+[armor_detector_node-2] [cal] LT=(-0.061,0.054) RT=(-0.078,-0.074) LB=(0.078,0.076) RB=(0.068,-0.056)
+[armor_detector_node-2] [ori] t=-0.042 dt=-0.0300 err0=218.97 err1=204.26
+[INFO] [armor_tracker_node-4]: process started with pid [131590]
+[armor_tracker_node-4] [INFO] [1798716202.449323114] [armor_tracker]: Starting TrackerNode!
+[armor_tracker_node-4] [INFO] [1798716202.449736946] [armor_tracker]: 前哨站跟踪模式已启用（outpost_mode=true）
+[armor_detector_node-2] [cal] LT=(-0.063,0.064) RT=(-0.076,-0.067) LB=(0.079,0.069) RB=(0.067,-0.066)
+[armor_detector_node-2] [ori] t=-0.052 dt=-0.0100 err0=47.27 err1=24.41
+[armor_detector_node-2] [cal] LT=(-0.065,0.068) RT=(-0.072,-0.063) LB=(0.074,0.066) RB=(0.069,-0.072)
+[armor_detector_node-2] [ori] t=+2.423 dt=+2.4750 err0=67.20 err1=24.97
+[armor_detector_node-2] [cal] LT=(-0.073,0.061) RT=(-0.065,-0.070) LB=(0.071,0.074) RB=(0.074,-0.064)
+[armor_detector_node-2] [ori] t=+2.418 dt=-0.0050 err0=92.13 err1=44.11
+[armor_tracker_node-4] [INFO] [1798716202.606501770] [outpost_tracker]: 初始化，用板 2.82 米处的观测
+[armor_detector_node-2] [cal] LT=(-0.076,0.064) RT=(-0.062,-0.066) LB=(0.069,0.069) RB=(0.075,-0.067)
+[armor_detector_node-2] [ori] t=-0.057 dt=-2.4750 err0=47.64 err1=20.61
+[armor_tracker_node-4] [vec] px=2.792 py=-0.021 mx=2.863 my=-0.074 cx=3.068 cy=-0.023 pz=0.415 mz=0.422 id=0 za=0.415
+[armor_detector_node-2] [cal] LT=(-0.078,0.075) RT=(-0.061,-0.053) LB=(0.070,0.055) RB=(0.077,-0.077)
+[armor_detector_node-2] [ori] t=-0.042 dt=+0.0150 err0=263.45 err1=250.41
+[armor_tracker_node-4] [vec] px=2.812 py=-0.044 mx=2.873 my=-0.119 cx=3.088 cy=-0.037 pz=0.416 mz=0.422 id=0 za=0.416
+[armor_tracker_node-4] [INFO] [1798716202.765634048] [outpost_tracker]: 状态 DETECTING -> TRACKING  匹配=1 已丢 0.00 秒
+[armor_tracker_node-4] [INFO] [1798716202.853551746] [outpost_tracker]: 状态 TRACKING -> TEMP_LOST  匹配=0 已丢 0.11 秒
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.00000 vyaw=0.000
+[armor_detector_node-2] [INFO] [1798716203.119598781] [armor_detector]: ArmorDetector FPS: 13
+[armor_detector_node-2] [cal] LT=(-0.067,0.040) RT=(-0.086,-0.087) LB=(0.085,0.090) RB=(0.076,-0.041)
+[armor_detector_node-2] [ori] t=+0.023 dt=+0.0650 err0=760.89 err1=756.63
+[armor_tracker_node-4] [vec] px=2.826 py=-0.069 mx=2.922 my=0.155 cx=3.102 cy=-0.051 pz=0.417 mz=0.317 id=0 za=0.417
+[armor_tracker_node-4] [INFO] [1798716203.197430591] [outpost_tracker]: 状态 TEMP_LOST -> TRACKING  匹配=1 已丢 0.00 秒
+[armor_detector_node-2] [cal] LT=(-0.068,0.059) RT=(-0.085,-0.068) LB=(0.085,0.071) RB=(0.076,-0.062)
+[armor_detector_node-2] [ori] t=-0.017 dt=-0.0400 err0=47.65 err1=46.00
+[armor_tracker_node-4] [vec] px=2.872 py=0.063 mx=2.887 my=0.109 cx=3.127 cy=-0.042 pz=0.383 mz=0.315 id=0 za=0.383
+[armor_detector_node-2] [cal] LT=(-0.071,0.068) RT=(-0.081,-0.061) LB=(0.083,0.064) RB=(0.077,-0.072)
+[armor_detector_node-2] [ori] t=+2.463 dt=+2.4800 err0=41.37 err1=20.29
+[armor_tracker_node-4] [vec] px=2.885 py=0.085 mx=2.818 my=0.058 cx=3.129 cy=-0.044 pz=0.364 mz=0.311 id=0 za=0.364
+[armor_detector_node-2] [cal] LT=(-0.076,0.064) RT=(-0.075,-0.068) LB=(0.082,0.072) RB=(0.077,-0.067)
+[armor_detector_node-2] [ori] t=-0.022 dt=-2.4850 err0=33.96 err1=30.80
+[armor_tracker_node-4] [vec] px=2.869 py=0.073 mx=2.799 my=0.006 cx=3.121 cy=-0.040 pz=0.351 mz=0.309 id=0 za=0.351
+[armor_tracker_node-4] [INFO] [1798716203.464344815] [armor_tracker]: Message Filter dropping message: frame 'camera_optical_frame' at time 1.978 for reason 'the timestamp on the message is earlier than all the data in the transform cache'
+[gimbal_controller-3] [INFO] [1798716203.466413885] [lc_serial]: Gimbal Serial update FPS: 100
+[armor_detector_node-2] [cal] LT=(-0.081,0.058) RT=(-0.069,-0.073) LB=(0.078,0.077) RB=(0.080,-0.060)
+[armor_detector_node-2] [ori] t=+2.463 dt=+2.4850 err0=123.29 err1=64.86
+[armor_tracker_node-4] [vec] px=2.854 py=0.052 mx=2.808 my=-0.044 cx=3.116 cy=-0.036 pz=0.341 mz=0.310 id=0 za=0.341
+[armor_detector_node-2] [cal] LT=(-0.087,0.061) RT=(-0.066,-0.066) LB=(0.077,0.070) RB=(0.084,-0.064)
+[armor_detector_node-2] [ori] t=+2.458 dt=-0.0050 err0=29.23 err1=25.90
+[armor_tracker_node-4] [vec] px=2.846 py=0.025 mx=2.875 my=-0.093 cx=3.116 cy=-0.034 pz=0.333 mz=0.315 id=0 za=0.333
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.00000 vyaw=0.000
+[armor_detector_node-2] [cal] LT=(-0.093,0.072) RT=(-0.061,-0.057) LB=(0.077,0.059) RB=(0.085,-0.074)
+[armor_detector_node-2] [ori] t=-0.012 dt=-2.4700 err0=103.40 err1=102.71
+[armor_tracker_node-4] [vec] px=3.239 py=-0.283 mx=3.069 my=-0.152 cx=3.125 cy=-0.031 pz=0.327 mz=0.330 id=1 za=0.327
+[armor_tracker_node-4] [INFO] [1798716203.687433723] [outpost_tracker]: 状态 TRACKING -> TEMP_LOST  匹配=0 已丢 0.07 秒
+[armor_detector_node-2] [cal] LT=(-0.064,0.098) RT=(-0.102,-0.015) LB=(0.092,0.022) RB=(0.083,-0.114)
+[armor_detector_node-2] [ori] t=+2.438 dt=+2.4500 err0=1824.83 err1=1026.29
+[armor_tracker_node-4] [vec] px=2.836 py=0.017 mx=3.023 my=0.160 cx=3.110 cy=-0.018 pz=0.312 mz=0.214 id=0 za=0.312
+[armor_tracker_node-4] [INFO] [1798716204.025367634] [outpost_tracker]: 状态 TEMP_LOST -> TRACKING  匹配=1 已丢 0.00 秒
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.00000 vyaw=0.000
+[armor_detector_node-2] [cal] LT=(-0.072,0.090) RT=(-0.096,-0.033) LB=(0.093,0.036) RB=(0.085,-0.100)
+[armor_detector_node-2] [ori] t=+2.473 dt=+0.0350 err0=1028.57 err1=593.35
+[armor_tracker_node-4] [vec] px=2.872 py=0.071 mx=2.877 my=0.108 cx=3.135 cy=-0.015 pz=0.281 mz=0.207 id=0 za=0.281
+[armor_detector_node-2] [INFO] [1798716204.239937650] [armor_detector]: ArmorDetector FPS: 15
+[armor_detector_node-2] [cal] LT=(-0.085,0.063) RT=(-0.084,-0.068) LB=(0.092,0.072) RB=(0.086,-0.067)
+[armor_detector_node-2] [ori] t=+2.503 dt=+0.0300 err0=33.05 err1=29.73
+[armor_tracker_node-4] [vec] px=2.878 py=0.084 mx=2.801 my=-0.005 cx=3.137 cy=-0.014 pz=0.257 mz=0.205 id=0 za=0.257
+[gimbal_controller-3] [INFO] [1798716204.466352803] [lc_serial]: Gimbal Serial update FPS: 99
+[armor_detector_node-2] [cal] LT=(-0.102,0.013) RT=(-0.065,-0.099) LB=(0.083,0.115) RB=(0.094,-0.020)
+[armor_detector_node-2] [ori] t=+2.433 dt=-0.0700 err0=1866.15 err1=1061.07
+[armor_tracker_node-4] [vec] px=3.205 py=-0.277 mx=3.037 my=-0.162 cx=3.132 cy=-0.010 pz=0.264 mz=0.214 id=1 za=0.227
+[armor_tracker_node-4] [INFO] [1798716204.526720078] [outpost_tracker]: 状态 TRACKING -> TEMP_LOST  匹配=0 已丢 0.07 秒
+[armor_tracker_node-4] [prop] dt=0.01050 dyaw=0.00000 vyaw=0.000
+[armor_detector_node-2] [cal] LT=(-0.058,0.039) RT=(-0.078,-0.089) LB=(0.078,0.091) RB=(0.065,-0.039)
+[armor_detector_node-2] [ori] t=-0.002 dt=-2.4350 err0=1029.67 err1=1029.68
+[armor_tracker_node-4] [vec] px=2.851 py=0.094 mx=3.008 my=0.185 cx=3.113 cy=0.005 pz=0.195 mz=0.434 id=0 za=0.195
+[armor_detector_node-2] [cal] LT=(-0.056,0.056) RT=(-0.083,-0.074) LB=(0.077,0.076) RB=(0.069,-0.058)
+[armor_detector_node-2] [ori] t=-0.047 dt=-0.0450 err0=197.36 err1=182.56
+[armor_tracker_node-4] [vec] px=2.851 py=0.095 mx=3.013 my=0.143 cx=3.113 cy=0.006 pz=0.190 mz=0.438 id=0 za=0.190
+[armor_detector_node-2] [cal] LT=(-0.073,0.060) RT=(-0.067,-0.072) LB=(0.072,0.075) RB=(0.074,-0.062)
+[armor_detector_node-2] [ori] t=+2.413 dt=+2.4600 err0=113.95 err1=69.56
+[armor_tracker_node-4] [vec] px=2.851 py=0.098 mx=2.798 my=-0.008 cx=3.113 cy=0.009 pz=0.174 mz=0.415 id=0 za=0.174
+[armor_tracker_node-4] [INFO] [1798716205.082676037] [outpost_tracker]: 状态 TEMP_LOST -> TRACKING  匹配=1 已丢 0.00 秒
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.00000 vyaw=0.000
+[armor_detector_node-2] [cal] LT=(-0.074,0.064) RT=(-0.063,-0.067) LB=(0.069,0.070) RB=(0.075,-0.067)
+[armor_detector_node-2] [ori] t=-0.057 dt=-2.4700 err0=51.78 err1=24.25
+[armor_tracker_node-4] [vec] px=2.834 py=0.049 mx=2.831 my=-0.058 cx=3.106 cy=0.001 pz=0.261 mz=0.419 id=0 za=0.261
+[armor_detector_node-2] [INFO] [1798716205.341600331] [armor_detector]: ArmorDetector FPS: 9
+[armor_tracker_node-4] [INFO] [1798716205.344201891] [outpost_tracker]: 状态 TRACKING -> TEMP_LOST  匹配=0 已丢 0.20 秒
+[gimbal_controller-3] [INFO] [1798716205.466264727] [lc_serial]: Gimbal Serial update FPS: 99
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.00000 vyaw=0.000
+[armor_detector_node-2] [cal] LT=(-0.063,0.064) RT=(-0.090,-0.063) LB=(0.083,0.065) RB=(0.077,-0.067)
+[armor_detector_node-2] [ori] t=-0.017 dt=+0.0400 err0=25.12 err1=22.96
+[armor_tracker_node-4] [vec] px=2.830 py=0.019 mx=2.921 my=0.114 cx=3.105 cy=-0.003 pz=0.296 mz=0.319 id=0 za=0.296
+[armor_tracker_node-4] [INFO] [1798716205.752174320] [outpost_tracker]: 状态 TEMP_LOST -> TRACKING  匹配=1 已丢 0.00 秒
+[armor_detector_node-2] [cal] LT=(-0.070,0.067) RT=(-0.081,-0.064) LB=(0.085,0.067) RB=(0.073,-0.070)
+[armor_detector_node-2] [ori] t=-0.022 dt=-0.0050 err0=28.53 err1=24.81
+[armor_tracker_node-4] [vec] px=2.853 py=0.056 mx=2.851 my=0.065 cx=3.124 cy=0.004 pz=0.302 mz=0.314 id=0 za=0.302
+[armor_detector_node-2] [cal] LT=(-0.074,0.070) RT=(-0.075,-0.061) LB=(0.081,0.064) RB=(0.078,-0.074)
+[armor_detector_node-2] [ori] t=+2.463 dt=+2.4850 err0=64.26 err1=44.38
+[armor_tracker_node-4] [vec] px=2.853 py=0.060 mx=2.791 my=0.015 cx=3.124 cy=0.006 pz=0.304 mz=0.309 id=0 za=0.304
+[armor_detector_node-2] [cal] LT=(-0.082,0.061) RT=(-0.072,-0.070) LB=(0.079,0.074) RB=(0.083,-0.064)
+[armor_detector_node-2] [ori] t=+2.453 dt=-0.0100 err0=52.65 err1=37.05
+[armor_tracker_node-4] [vec] px=2.841 py=0.048 mx=2.806 my=-0.034 cx=3.114 cy=0.007 pz=0.305 mz=0.310 id=0 za=0.305
+[armor_detector_node-2] [cal] LT=(-0.086,0.067) RT=(-0.068,-0.060) LB=(0.078,0.063) RB=(0.083,-0.069)
+[armor_detector_node-2] [ori] t=-0.012 dt=-2.4650 err0=30.58 err1=29.15
+[armor_tracker_node-4] [vec] px=2.835 py=0.031 mx=2.876 my=-0.105 cx=3.110 cy=0.005 pz=0.305 mz=0.314 id=0 za=0.305
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.00000 vyaw=0.000
+[armor_detector_node-2] [cal] LT=(-0.089,0.083) RT=(-0.064,-0.046) LB=(0.080,0.046) RB=(0.081,-0.085)
+[armor_detector_node-2] [ori] t=+0.008 dt=+0.0200 err0=485.52 err1=484.79
+[armor_tracker_node-4] [vec] px=2.842 py=0.007 mx=2.982 my=-0.155 cx=3.119 cy=0.002 pz=0.306 mz=0.321 id=0 za=0.306
+[armor_tracker_node-4] [INFO] [1798716206.336420983] [outpost_tracker]: 状态 TRACKING -> TEMP_LOST  匹配=0 已丢 0.20 秒
+[gimbal_controller-3] [INFO] [1798716206.466501715] [lc_serial]: Gimbal Serial update FPS: 99
+[armor_detector_node-2] [INFO] [1798716206.483488554] [armor_detector]: ArmorDetector FPS: 10
+[armor_detector_node-2] [cal] LT=(-0.066,0.096) RT=(-0.101,-0.019) LB=(0.093,0.025) RB=(0.084,-0.111)
+[armor_detector_node-2] [ori] t=+2.443 dt=+2.4350 err0=1687.13 err1=965.54
+[armor_tracker_node-4] [vec] px=2.867 py=-0.017 mx=2.953 my=0.143 cx=3.142 cy=0.007 pz=0.304 mz=0.210 id=0 za=0.304
+[armor_tracker_node-4] [INFO] [1798716206.550232280] [outpost_tracker]: 状态 TEMP_LOST -> TRACKING  匹配=1 已丢 0.00 秒
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.00000 vyaw=0.000
+[armor_detector_node-2] [cal] LT=(-0.074,0.086) RT=(-0.093,-0.041) LB=(0.090,0.044) RB=(0.087,-0.094)
+[armor_detector_node-2] [ori] t=+2.488 dt=+0.0450 err0=701.57 err1=402.48
+[armor_tracker_node-4] [vec] px=2.880 py=0.015 mx=2.848 my=0.088 cx=3.156 cy=0.025 pz=0.288 mz=0.206 id=0 za=0.288
+[armor_detector_node-2] [cal] LT=(-0.081,0.072) RT=(-0.087,-0.058) LB=(0.092,0.061) RB=(0.085,-0.077)
+[armor_detector_node-2] [ori] t=+2.503 dt=+0.0150 err0=101.64 err1=58.08
+[armor_tracker_node-4] [vec] px=2.876 py=0.030 mx=2.807 my=0.040 cx=3.153 cy=0.028 pz=0.275 mz=0.205 id=0 za=0.275
+[armor_detector_node-2] [cal] LT=(-0.087,0.066) RT=(-0.079,-0.066) LB=(0.090,0.069) RB=(0.085,-0.069)
+[armor_detector_node-2] [ori] t=+0.013 dt=-2.4900 err0=24.63 err1=23.23
+[armor_tracker_node-4] [vec] px=2.868 py=0.032 mx=2.799 my=-0.010 cx=3.144 cy=0.027 pz=0.264 mz=0.204 id=0 za=0.264
+[armor_detector_node-2] [cal] LT=(-0.093,0.048) RT=(-0.073,-0.080) LB=(0.087,0.087) RB=(0.089,-0.052)
+[armor_detector_node-2] [ori] t=+2.498 dt=+2.4850 err0=377.39 err1=218.34
+[armor_tracker_node-4] [vec] px=2.860 py=0.027 mx=2.845 my=-0.066 cx=3.137 cy=0.026 pz=0.255 mz=0.206 id=0 za=0.255
+[armor_tracker_node-4] [INFO] [1798716207.018167426] [outpost_tracker]: 状态 TRACKING -> TEMP_LOST  匹配=0 已丢 0.20 秒
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.00000 vyaw=0.000
+[gimbal_controller-3] [INFO] [1798716207.466240497] [lc_serial]: Gimbal Serial update FPS: 99
+[armor_detector_node-2] [INFO] [1798716207.552123211] [armor_detector]: ArmorDetector FPS: 7
+[armor_detector_node-2] [cal] LT=(-0.068,0.068) RT=(-0.068,-0.064) LB=(0.071,0.066) RB=(0.072,-0.072)
+[armor_detector_node-2] [ori] t=+2.423 dt=-0.0750 err0=65.44 err1=32.50
+[armor_tracker_node-4] [vec] px=2.864 py=0.022 mx=2.798 my=0.008 cx=3.140 cy=0.034 pz=0.232 mz=0.415 id=0 za=0.232
+[armor_tracker_node-4] [INFO] [1798716207.554995179] [outpost_tracker]: 状态 TEMP_LOST -> TRACKING  匹配=1 已丢 0.00 秒
+[armor_tracker_node-4] [prop] dt=0.01450 dyaw=0.00000 vyaw=0.000
+[armor_detector_node-2] [cal] LT=(-0.074,0.065) RT=(-0.065,-0.067) LB=(0.069,0.070) RB=(0.076,-0.068)
+[armor_detector_node-2] [ori] t=-0.057 dt=-2.4800 err0=49.87 err1=24.23
+[armor_tracker_node-4] [INFO] [1798716207.629829789] [outpost_tracker]: 转向锁定为 正  正19 负1
+[armor_tracker_node-4] [vec] px=2.856 py=0.020 mx=2.823 my=-0.041 cx=3.132 cy=0.026 pz=0.259 mz=0.418 id=0 za=0.259
+[gimbal_controller-3] [WARN] [1798716207.636459424] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[armor_detector_node-2] [cal] LT=(-0.061,0.063) RT=(-0.048,-0.065) LB=(0.051,0.068) RB=(0.061,-0.065)
+[armor_detector_node-2] [ori] t=-0.177 dt=-0.1200 err0=256.62 err1=18.93
+[armor_tracker_node-4] [vec] px=2.858 py=-0.035 mx=2.859 my=-0.090 cx=3.128 cy=0.022 pz=0.281 mz=0.421 id=0 za=0.281
+[armor_tracker_node-4] [INFO] [1798716207.884631913] [outpost_tracker]: 状态 TRACKING -> TEMP_LOST  匹配=0 已丢 0.20 秒
+[gimbal_controller-3] [INFO] [1798716207.916391503] [gimbal_controller]: 打最高那块板，俯仰补 0.10 米
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.03393 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716208.136407474] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[armor_detector_node-2] [cal] LT=(-0.069,0.036) RT=(-0.086,-0.090) LB=(0.086,0.093) RB=(0.076,-0.037)
+[armor_detector_node-2] [ori] t=+0.043 dt=+0.2200 err0=902.62 err1=891.39
+[armor_tracker_node-4] [vec] px=2.921 py=0.196 mx=2.958 my=0.174 cx=3.129 cy=0.014 pz=0.297 mz=0.317 id=2 za=0.297
+[armor_tracker_node-4] [INFO] [1798716208.160203591] [outpost_tracker]: 状态 TEMP_LOST -> TRACKING  匹配=1 已丢 0.00 秒
+[armor_detector_node-2] [cal] LT=(-0.060,0.085) RT=(-0.092,-0.034) LB=(0.090,0.037) RB=(0.069,-0.093)
+[armor_detector_node-2] [ori] t=+2.433 dt=+2.3900 err0=970.99 err1=495.74
+[armor_tracker_node-4] [vec] px=2.915 py=0.161 mx=2.950 my=0.132 cx=3.133 cy=-0.009 pz=0.312 mz=0.318 id=2 za=0.297
+[armor_detector_node-2] [cal] LT=(-0.074,0.045) RT=(-0.061,-0.081) LB=(0.073,0.091) RB=(0.073,-0.053)
+[armor_detector_node-2] [ori] t=+2.498 dt=+0.0650 err0=813.19 err1=415.06
+[armor_tracker_node-4] [vec] px=2.866 py=0.036 mx=2.524 my=-0.008 cx=3.136 cy=-0.026 pz=0.313 mz=0.287 id=2 za=0.297
+[armor_tracker_node-4] [INFO] [1798716208.413872847] [outpost_tracker]: 状态 TRACKING -> TEMP_LOST  匹配=0 已丢 0.20 秒
+[gimbal_controller-3] [INFO] [1798716208.466310945] [lc_serial]: Gimbal Serial update FPS: 99
+[armor_tracker_node-4] [prop] dt=0.01000 dyaw=0.02513 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716208.636445586] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[armor_detector_node-2] [INFO] [1798716208.832097858] [armor_detector]: ArmorDetector FPS: 8
+[armor_detector_node-2] [cal] LT=(-0.066,0.096) RT=(-0.102,-0.021) LB=(0.092,0.029) RB=(0.087,-0.111)
+[armor_detector_node-2] [ori] t=+2.463 dt=-0.0350 err0=1461.13 err1=818.74
+[armor_tracker_node-4] [vec] px=2.919 py=0.141 mx=3.031 my=0.149 cx=3.138 cy=-0.028 pz=0.264 mz=0.211 id=1 za=0.294
+[armor_tracker_node-4] [INFO] [1798716209.058874890] [outpost_tracker]: 状态 TEMP_LOST -> TRACKING  匹配=1 已丢 0.00 秒
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.03393 vyaw=2.513
+[armor_detector_node-2] [cal] LT=(-0.078,0.088) RT=(-0.099,-0.038) LB=(0.097,0.041) RB=(0.091,-0.097)
+[armor_detector_node-2] [ori] t=+2.498 dt=+0.0350 err0=761.42 err1=438.12
+[armor_tracker_node-4] [vec] px=2.933 py=0.114 mx=2.881 my=0.099 cx=3.146 cy=-0.062 pz=0.238 mz=0.206 id=1 za=0.286
+[gimbal_controller-3] [WARN] [1798716209.136488969] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[armor_detector_node-2] [cal] LT=(-0.088,0.075) RT=(-0.091,-0.056) LB=(0.096,0.059) RB=(0.094,-0.080)
+[armor_detector_node-2] [ori] t=+2.523 dt=+0.0250 err0=148.99 err1=86.73
+[armor_tracker_node-4] [vec] px=2.897 py=0.073 mx=2.795 my=0.034 cx=3.143 cy=-0.054 pz=0.228 mz=0.204 id=1 za=0.283
+[gimbal_controller-3] [INFO] [1798716209.466442706] [lc_serial]: Gimbal Serial update FPS: 99
+[armor_tracker_node-4] [INFO] [1798716209.485460001] [outpost_tracker]: 状态 TRACKING -> TEMP_LOST  匹配=0 已丢 0.27 秒
+[armor_tracker_node-4] [prop] dt=0.01050 dyaw=0.02639 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716209.636475164] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[armor_detector_node-2] [INFO] [1798716209.894720750] [armor_detector]: ArmorDetector FPS: 10
+[armor_detector_node-2] [cal] LT=(-0.061,0.046) RT=(-0.079,-0.080) LB=(0.074,0.082) RB=(0.073,-0.048)
+[armor_detector_node-2] [ori] t=-0.022 dt=-2.5450 err0=498.32 err1=495.23
+[armor_tracker_node-4] [vec] px=2.918 py=0.118 mx=2.973 my=0.156 cx=3.137 cy=-0.051 pz=0.275 mz=0.431 id=0 za=0.275
+[armor_tracker_node-4] [INFO] [1798716209.898232130] [outpost_tracker]: 状态 TEMP_LOST -> TRACKING  匹配=1 已丢 0.00 秒
+[armor_detector_node-2] [cal] LT=(-0.064,0.069) RT=(-0.073,-0.063) LB=(0.075,0.065) RB=(0.069,-0.072)
+[armor_detector_node-2] [ori] t=+2.418 dt=+2.4400 err0=69.04 err1=25.93
+[armor_tracker_node-4] [vec] px=2.882 py=0.044 mx=2.799 my=0.030 cx=3.144 cy=-0.045 pz=0.306 mz=0.414 id=0 za=0.306
+[armor_detector_node-2] [cal] LT=(-0.073,0.062) RT=(-0.066,-0.070) LB=(0.069,0.073) RB=(0.076,-0.065)
+[armor_detector_node-2] [ori] t=+2.418 dt=+0.0000 err0=78.34 err1=38.86
+[armor_tracker_node-4] [vec] px=2.858 py=-0.003 mx=2.801 my=-0.022 cx=3.131 cy=-0.047 pz=0.327 mz=0.415 id=0 za=0.327
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.03393 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716210.136361551] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[armor_tracker_node-4] [INFO] [1798716210.464111848] [outpost_tracker]: 状态 TRACKING -> TEMP_LOST  匹配=0 已丢 0.34 秒
+[gimbal_controller-3] [INFO] [1798716210.466392775] [lc_serial]: Gimbal Serial update FPS: 99
+[gimbal_controller-3] [INFO] [1798716210.466440154] [gimbal_controller]: 打最高那块板，俯仰补 0.10 米
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.03393 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716210.636474749] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[armor_detector_node-2] [cal] LT=(-0.069,0.069) RT=(-0.084,-0.061) LB=(0.083,0.064) RB=(0.078,-0.074)
+[armor_detector_node-2] [ori] t=+2.473 dt=+0.0550 err0=55.34 err1=25.94
+[armor_tracker_node-4] [vec] px=2.867 py=0.055 mx=2.835 my=0.061 cx=3.117 cy=-0.062 pz=0.334 mz=0.311 id=2 za=0.346
+[armor_tracker_node-4] [INFO] [1798716210.833771773] [outpost_tracker]: 状态 TEMP_LOST -> TRACKING  匹配=1 已丢 0.00 秒
+[armor_detector_node-2] [INFO] [1798716211.070191401] [armor_detector]: ArmorDetector FPS: 5
+[armor_detector_node-2] [cal] LT=(-0.090,0.049) RT=(-0.065,-0.077) LB=(0.078,0.083) RB=(0.085,-0.053)
+[armor_detector_node-2] [ori] t=+2.468 dt=-0.0050 err0=300.23 err1=134.18
+[armor_tracker_node-4] [vec] px=2.841 py=-0.109 mx=2.921 my=-0.102 cx=3.113 cy=-0.060 pz=0.328 mz=0.318 id=2 za=0.346
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.03393 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716211.136426367] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[gimbal_controller-3] [INFO] [1798716211.466361670] [lc_serial]: Gimbal Serial update FPS: 99
+[armor_tracker_node-4] [prop] dt=0.01400 dyaw=0.03519 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716211.636515861] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[armor_tracker_node-4] [INFO] [1798716211.976536481] [outpost_tracker]: 状态 TRACKING -> TEMP_LOST  匹配=0 已丢 0.93 秒
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.03393 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716212.136422215] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[armor_detector_node-2] [INFO] [1798716212.394984933] [armor_detector]: ArmorDetector FPS: 2
+[armor_detector_node-2] [cal] LT=(-0.062,0.056) RT=(-0.080,-0.073) LB=(0.080,0.075) RB=(0.069,-0.058)
+[armor_detector_node-2] [ori] t=-0.037 dt=-2.5050 err0=159.20 err1=149.16
+[armor_tracker_node-4] [vec] px=2.893 py=0.103 mx=2.935 my=0.128 cx=3.136 cy=-0.029 pz=0.353 mz=0.427 id=0 za=0.353
+[armor_tracker_node-4] [INFO] [1798716212.398294452] [outpost_tracker]: 状态 TEMP_LOST -> TRACKING  匹配=1 已丢 0.00 秒
+[gimbal_controller-3] [INFO] [1798716212.466369963] [lc_serial]: Gimbal Serial update FPS: 99
+[armor_detector_node-2] [cal] LT=(-0.063,0.064) RT=(-0.076,-0.066) LB=(0.078,0.069) RB=(0.067,-0.067)
+[armor_detector_node-2] [ori] t=-0.052 dt=-0.0150 err0=44.79 err1=22.55
+[armor_tracker_node-4] [vec] px=2.882 py=0.066 mx=2.864 my=0.075 cx=3.142 cy=-0.028 pz=0.372 mz=0.421 id=0 za=0.372
+[armor_detector_node-2] [cal] LT=(-0.065,0.068) RT=(-0.073,-0.065) LB=(0.075,0.067) RB=(0.069,-0.070)
+[armor_detector_node-2] [ori] t=+2.423 dt=+2.4750 err0=54.29 err1=26.72
+[armor_tracker_node-4] [vec] px=2.865 py=0.018 mx=2.806 my=0.028 cx=3.138 cy=-0.026 pz=0.383 mz=0.416 id=0 za=0.383
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.03393 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716212.636464396] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[armor_tracker_node-4] [INFO] [1798716212.687909389] [outpost_tracker]: 状态 TRACKING -> TEMP_LOST  匹配=0 已丢 0.15 秒
+[armor_detector_node-2] [cal] LT=(-0.081,0.090) RT=(-0.061,-0.037) LB=(0.072,0.036) RB=(0.077,-0.091)
+[armor_detector_node-2] [ori] t=+0.018 dt=-2.4050 err0=1044.04 err1=1041.82
+[armor_tracker_node-4] [vec] px=2.878 py=-0.167 mx=2.943 my=-0.176 cx=3.122 cy=-0.038 pz=0.392 mz=0.424 id=0 za=0.392
+[armor_tracker_node-4] [INFO] [1798716212.830072529] [outpost_tracker]: 状态 TEMP_LOST -> TRACKING  匹配=1 已丢 0.00 秒
+[gimbal_controller-3] [INFO] [1798716212.886448530] [gimbal_controller]: 打最高那块板，俯仰补 0.10 米
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.03393 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716213.136454361] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[gimbal_controller-3] [INFO] [1798716213.466388988] [lc_serial]: Gimbal Serial update FPS: 99
+[armor_detector_node-2] [INFO] [1798716213.532698550] [armor_detector]: ArmorDetector FPS: 5
+[armor_detector_node-2] [cal] LT=(-0.088,0.049) RT=(-0.070,-0.077) LB=(0.078,0.083) RB=(0.088,-0.052)
+[armor_detector_node-2] [ori] t=+2.463 dt=+2.4450 err0=333.71 err1=166.94
+[armor_tracker_node-4] [vec] px=2.871 py=-0.089 mx=2.821 my=-0.070 cx=3.136 cy=-0.012 pz=0.364 mz=0.310 id=2 za=0.406
+[armor_tracker_node-4] [prop] dt=0.01000 dyaw=0.02513 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716213.636607297] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[armor_tracker_node-4] [INFO] [1798716213.705402938] [outpost_tracker]: 状态 TRACKING -> TEMP_LOST  匹配=0 已丢 0.16 秒
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.03393 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716214.136532096] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[armor_detector_node-2] [cal] LT=(-0.077,0.084) RT=(-0.092,-0.045) LB=(0.093,0.047) RB=(0.086,-0.091)
+[armor_detector_node-2] [ori] t=+2.503 dt=+0.0400 err0=529.63 err1=294.22
+[armor_tracker_node-4] [vec] px=2.864 py=0.066 mx=2.870 my=0.084 cx=3.127 cy=-0.020 pz=0.307 mz=0.207 id=1 za=0.407
+[armor_tracker_node-4] [INFO] [1798716214.143986463] [outpost_tracker]: 状态 TEMP_LOST -> TRACKING  匹配=1 已丢 0.00 秒
+[armor_detector_node-2] [cal] LT=(-0.087,0.074) RT=(-0.091,-0.056) LB=(0.095,0.060) RB=(0.094,-0.080)
+[armor_detector_node-2] [ori] t=+2.523 dt=+0.0200 err0=136.43 err1=81.48
+[armor_tracker_node-4] [vec] px=2.857 py=0.026 mx=2.790 my=0.025 cx=3.129 cy=-0.023 pz=0.279 mz=0.203 id=1 za=0.394
+[armor_detector_node-2] [cal] LT=(-0.097,0.048) RT=(-0.080,-0.080) LB=(0.091,0.087) RB=(0.098,-0.051)
+[armor_detector_node-2] [ori] t=+2.508 dt=-0.0150 err0=356.35 err1=201.27
+[armor_tracker_node-4] [vec] px=2.848 py=-0.077 mx=2.864 my=-0.077 cx=3.118 cy=-0.020 pz=0.262 mz=0.206 id=1 za=0.385
+[armor_detector_node-2] [cal] LT=(-0.100,0.021) RT=(-0.074,-0.099) LB=(0.088,0.112) RB=(0.096,-0.024)
+[armor_detector_node-2] [ori] t=+2.463 dt=-0.0450 err0=1616.68 err1=917.06
+[armor_tracker_node-4] [vec] px=2.870 py=-0.126 mx=2.952 my=-0.137 cx=3.122 cy=-0.011 pz=0.252 mz=0.210 id=1 za=0.380
+[gimbal_controller-3] [INFO] [1798716214.466445912] [lc_serial]: Gimbal Serial update FPS: 99
+[armor_detector_node-2] [INFO] [1798716214.568155595] [armor_detector]: ArmorDetector FPS: 9
+[armor_tracker_node-4] [INFO] [1798716214.570435760] [outpost_tracker]: 状态 TRACKING -> TEMP_LOST  匹配=0 已丢 0.14 秒
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.03393 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716214.636875928] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[armor_detector_node-2] [cal] LT=(-0.059,0.045) RT=(-0.082,-0.084) LB=(0.078,0.085) RB=(0.069,-0.046)
+[armor_detector_node-2] [ori] t=-0.012 dt=-2.4750 err0=595.74 err1=594.82
+[armor_tracker_node-4] [vec] px=2.892 py=0.156 mx=3.019 my=0.171 cx=3.132 cy=0.019 pz=0.379 mz=0.434 id=0 za=0.379
+[armor_tracker_node-4] [INFO] [1798716214.845253939] [outpost_tracker]: 状态 TEMP_LOST -> TRACKING  匹配=1 已丢 0.00 秒
+[armor_tracker_node-4] [INFO] [1798716214.978635592] [outpost_tracker]: 状态 TRACKING -> TEMP_LOST  匹配=0 已丢 0.13 秒
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.03393 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716215.136586921] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[armor_detector_node-2] [cal] LT=(-0.081,0.093) RT=(-0.061,-0.034) LB=(0.071,0.033) RB=(0.078,-0.094)
+[armor_detector_node-2] [ori] t=+0.033 dt=+0.0450 err0=1219.42 err1=1212.82
+[armor_tracker_node-4] [vec] px=2.931 py=-0.181 mx=2.969 my=-0.186 cx=3.147 cy=-0.008 pz=0.390 mz=0.427 id=0 za=0.390
+[armor_tracker_node-4] [INFO] [1798716215.363425810] [outpost_tracker]: 状态 TEMP_LOST -> TRACKING  匹配=1 已丢 0.00 秒
+[gimbal_controller-3] [INFO] [1798716215.376426629] [gimbal_controller]: 打最高那块板，俯仰补 0.10 米
+[armor_tracker_node-4] [INFO] [1798716215.438076428] [outpost_tracker]: 状态 TRACKING -> TEMP_LOST  匹配=0 已丢 0.09 秒
+[gimbal_controller-3] [INFO] [1798716215.466481854] [lc_serial]: Gimbal Serial update FPS: 99
+[armor_tracker_node-4] [prop] dt=0.01050 dyaw=0.02639 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716215.636541990] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[armor_detector_node-2] [INFO] [1798716215.804081095] [armor_detector]: ArmorDetector FPS: 9
+[armor_detector_node-2] [cal] LT=(-0.072,0.068) RT=(-0.085,-0.062) LB=(0.088,0.064) RB=(0.076,-0.071)
+[armor_detector_node-2] [ori] t=+2.468 dt=+2.4350 err0=32.96 err1=20.63
+[armor_tracker_node-4] [vec] px=2.885 py=0.068 mx=2.845 my=0.071 cx=3.153 cy=-0.000 pz=0.357 mz=0.312 id=2 za=0.399
+[armor_tracker_node-4] [INFO] [1798716215.810987236] [outpost_tracker]: 状态 TEMP_LOST -> TRACKING  匹配=1 已丢 0.00 秒
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.03393 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716216.136671918] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[gimbal_controller-3] [INFO] [1798716216.466376255] [lc_serial]: Gimbal Serial update FPS: 99
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.03393 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716216.636707564] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[armor_detector_node-2] [cal] LT=(-0.080,0.084) RT=(-0.092,-0.045) LB=(0.094,0.047) RB=(0.088,-0.091)
+[armor_detector_node-2] [ori] t=+2.503 dt=+0.0350 err0=517.31 err1=296.39
+[armor_tracker_node-4] [vec] px=2.881 py=0.073 mx=2.850 my=0.084 cx=3.150 cy=0.006 pz=0.263 mz=0.205 id=1 za=0.400
+[armor_detector_node-2] [cal] LT=(-0.082,0.070) RT=(-0.084,-0.060) LB=(0.092,0.064) RB=(0.086,-0.075)
+[armor_detector_node-2] [ori] t=+2.523 dt=+0.0200 err0=61.89 err1=44.67
+[armor_tracker_node-4] [vec] px=2.868 py=0.022 mx=2.820 my=0.027 cx=3.145 cy=0.010 pz=0.252 mz=0.206 id=1 za=0.393
+[armor_detector_node-2] [cal] LT=(-0.088,0.036) RT=(-0.079,-0.088) LB=(0.094,0.101) RB=(0.086,-0.045)
+[armor_detector_node-2] [ori] t=+2.498 dt=-0.0250 err0=954.64 err1=546.49
+[armor_tracker_node-4] [vec] px=2.863 py=-0.027 mx=2.734 my=-0.025 cx=3.137 cy=0.011 pz=0.245 mz=0.201 id=1 za=0.388
+[armor_detector_node-2] [INFO] [1798716217.005550874] [armor_detector]: ArmorDetector FPS: 4
+[armor_tracker_node-4] [INFO] [1798716217.008564870] [outpost_tracker]: 状态 TRACKING -> TEMP_LOST  匹配=0 已丢 0.24 秒
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.03393 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716217.136463759] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[armor_detector_node-2] [cal] LT=(-0.061,0.050) RT=(-0.081,-0.078) LB=(0.079,0.081) RB=(0.070,-0.052)
+[armor_detector_node-2] [ori] t=-0.027 dt=-2.5250 err0=336.14 err1=331.48
+[armor_tracker_node-4] [vec] px=2.881 py=0.146 mx=3.013 my=0.152 cx=3.114 cy=-0.004 pz=0.384 mz=0.435 id=0 za=0.384
+[armor_tracker_node-4] [INFO] [1798716217.366441955] [outpost_tracker]: 状态 TEMP_LOST -> TRACKING  匹配=1 已丢 0.00 秒
+[gimbal_controller-3] [INFO] [1798716217.466561383] [lc_serial]: Gimbal Serial update FPS: 99
+[armor_tracker_node-4] [INFO] [1798716217.575850951] [outpost_tracker]: 状态 TRACKING -> TEMP_LOST  匹配=0 已丢 0.20 秒
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.03393 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716217.636441462] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[armor_detector_node-2] [cal] LT=(-0.078,0.065) RT=(-0.063,-0.066) LB=(0.072,0.070) RB=(0.076,-0.068)
+[armor_detector_node-2] [ori] t=-0.047 dt=-0.0200 err0=44.23 err1=25.76
+[armor_tracker_node-4] [vec] px=2.851 py=-0.047 mx=2.843 my=-0.055 cx=3.128 cy=-0.039 pz=0.394 mz=0.418 id=0 za=0.394
+[armor_tracker_node-4] [INFO] [1798716217.676627080] [outpost_tracker]: 状态 TEMP_LOST -> TRACKING  匹配=1 已丢 0.00 秒
+[armor_detector_node-2] [cal] LT=(-0.084,0.063) RT=(-0.058,-0.066) LB=(0.071,0.069) RB=(0.077,-0.066)
+[armor_detector_node-2] [ori] t=-0.047 dt=+0.0000 err0=41.69 err1=25.78
+[armor_tracker_node-4] [vec] px=2.854 py=-0.091 mx=2.941 my=-0.111 cx=3.126 cy=-0.041 pz=0.398 mz=0.429 id=0 za=0.398
+[gimbal_controller-3] [INFO] [1798716217.936534061] [gimbal_controller]: 打最高那块板，俯仰补 0.10 米
+[armor_detector_node-2] [INFO] [1798716218.099136279] [armor_detector]: ArmorDetector FPS: 5
+[armor_tracker_node-4] [INFO] [1798716218.102187095] [outpost_tracker]: 状态 TRACKING -> TEMP_LOST  匹配=0 已丢 0.38 秒
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.03393 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716218.146430037] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[armor_detector_node-2] [cal] LT=(-0.067,0.036) RT=(-0.087,-0.091) LB=(0.087,0.095) RB=(0.076,-0.036)
+[armor_detector_node-2] [ori] t=+0.043 dt=+0.0900 err0=955.68 err1=942.46
+[armor_tracker_node-4] [vec] px=2.937 py=0.160 mx=2.966 my=0.176 cx=3.138 cy=-0.030 pz=0.355 mz=0.318 id=2 za=0.404
+[armor_tracker_node-4] [INFO] [1798716218.175439455] [outpost_tracker]: 状态 TEMP_LOST -> TRACKING  匹配=1 已丢 0.00 秒
+[armor_detector_node-2] [cal] LT=(-0.060,0.084) RT=(-0.096,-0.036) LB=(0.091,0.039) RB=(0.073,-0.092)
+[armor_detector_node-2] [ori] t=+2.448 dt=+2.4050 err0=817.91 err1=413.66
+[armor_tracker_node-4] [vec] px=2.908 py=0.109 mx=2.957 my=0.125 cx=3.141 cy=-0.040 pz=0.348 mz=0.319 id=2 za=0.401
+[armor_detector_node-2] [cal] LT=(-0.067,0.071) RT=(-0.088,-0.057) LB=(0.085,0.061) RB=(0.079,-0.076)
+[armor_detector_node-2] [ori] t=+2.478 dt=+0.0300 err0=102.35 err1=42.25
+[armor_tracker_node-4] [vec] px=2.897 py=0.074 mx=2.863 my=0.073 cx=3.144 cy=-0.049 pz=0.342 mz=0.312 id=2 za=0.399
+[armor_tracker_node-4] [INFO] [1798716218.395917952] [outpost_tracker]: 状态 TRACKING -> TEMP_LOST  匹配=0 已丢 0.09 秒
+[gimbal_controller-3] [INFO] [1798716218.466406700] [lc_serial]: Gimbal Serial update FPS: 99
+[armor_tracker_node-4] [prop] dt=0.01450 dyaw=0.03644 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716218.646575748] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[armor_detector_node-2] [cal] LT=(-0.075,0.028) RT=(-0.097,-0.099) LB=(0.093,0.101) RB=(0.089,-0.027)
+[armor_detector_node-2] [ori] t=+0.098 dt=-2.3800 err0=1128.33 err1=1072.78
+[armor_tracker_node-4] [vec] px=2.972 py=0.170 mx=3.019 my=0.189 cx=3.143 cy=-0.048 pz=0.250 mz=0.210 id=1 za=0.399
+[armor_tracker_node-4] [INFO] [1798716218.985250672] [outpost_tracker]: 状态 TEMP_LOST -> TRACKING  匹配=1 已丢 0.00 秒
+[armor_detector_node-2] [cal] LT=(-0.071,0.098) RT=(-0.098,-0.021) LB=(0.094,0.025) RB=(0.086,-0.111)
+[armor_detector_node-2] [ori] t=+2.458 dt=+2.3600 err0=1612.70 err1=910.88
+[armor_tracker_node-4] [vec] px=2.941 py=0.131 mx=2.970 my=0.141 cx=3.144 cy=-0.057 pz=0.244 mz=0.210 id=1 za=0.396
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.03393 vyaw=2.513
+[armor_detector_node-2] [INFO] [1798716219.135340700] [armor_detector]: ArmorDetector FPS: 14
+[armor_detector_node-2] [cal] LT=(-0.077,0.085) RT=(-0.095,-0.042) LB=(0.095,0.045) RB=(0.088,-0.092)
+[armor_detector_node-2] [ori] t=+2.498 dt=+0.0400 err0=585.39 err1=328.76
+[armor_tracker_node-4] [vec] px=2.919 py=0.098 mx=2.878 my=0.091 cx=3.145 cy=-0.061 pz=0.240 mz=0.207 id=1 za=0.393
+[gimbal_controller-3] [WARN] [1798716219.146452946] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[armor_detector_node-2] [cal] LT=(-0.084,0.072) RT=(-0.089,-0.059) LB=(0.093,0.062) RB=(0.091,-0.077)
+[armor_detector_node-2] [ori] t=+2.513 dt=+0.0150 err0=91.08 err1=57.68
+[armor_tracker_node-4] [vec] px=2.890 py=0.053 mx=2.794 my=0.027 cx=3.143 cy=-0.059 pz=0.236 mz=0.204 id=1 za=0.390
+[armor_detector_node-2] [cal] LT=(-0.091,0.066) RT=(-0.082,-0.065) LB=(0.089,0.068) RB=(0.095,-0.071)
+[armor_detector_node-2] [ori] t=+0.028 dt=-2.4850 err0=30.99 err1=24.42
+[armor_tracker_node-4] [vec] px=2.860 py=-0.022 mx=2.811 my=-0.024 cx=3.134 cy=-0.059 pz=0.232 mz=0.204 id=1 za=0.387
+[armor_tracker_node-4] [INFO] [1798716219.460866004] [outpost_tracker]: 状态 TRACKING -> TEMP_LOST  匹配=0 已丢 0.16 秒
+[gimbal_controller-3] [INFO] [1798716219.466627774] [lc_serial]: Gimbal Serial update FPS: 99
+[armor_tracker_node-4] [prop] dt=0.01000 dyaw=0.02513 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716219.646492618] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[armor_detector_node-2] [cal] LT=(-0.066,0.042) RT=(-0.096,-0.090) LB=(0.092,0.092) RB=(0.080,-0.042)
+[armor_detector_node-2] [ori] t=+0.043 dt=+0.0150 err0=642.68 err1=629.57
+[armor_tracker_node-4] [vec] px=2.909 py=0.104 mx=3.013 my=0.169 cx=3.126 cy=-0.067 pz=0.385 mz=0.434 id=0 za=0.385
+[armor_tracker_node-4] [INFO] [1798716219.896817615] [outpost_tracker]: 状态 TEMP_LOST -> TRACKING  匹配=1 已丢 0.00 秒
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.03393 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716220.146545151] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[armor_detector_node-2] [INFO] [1798716220.308918948] [armor_detector]: ArmorDetector FPS: 5
+[armor_tracker_node-4] [INFO] [1798716220.312935960] [outpost_tracker]: 状态 TRACKING -> TEMP_LOST  匹配=0 已丢 0.47 秒
+[gimbal_controller-3] [INFO] [1798716220.466464972] [lc_serial]: Gimbal Serial update FPS: 99
+[gimbal_controller-3] [INFO] [1798716220.496452571] [gimbal_controller]: 打最高那块板，俯仰补 0.10 米
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.03393 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716220.646549605] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[armor_detector_node-2] [cal] LT=(-0.068,0.036) RT=(-0.085,-0.090) LB=(0.087,0.093) RB=(0.075,-0.037)
+[armor_detector_node-2] [ori] t=+0.043 dt=+0.0000 err0=893.59 err1=883.00
+[armor_tracker_node-4] [vec] px=2.962 py=0.145 mx=2.979 my=0.177 cx=3.131 cy=-0.074 pz=0.335 mz=0.318 id=2 za=0.393
+[armor_tracker_node-4] [INFO] [1798716220.676107494] [outpost_tracker]: 状态 TEMP_LOST -> TRACKING  匹配=1 已丢 0.00 秒
+[armor_tracker_node-4] [INFO] [1798716221.042010380] [outpost_tracker]: 状态 TRACKING -> TEMP_LOST  匹配=0 已丢 0.36 秒
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.03393 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716221.146596492] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[armor_detector_node-2] [INFO] [1798716221.349140248] [armor_detector]: ArmorDetector FPS: 7
+[gimbal_controller-3] [INFO] [1798716221.466517877] [lc_serial]: Gimbal Serial update FPS: 99
+[armor_detector_node-2] [cal] LT=(-0.082,0.032) RT=(-0.111,-0.097) LB=(0.100,0.097) RB=(0.106,-0.029)
+[armor_detector_node-2] [ori] t=+0.113 dt=+0.0700 err0=791.55 err1=712.77
+[armor_tracker_node-4] [vec] px=2.968 py=0.148 mx=3.133 my=0.202 cx=3.133 cy=-0.074 pz=0.233 mz=0.207 id=1 za=0.392
+[armor_tracker_node-4] [INFO] [1798716221.512059071] [outpost_tracker]: 状态 TEMP_LOST -> TRACKING  匹配=1 已丢 0.00 秒
+[armor_detector_node-2] [cal] LT=(-0.071,0.097) RT=(-0.100,-0.023) LB=(0.091,0.029) RB=(0.089,-0.111)
+[armor_detector_node-2] [ori] t=+2.463 dt=+2.3500 err0=1495.55 err1=872.74
+[armor_tracker_node-4] [vec] px=2.999 py=0.149 mx=2.953 my=0.134 cx=3.137 cy=-0.091 pz=0.229 mz=0.209 id=1 za=0.389
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.03393 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716221.646669011] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[armor_detector_node-2] [cal] LT=(-0.078,0.078) RT=(-0.096,-0.051) LB=(0.096,0.054) RB=(0.087,-0.083)
+[armor_detector_node-2] [ori] t=+2.508 dt=+0.0450 err0=256.17 err1=137.99
+[armor_tracker_node-4] [vec] px=2.932 py=0.098 mx=2.859 my=0.072 cx=3.136 cy=-0.088 pz=0.227 mz=0.206 id=1 za=0.386
+[armor_detector_node-2] [cal] LT=(-0.084,0.067) RT=(-0.086,-0.064) LB=(0.089,0.067) RB=(0.092,-0.072)
+[armor_detector_node-2] [ori] t=+2.513 dt=+0.0050 err0=29.65 err1=25.81
+[armor_tracker_node-4] [vec] px=2.888 py=0.045 mx=2.798 my=0.017 cx=3.132 cy=-0.087 pz=0.224 mz=0.204 id=1 za=0.384
+[armor_detector_node-2] [cal] LT=(-0.092,0.051) RT=(-0.082,-0.078) LB=(0.091,0.084) RB=(0.093,-0.054)
+[armor_detector_node-2] [ori] t=+2.503 dt=-0.0100 err0=266.07 err1=157.13
+[armor_tracker_node-4] [vec] px=2.857 py=-0.003 mx=2.809 my=-0.053 cx=3.119 cy=-0.092 pz=0.221 mz=0.204 id=1 za=0.382
+[armor_detector_node-2] [cal] LT=(-0.099,0.035) RT=(-0.075,-0.088) LB=(0.088,0.098) RB=(0.096,-0.038)
+[armor_detector_node-2] [ori] t=+2.483 dt=-0.0200 err0=874.66 err1=508.11
+[armor_tracker_node-4] [vec] px=2.840 py=-0.070 mx=2.887 my=-0.103 cx=3.116 cy=-0.096 pz=0.219 mz=0.207 id=1 za=0.380
+[armor_tracker_node-4] [INFO] [1798716221.963773003] [outpost_tracker]: 状态 TRACKING -> TEMP_LOST  匹配=0 已丢 0.07 秒
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.03393 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716222.146512762] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[gimbal_controller-3] [INFO] [1798716222.466515628] [lc_serial]: Gimbal Serial update FPS: 99
+[armor_detector_node-2] [INFO] [1798716222.484546705] [armor_detector]: ArmorDetector FPS: 11
+[armor_detector_node-2] [cal] LT=(-0.063,0.065) RT=(-0.079,-0.065) LB=(0.078,0.068) RB=(0.070,-0.068)
+[armor_detector_node-2] [ori] t=-0.047 dt=-2.5300 err0=37.71 err1=19.61
+[armor_tracker_node-4] [vec] px=2.903 py=0.068 mx=2.849 my=0.076 cx=3.131 cy=-0.088 pz=0.378 mz=0.419 id=0 za=0.378
+[armor_tracker_node-4] [INFO] [1798716222.487298914] [outpost_tracker]: 状态 TEMP_LOST -> TRACKING  匹配=1 已丢 0.00 秒
+[armor_tracker_node-4] [prop] dt=0.01400 dyaw=0.03519 vyaw=2.513
+[armor_detector_node-2] [cal] LT=(-0.075,0.065) RT=(-0.064,-0.066) LB=(0.070,0.070) RB=(0.075,-0.068)
+[armor_detector_node-2] [ori] t=-0.052 dt=-0.0050 err0=47.32 err1=24.08
+[armor_tracker_node-4] [vec] px=2.857 py=-0.014 mx=2.815 my=-0.036 cx=3.124 cy=-0.085 pz=0.385 mz=0.416 id=0 za=0.385
+[gimbal_controller-3] [WARN] [1798716222.646502487] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[armor_tracker_node-4] [INFO] [1798716222.701850602] [outpost_tracker]: 状态 TRACKING -> TEMP_LOST  匹配=0 已丢 0.07 秒
+[armor_detector_node-2] [cal] LT=(-0.081,0.089) RT=(-0.061,-0.038) LB=(0.072,0.038) RB=(0.077,-0.090)
+[armor_detector_node-2] [ori] t=+0.013 dt=+0.0650 err0=918.28 err1=917.16
+[armor_tracker_node-4] [vec] px=2.849 py=-0.167 mx=3.025 my=-0.189 cx=3.115 cy=-0.092 pz=0.390 mz=0.433 id=0 za=0.390
+[armor_tracker_node-4] [INFO] [1798716222.833498043] [outpost_tracker]: 状态 TEMP_LOST -> TRACKING  匹配=1 已丢 0.00 秒
+[armor_tracker_node-4] [INFO] [1798716222.896914276] [outpost_tracker]: 状态 TRACKING -> TEMP_LOST  匹配=0 已丢 0.07 秒
+[gimbal_controller-3] [INFO] [1798716222.926486058] [gimbal_controller]: 打最高那块板，俯仰补 0.10 米
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.03393 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716223.146520041] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[armor_detector_node-2] [cal] LT=(-0.066,0.042) RT=(-0.088,-0.086) LB=(0.078,0.086) RB=(0.083,-0.041)
+[armor_detector_node-2] [ori] t=+0.023 dt=+0.0100 err0=589.92 err1=586.67
+[armor_tracker_node-4] [vec] px=2.951 py=0.136 mx=3.058 my=0.178 cx=3.157 cy=-0.049 pz=0.334 mz=0.326 id=2 za=0.395
+[armor_tracker_node-4] [INFO] [1798716223.181822709] [outpost_tracker]: 状态 TEMP_LOST -> TRACKING  匹配=1 已丢 0.00 秒
+[gimbal_controller-3] [INFO] [1798716223.466571785] [lc_serial]: Gimbal Serial update FPS: 99
+[armor_detector_node-2] [INFO] [1798716223.492960507] [armor_detector]: ArmorDetector FPS: 10
+[armor_tracker_node-4] [INFO] [1798716223.497523371] [outpost_tracker]: 状态 TRACKING -> TEMP_LOST  匹配=0 已丢 0.31 秒
+[armor_tracker_node-4] [prop] dt=0.00700 dyaw=0.01759 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716223.646680401] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[armor_detector_node-2] [cal] LT=(-0.075,0.034) RT=(-0.096,-0.092) LB=(0.091,0.093) RB=(0.091,-0.032)
+[armor_detector_node-2] [ori] t=+0.073 dt=+0.0500 err0=827.46 err1=793.07
+[armor_tracker_node-4] [vec] px=2.983 py=0.147 mx=2.986 my=0.175 cx=3.169 cy=-0.057 pz=0.227 mz=0.210 id=1 za=0.395
+[armor_tracker_node-4] [INFO] [1798716224.013145729] [outpost_tracker]: 状态 TEMP_LOST -> TRACKING  匹配=1 已丢 0.00 秒
+[armor_detector_node-2] [cal] LT=(-0.070,0.090) RT=(-0.101,-0.030) LB=(0.098,0.034) RB=(0.084,-0.101)
+[armor_detector_node-2] [ori] t=+2.473 dt=+2.4000 err0=1052.01 err1=578.81
+[armor_tracker_node-4] [vec] px=2.942 py=0.103 mx=2.970 my=0.127 cx=3.170 cy=-0.053 pz=0.225 mz=0.210 id=1 za=0.393
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.03393 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716224.146474139] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[armor_detector_node-2] [cal] LT=(-0.078,0.084) RT=(-0.094,-0.043) LB=(0.093,0.046) RB=(0.090,-0.092)
+[armor_detector_node-2] [ori] t=+2.498 dt=+0.0250 err0=579.16 err1=339.40
+[armor_tracker_node-4] [vec] px=2.924 py=0.068 mx=2.827 my=0.077 cx=3.172 cy=-0.053 pz=0.223 mz=0.205 id=1 za=0.392
+[armor_detector_node-2] [cal] LT=(-0.088,0.068) RT=(-0.085,-0.064) LB=(0.093,0.067) RB=(0.090,-0.071)
+[armor_detector_node-2] [ori] t=+0.028 dt=-2.4700 err0=31.66 err1=25.46
+[armor_tracker_node-4] [vec] px=2.889 py=0.008 mx=2.799 my=0.005 cx=3.159 cy=-0.053 pz=0.221 mz=0.204 id=1 za=0.390
+[gimbal_controller-3] [INFO] [1798716224.466577246] [lc_serial]: Gimbal Serial update FPS: 99
+[armor_tracker_node-4] [prop] dt=0.01050 dyaw=0.02639 vyaw=2.513
+[armor_detector_node-2] [INFO] [1798716224.633357062] [armor_detector]: ArmorDetector FPS: 9
+[armor_tracker_node-4] [INFO] [1798716224.636864535] [outpost_tracker]: 状态 TRACKING -> TEMP_LOST  匹配=0 已丢 0.39 秒
+[gimbal_controller-3] [WARN] [1798716224.646518992] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.03393 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716225.146699253] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[gimbal_controller-3] [INFO] [1798716225.466540689] [lc_serial]: Gimbal Serial update FPS: 99
+[gimbal_controller-3] [INFO] [1798716225.466588687] [gimbal_controller]: 打最高那块板，俯仰补 0.10 米
+[armor_tracker_node-4] [prop] dt=0.01450 dyaw=0.03644 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716225.646623650] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[armor_detector_node-2] [INFO] [1798716225.825903922] [armor_detector]: ArmorDetector FPS: 6
+[armor_detector_node-2] [cal] LT=(-0.072,0.070) RT=(-0.082,-0.060) LB=(0.087,0.062) RB=(0.075,-0.074)
+[armor_detector_node-2] [ori] t=+2.473 dt=+2.4450 err0=59.58 err1=25.63
+[armor_tracker_node-4] [vec] px=2.894 py=0.057 mx=2.836 my=0.065 cx=3.142 cy=-0.065 pz=0.324 mz=0.311 id=2 za=0.387
+[armor_tracker_node-4] [INFO] [1798716225.829749105] [outpost_tracker]: 状态 TEMP_LOST -> TRACKING  匹配=1 已丢 0.00 秒
+[armor_detector_node-2] [cal] LT=(-0.075,0.067) RT=(-0.078,-0.065) LB=(0.080,0.068) RB=(0.080,-0.071)
+[armor_detector_node-2] [ori] t=+2.478 dt=+0.0050 err0=26.13 err1=25.59
+[armor_tracker_node-4] [vec] px=2.861 py=0.002 mx=2.802 my=0.009 cx=3.130 cy=-0.061 pz=0.322 mz=0.310 id=2 za=0.385
+[armor_tracker_node-4] [INFO] [1798716225.974634628] [outpost_tracker]: 状态 TRACKING -> TEMP_LOST  匹配=0 已丢 0.07 秒
+[armor_tracker_node-4] [prop] dt=0.01350 dyaw=0.03393 vyaw=2.513
+[gimbal_controller-3] [WARN] [1798716226.146569514] [gimbal_controller]: [MPC SKIP] enable=0 yaw_mpc=0 pitch_mpc=0 trajectory_ready=1 yaw_size=100 pitch_size=100 horizon=100
+[gimbal_controller-3] [INFO] [1798716226.466593467] [lc_serial]: Gimbal Serial update FPS: 99
+[armor_tracker_node-4] [prop] dt=0.01050 dyaw=0.02639 vyaw=2.513
+[gimbal_controller-3] [INFO] [1798716226.642877418] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[armor_detector_node-2] [INFO] [1798716226.642878454] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[static_transform_publisher-1] [INFO] [1798716226.642893397] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[armor_tracker_node-4] [INFO] [1798716226.642920580] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [static_transform_publisher-1]: process has finished cleanly [pid 131499]
+[INFO] [gimbal_controller-3]: process has finished cleanly [pid 131542]
+[INFO] [armor_tracker_node-4]: process has finished cleanly [pid 131590]
+[INFO] [armor_detector_node-2]: process has finished cleanly [pid 131540]
+
+===== sim.log (old_outpost_red 25s) =====
+ATTENTION: default value of option vblank_mode overridden by environment.
+[auto_aim] MANUAL/AUTO and Free/Gimbal camera: right Auto Aim menu
+[camera] capture 9.98196 FPS, published 5.99964 FPS, requested 15, publish 0.695207 ms, queue drops 0
+[camera] capture 14.7467 FPS, published 14.9992 FPS, requested 15, publish 1.37318 ms, queue drops 0
+[camera] capture 14.2503 FPS, published 13.9986 FPS, requested 15, publish 2.82992 ms, queue drops 0
+[camera] capture 14.2681 FPS, published 13.9991 FPS, requested 15, publish 3.59963 ms, queue drops 0
+[camera] capture 14.4285 FPS, published 14.9991 FPS, requested 15, publish 1.49433 ms, queue drops 0
+[camera] capture 14.0338 FPS, published 13.9991 FPS, requested 15, publish 1.20868 ms, queue drops 0
+[camera] capture 14.9122 FPS, published 13.9991 FPS, requested 15, publish 1.66576 ms, queue drops 0
+[camera] capture 14.9805 FPS, published 14.999 FPS, requested 15, publish 1.86177 ms, queue drops 0
+[camera] capture 14.373 FPS, published 14.9992 FPS, requested 15, publish 1.7821 ms, queue drops 0
+[camera] capture 13.3024 FPS, published 13.999 FPS, requested 15, publish 1.67001 ms, queue drops 0
+[camera] capture 12.9953 FPS, published 12.9992 FPS, requested 15, publish 1.56424 ms, queue drops 0
+[camera] capture 13.7759 FPS, published 12.9992 FPS, requested 15, publish 3.03741 ms, queue drops 0
+[camera] capture 14.1783 FPS, published 13.9991 FPS, requested 15, publish 1.69373 ms, queue drops 0
+[camera] capture 13.5058 FPS, published 13.9991 FPS, requested 15, publish 2.09202 ms, queue drops 0
+[camera] capture 13.9602 FPS, published 13.9997 FPS, requested 15, publish 3.00251 ms, queue drops 0
+[camera] capture 13.1556 FPS, published 13.9934 FPS, requested 15, publish 1.91219 ms, queue drops 0
+[camera] capture 13.4907 FPS, published 12.9987 FPS, requested 15, publish 1.72189 ms, queue drops 0
+[camera] capture 13.645 FPS, published 12.999 FPS, requested 15, publish 2.8166 ms, queue drops 0
+[camera] capture 12.905 FPS, published 13.9991 FPS, requested 15, publish 2.49218 ms, queue drops 0
+[camera] capture 13.5504 FPS, published 12.9992 FPS, requested 15, publish 1.92351 ms, queue drops 0
+[camera] capture 12.9584 FPS, published 13.9978 FPS, requested 15, publish 2.86082 ms, queue drops 0
+[camera] capture 13.766 FPS, published 12.9759 FPS, requested 15, publish 3.22654 ms, queue drops 0
+[camera] capture 13.8231 FPS, published 12.999 FPS, requested 15, publish 2.95582 ms, queue drops 0
+[INFO] [1798716226.850047451] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[camera] capture 12.8081 FPS, published 13.9992 FPS, requested 15, publish 3.1304 ms, queue drops 0
+[camera] capture 13.5098 FPS, published 12.9996 FPS, requested 15, publish 1.68998 ms, queue drops 0
+[camera] capture 13.3513 FPS, published 13.9984 FPS, requested 15, publish 0.921608 ms, queue drops 0
+[auto_aim] exit sim_time=26.4995 yaw=-0.000661531 pitch=0.101353 shots=113 session_shots=113 armor_hits=26 hit_rate=0.230088

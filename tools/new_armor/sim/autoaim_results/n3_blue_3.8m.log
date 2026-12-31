@@ -1,0 +1,93 @@
+===== self_aim.log (verify2_38, 64/64) =====
+[INFO] [1798716043.517905155] [new_armor_self_aim]: watching /detector/armors (auto_aim_interfaces/msg/Armors)
+[INFO] [1798716043.519134073] [new_armor_self_aim]: watching /tracker/target (auto_aim_interfaces/msg/Target)
+[INFO] [1798716043.519677676] [new_armor_self_aim]: watching /gimbal/yaw (std_msgs/msg/Float64)
+[INFO] [1798716043.520457341] [new_armor_self_aim]: watching /gimbal/pitch (std_msgs/msg/Float64)
+[INFO] [1798716043.521069488] [new_armor_self_aim]: watching /sim/armor_hit_count (std_msgs/msg/UInt64)
+[INFO] [1798716043.521746454] [new_armor_self_aim]: watching /sim/armor_hit_rate (std_msgs/msg/Float64)
+
+=== self_aim report ===
+source=monitor scenario=n3_blue_3.8m sim_time=12.62s frames=55
+stats: shots=64 hits=64 hit_rate=1 new_armor_plate_hits=[14, 21, 16, 13]
+projectile_hit events=64 by_type={'new_armor': 64} new_armor_hits=64 by_plate={2: 16, 1: 21, 0: 14, 3: 13}
+watched topic counts: {'/gimbal/yaw': 1521, '/gimbal/pitch': 1521, '/sim/armor_hit_count': 1522, '/tracker/target': 1015, '/sim/armor_hit_rate': 1518, '/detector/armors': 53}
+tracker: msgs=1015 tracking=895 ratio=0.8817733990147784 after_lock=0.9999999466965621 lost_events=0 gaps=None ids={'': 120, '3': 895} rate=84.6Hz age={'mean': 0.18324022346414384, 'p90': 1.7763568394002505e-12, 'max': 7.0000000000014495, 'n': 895}
+detector: msgs=53 empty=13 rate=4.4Hz age={'mean': 184.660377358491, 'p90': 221.00000000000009, 'max': 232.99999999999966, 'n': 53}
+track err: center={'mean': 4.669949903822247, 'p90': 9.305306031565097, 'max': 13.682885981727056, 'n': 895} yaw_deg={'mean': 0.969319358030709, 'p90': 2.5845255195357097, 'max': 4.566556091428438, 'n': 895} vyaw={'mean': 0.015836555440818398, 'p90': 0.03580538355308982, 'max': 0.053652494943836615, 'n': 895}
+track plate err cm: mean={'mean': 4.682388390680436, 'p90': 9.305599940971549, 'max': 13.683232802921385, 'n': 895} max={'mean': 5.030055007209929, 'p90': 9.449089806797746, 'max': 14.395414589986599, 'n': 895}
+predicted aim miss cm: {'mean': 4.6101656524830945, 'p90': 9.453168311163601, 'max': 13.850800575912759, 'n': 895} lat={'mean': -0.17140181106909635, 'p90': 0.4484607016907428, 'max': 3.8695310288354294, 'n': 895} rad={'mean': 1.9637142425691243, 'p90': 7.05437915037814, 'max': 13.470044615875542, 'n': 895} vert={'mean': -0.04615924320165955, 'p90': 0.23488918976549145, 'max': 0.40287423618847323, 'n': 895}
+-> /tmp/verify2_38/report.json
+
+===== bringup.log (tail 120) =====
+[INFO] [launch]: All log files can be found below /home/twy/.ros/log/2026-12-31-19-20-41-484208-twy-Dell-129412
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [static_transform_publisher-1]: process started with pid [129416]
+[static_transform_publisher-1] [INFO] [1798716041.606311833] [mujoco_base_to_odom]: Spinning until stopped - publishing transform
+[static_transform_publisher-1] translation: ('0.000000', '0.000000', '0.260000')
+[static_transform_publisher-1] rotation: ('0.000000', '0.000000', '0.000000', '1.000000')
+[static_transform_publisher-1] from 'base_link' to 'odom'
+[INFO] [armor_detector_node-2]: process started with pid [129447]
+[INFO] [gimbal_controller-3]: process started with pid [129449]
+[gimbal_controller-3] [INFO] [1798716042.961628737] [gimbal_controller]: 前哨站模式：只做三块板的高度补偿，其余逻辑与四板完全相同（已强制关闭 MPC）
+[armor_detector_node-2] [INFO] [1798716042.963428009] [armor_detector]: Starting DetectorNode!
+[armor_detector_node-2] [INFO] [1798716042.964723796] [armor_detector]: 前哨站检测模式已启用（outpost_mode=true）
+[gimbal_controller-3] [INFO] [1798716042.965146550] [gimbal_controller]: Gimbal Controller Init!
+[gimbal_controller-3] [WARN] [1798716042.972448830] [gimbal_controller]: ARMOR 与 OUTPOST 同时启用，云台模式保持不变（OUTPOST，MPC off）
+[armor_detector_node-2] [INFO] [1798716042.972539775] [armor_detector]: 检测模式已切换为 ARMOR（跟随仿真器靶标开关）
+[gimbal_controller-3] [INFO] [1798716042.972562528] [gimbal_controller]: 云台模式已切换为 ARMOR（MPC off，跟随仿真器靶标开关）
+[armor_detector_node-2] [INFO] [1798716042.975895702] [armor_detector]: 检测模式已切换为 NEW_ARMOR（跟随仿真器靶标开关）
+[INFO] [armor_tracker_node-4]: process started with pid [129496]
+[armor_tracker_node-4] [INFO] [1798716043.111665204] [armor_tracker]: Starting TrackerNode!
+[armor_tracker_node-4] [INFO] [1798716043.111984074] [armor_tracker]: 前哨站跟踪模式已启用（outpost_mode=true）
+[armor_tracker_node-4] [WARN] [1798716043.122648241] [armor_tracker]: ARMOR 与 OUTPOST 同时启用，跟踪模式保持不变（OUTPOST）
+[armor_tracker_node-4] [INFO] [1798716043.122859616] [armor_tracker]: 跟踪模式已切换为 ARMOR（跟随仿真器靶标开关）
+[armor_tracker_node-4] [INFO] [1798716043.122931609] [armor_tracker]: 跟踪模式已切换为 NEW_ARMOR（跟随仿真器靶标开关）
+[armor_tracker_node-4] [DEBUG] [1798716043.450320414] [armor_tracker]: Init 11D EKF!
+[gimbal_controller-3] [INFO] [1798716044.127275184] [lc_serial]: Gimbal Serial update FPS: 100
+[armor_tracker_node-4] [INFO] [1798716044.188037330] [armor_tracker]: Message Filter dropping message: frame 'camera_optical_frame' at time 1.982 for reason 'the timestamp on the message is earlier than all the data in the transform cache'
+[armor_detector_node-2] [INFO] [1798716044.701716471] [armor_detector]: ArmorDetector FPS: 8
+[gimbal_controller-3] [INFO] [1798716045.127219161] [lc_serial]: Gimbal Serial update FPS: 99
+[armor_detector_node-2] [INFO] [1798716045.800682007] [armor_detector]: ArmorDetector FPS: 8
+[gimbal_controller-3] [INFO] [1798716046.127265808] [lc_serial]: Gimbal Serial update FPS: 99
+[armor_detector_node-2] [INFO] [1798716046.902754802] [armor_detector]: ArmorDetector FPS: 4
+[gimbal_controller-3] [INFO] [1798716047.127310234] [lc_serial]: Gimbal Serial update FPS: 99
+[armor_detector_node-2] [INFO] [1798716047.984574356] [armor_detector]: ArmorDetector FPS: 7
+[gimbal_controller-3] [INFO] [1798716048.127419908] [lc_serial]: Gimbal Serial update FPS: 99
+[gimbal_controller-3] [INFO] [1798716049.127346225] [lc_serial]: Gimbal Serial update FPS: 99
+[armor_detector_node-2] [INFO] [1798716049.152534552] [armor_detector]: ArmorDetector FPS: 3
+[gimbal_controller-3] [INFO] [1798716050.127412755] [lc_serial]: Gimbal Serial update FPS: 99
+[armor_detector_node-2] [INFO] [1798716050.270936736] [armor_detector]: ArmorDetector FPS: 8
+[gimbal_controller-3] [INFO] [1798716051.127396921] [lc_serial]: Gimbal Serial update FPS: 99
+[armor_detector_node-2] [INFO] [1798716051.371006450] [armor_detector]: ArmorDetector FPS: 5
+[armor_tracker_node-4] [WARN] [1798716051.742688230] [armor_tracker]: 新装甲未匹配(几何): armors=1 best_pos_diff=0.842 m best_yaw_diff=0.619 rad gate=(0.40 m, 2.60 rad) state=3
+[gimbal_controller-3] [INFO] [1798716052.127446162] [lc_serial]: Gimbal Serial update FPS: 99
+[armor_detector_node-2] [INFO] [1798716052.589954029] [armor_detector]: ArmorDetector FPS: 6
+[gimbal_controller-3] [INFO] [1798716053.127535509] [lc_serial]: Gimbal Serial update FPS: 99
+[armor_detector_node-2] [INFO] [1798716053.764938264] [armor_detector]: ArmorDetector FPS: 7
+[armor_detector_node-2] [INFO] [1798716054.013076850] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[static_transform_publisher-1] [INFO] [1798716054.013084469] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[gimbal_controller-3] [INFO] [1798716054.013076734] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[armor_tracker_node-4] [INFO] [1798716054.013285568] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [static_transform_publisher-1]: process has finished cleanly [pid 129416]
+[INFO] [gimbal_controller-3]: process has finished cleanly [pid 129449]
+[INFO] [armor_tracker_node-4]: process has finished cleanly [pid 129496]
+[INFO] [armor_detector_node-2]: process has finished cleanly [pid 129447]
+
+===== sim.log =====
+ATTENTION: default value of option vblank_mode overridden by environment.
+[auto_aim] MANUAL/AUTO and Free/Gimbal camera: right Auto Aim menu
+[camera] capture 9.45982 FPS, published 5.99961 FPS, requested 15, publish 0.542455 ms, queue drops 0
+[camera] capture 14.7639 FPS, published 14.9991 FPS, requested 15, publish 1.44498 ms, queue drops 0
+[camera] capture 14.9354 FPS, published 13.9985 FPS, requested 15, publish 1.47313 ms, queue drops 0
+[camera] capture 14.9364 FPS, published 14.9991 FPS, requested 15, publish 1.90738 ms, queue drops 0
+[camera] capture 14.6316 FPS, published 14.9991 FPS, requested 15, publish 2.08271 ms, queue drops 0
+[camera] capture 12.6496 FPS, published 12.9992 FPS, requested 15, publish 1.62495 ms, queue drops 0
+[camera] capture 11.3453 FPS, published 11.9992 FPS, requested 15, publish 1.72304 ms, queue drops 0
+[camera] capture 10.9917 FPS, published 10.9991 FPS, requested 15, publish 1.76009 ms, queue drops 0
+[INFO] [1798716054.219296276] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[camera] capture 11.5122 FPS, published 11.9936 FPS, requested 15, publish 1.8849 ms, queue drops 0
+[camera] capture 11.6483 FPS, published 10.9994 FPS, requested 15, publish 1.82976 ms, queue drops 0
+[camera] capture 11.5415 FPS, published 11.9992 FPS, requested 15, publish 1.82931 ms, queue drops 0
+[camera] capture 11.354 FPS, published 10.9993 FPS, requested 15, publish 1.57852 ms, queue drops 0
+[camera] capture 11.4531 FPS, published 11.9635 FPS, requested 15, publish 0.918272 ms, queue drops 0
+[auto_aim] exit sim_time=13.1715 yaw=0.0180169 pitch=0.00125852 shots=64 session_shots=64 armor_hits=64 hit_rate=1

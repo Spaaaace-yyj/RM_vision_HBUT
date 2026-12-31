@@ -15,7 +15,10 @@
 #             /sim/statistics, /sim/projectile_hit; does NOT publish gimbal commands)
 #
 # Options: --out DIR  --seconds N  --domain 87  --detector PATH  --no-fire  --keep
-# Env: CXX_LAUNCH (default: ros2 launch bringup armor_launch.py use_mujoco:=True use_sim_time:=True)
+# Env: CXX_LAUNCH (default: ros2 launch bringup armor_launch.py use_mujoco:=True use_sim_time:=True
+#                  tracker_overlay_debug:=False)
+#      tracker_overlay_debug 默认关：monitor 不看 /debug/tracker_overlay_img，省掉 overlay 节点的
+#      解码+投影+重编码 CPU，检测/控制帧率更高（需要 overlay 图时显式传 CXX_LAUNCH=...:=True）。
 #      ROS_DOMAIN_ID / SIM_ROS_DOMAIN_ID, LP_NUM_THREADS, SIM_REPO, RM_VISION_REPO
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -113,7 +116,7 @@ case "$MODE" in
     MON_PID=$!
     ;;
   cxx)
-    LAUNCH_CMD="${CXX_LAUNCH:-ros2 launch bringup armor_launch.py use_mujoco:=True use_sim_time:=True}"
+    LAUNCH_CMD="${CXX_LAUNCH:-ros2 launch bringup armor_launch.py use_mujoco:=True use_sim_time:=True tracker_overlay_debug:=False}"
     # setsid -> own process group, so cleanup can kill launch + all child nodes
     setsid bash -c "$LAUNCH_CMD" >"$OUT/bringup.log" 2>&1 &
     BRINGUP_PID=$!

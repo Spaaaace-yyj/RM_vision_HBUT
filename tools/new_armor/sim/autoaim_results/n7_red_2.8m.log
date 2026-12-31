@@ -1,0 +1,20 @@
+[autoaim] mode=cxx scenario=n7_red_2.8m seconds=10 domain=87 display=:97 out=/tmp/final_n7_red_2.8m
+[autoaim] simulator pid=124859 (duration 19.0s)
+[autoaim] bringup pid=124910: ros2 launch bringup armor_launch.py use_mujoco:=True use_sim_time:=True tracker_overlay_debug:=False
+---- driver log (tail) ----
+[INFO] [1798715725.297260353] [new_armor_self_aim]: watching /sim/armor_hit_count (std_msgs/msg/UInt64)
+[INFO] [1798715725.297637388] [new_armor_self_aim]: watching /sim/armor_hit_rate (std_msgs/msg/Float64)
+
+=== self_aim report ===
+source=monitor scenario=n7_red_2.8m sim_time=10.56s frames=64
+stats: shots=55 hits=53 hit_rate=0.963636 new_armor_plate_hits=[14, 14, 13, 12]
+projectile_hit events=53 by_type={'new_armor': 53} new_armor_hits=53 by_plate={2: 13, 1: 14, 0: 14, 3: 12}
+watched topic counts: {'/gimbal/yaw': 1336, '/gimbal/pitch': 1337, '/sim/armor_hit_count': 1336, '/sim/armor_hit_rate': 1336, '/detector/armors': 53, '/tracker/target': 858}
+tracker: msgs=858 tracking=758 ratio=0.8834498834498834 after_lock=0.9999999685085899 lost_events=0 gaps=None ids={'': 100, '7': 758} rate=85.8Hz age={'mean': 0.14841688654392676, 'p90': 1.7763568394002505e-12, 'max': 8.000000000000895, 'n': 758}
+detector: msgs=53 empty=8 rate=5.3Hz age={'mean': 181.0754716981134, 'p90': 207.50000000000045, 'max': 230.5000000000006, 'n': 53}
+track err: center={'mean': 1.8546988054526365, 'p90': 3.2279748452531725, 'max': 4.611462790326906, 'n': 758} yaw_deg={'mean': 0.5255406641420679, 'p90': 1.5241730337083266, 'max': 2.086409838929854, 'n': 758} vyaw={'mean': 0.011129872656478976, 'p90': 0.021519324057023947, 'max': 0.08130454876504611, 'n': 758}
+track plate err cm: mean={'mean': 1.8638933951324816, 'p90': 3.2468464301855335, 'max': 4.611472297356818, 'n': 758} max={'mean': 2.0369996635369287, 'p90': 3.680717435671521, 'max': 5.029167422032501, 'n': 758}
+predicted aim miss cm: {'mean': 1.8342956215769113, 'p90': 3.305000161119969, 'max': 4.625428175404093, 'n': 758} lat={'mean': 0.017906034681451296, 'p90': 0.3379589764682418, 'max': 0.9188584806230203, 'n': 758} rad={'mean': -0.7793093880479885, 'p90': 1.725385003575851, 'max': 2.122871356022922, 'n': 758} vert={'mean': 0.06258198780838206, 'p90': 0.21182399449255068, 'max': 0.34749882396125503, 'n': 758}
+-> /tmp/final_n7_red_2.8m/report.json
+[autoaim] report: /tmp/final_n7_red_2.8m/report.json
+[autoaim] done -> /tmp/final_n7_red_2.8m

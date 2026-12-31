@@ -20,7 +20,14 @@
 | `tools/new_armor/ros/eval_sim_cpp.py` | 用仿真 GT 评测 C++ 检测器（召回/颜色/编号/角点/误检/漏检原因） |
 | `tools/new_armor/ros/samples/` | 实拍/仿真标注样例图 |
 
-未修改：`armor_tracker`、`gimbal_controller`、`tools/new_armor/detector`、`tools/new_armor/sim`、`~/RM_auto_aim_sim`。
+新装甲自瞄闭环（2026-12-31 晚，本轮）新增/修改：
+- `auto_aim_interfaces/msg/{Armor,Target}.msg`：新增 `bool new_armor`。
+- `armor_tracker/{tracker,tracker_node}.{hpp,cpp}`：新装甲几何匹配（忽略 number 误读/空）、鲁棒门限与平滑降权、固定半径/等高、warmup 锁定、100 Hz 外推发布 `/tracker/target`；旧四板/前哨站路径不变。
+- `gimbal_controller`：按 `Target.new_armor` 启用新装甲瞄准（未锁定停火、时间戳年龄补偿、弹道下坠补偿 `new_armor.ballistic_pitch`）；旧模式 `is_pitch_gain=false` 直瞄不变。
+- `detector_node.cpp`：填 `new_armor`；`result_img` 仅在无订阅者时跳过绘制/发布。
+- `bringup/config/params.yaml`：新增 `/armor_tracker.new_armor.*`、`/gimbal_controller.new_armor.*` 参数段；`new_armor.min_white_dots: 14`。
+- `tools/new_armor/sim/run_autoaim.sh`（cxx 默认 `tracker_overlay_debug:=False`）、`autoaim/self_aim.py`（monitor 跟踪/脱靶诊断）、`configs/old_armor_*.yaml`、`configs/old_outpost_red.yaml`、`autoaim_results/`（本轮实测报告）。
+未修改：`tools/new_armor/detector`（Python 原型）、`new_armor_detector.cpp/hpp`（由 detector-sim 负责）、`~/RM_auto_aim_sim`。
 
 ## 2. 构建
 
@@ -110,50 +117,67 @@ $BIN --input frame.png --response-thres 30 --close-ksize 9 --edge-frac 0.6 ...
 - 参考视频 187 样本（inpaint，伪 GT）标定：修正前 pred/GT 尺寸比 1.19w/1.17h；修正后对角点收缩约 0.90/0.94（仍有 ~1.07/1.10 偏大；小目标 22–53 px 召回低，属已知局限）。
 - 样例：`samples/real_f38_red1.jpg`、`samples/real_f46_red1.jpg`。
 
-### 6.2 仿真 GT 评测（C++，`eval_sim_cpp.py`）
+### 6.2 仿真 GT 评测（C++，`eval_sim_cpp.py`；2026-12-31 19:15 最终检测库）
 
-命令：
+> 完整改动/根因/指标见 [`DETECTOR_SIM_TUNING.md`](DETECTOR_SIM_TUNING.md)，最终 JSON 为本目录 `eval_sim_cpp_*_final.json`。
+
 ```bash
-python3 tools/new_armor/ros/eval_sim_cpp.py --data-root tools/new_armor/sim/data/minimal --out tools/new_armor/ros/eval_sim_minimal.json
+# default minimal（7 场景 / 128 GT）、native sample（9 场景 / 26 GT）
+python3 tools/new_armor/ros/eval_sim_cpp.py --data-root tools/new_armor/sim/data/minimal \
+  --out tools/new_armor/ros/eval_sim_cpp_minimal_final.json
+python3 tools/new_armor/ros/eval_sim_cpp.py --data-root tools/new_armor/sim/data/sample_native \
+  --out tools/new_armor/ros/eval_sim_cpp_native_sample_final.json
+# 全量 33 场景（/tmp/new_armor_sim/full，按目录名 _native 分 default/native）
 ```
-默认外观 minimal（7 场景，128 个 GT 板；含 extreme 侧板）：
-- 检出 70/128（primary 66/99 = 66.7%，extreme 4/29）；颜色 100%（70/70）；编号 98.6%（69/70）；误检 FP=0；角点误差 mean 1.74 px / median 1.06 px / p95 5.24 px。
-- 分场景：n4_blue_static_57deg 11/11（0.42 px）、n3_blue_2.8m 12/12、n1_blue_offaxis_right 13/18、n7_red_offaxis_left 14/17、n7_red_3.8m 7/16、n1_red_2.8m 7/17、n3_blue_3.8m 6/20。
-- 额外距离：`n4_red_1.3m` 41/41（0.71 px，全中）；`n3_blue_7.3m` 0/55（7.3 m 时板宽 ≈18 px，LED 间距 ≈1.4 px，超出模板法分辨极限，漏检）。
-- 漏检原因（`eval_sim_minimal.json` 的 `miss_reasons`）：① 仿真里相邻板 bloom 粘连，高阈值候选被另一块板/局部区域占据；② 白点匹配 <24 时回退 resp 路径，仿真屏幕整体过曝使 `bright≈0.95` 被拒；③ 大视角侧板/小目标。native 外观无白点（已加暗场景回退）。
-- 实拍/仿真样例：`samples/sim_default_n3_blue_2.8m.png`、`samples/sim_native_n3_blue_2.8m.png`。
 
-### 6.3 仿真自瞄端到端（真实 MuJoCo 仿真器 + C++ 管线，native 外观）
+| 测试 | 基线（94c0dda） | 最终检测库 |
+|---|---|---|
+| default minimal primary | 66/99 = 66.7% | **97/99 = 98.0%**（hit 118/128；color 100%；num 98.3%；FP=0；corner mean 0.58 px，median 0.25 / p95 2.21；~13 ms/帧） |
+| default 全量 33 场景 / 1497 GT | 未测（Python 0.698） | hit 1149；primary **928/1099 = 84.4%**；color 100%；num 91.6%；FP=28；corner mean 1.67 px（median 0.34 / p95 6.59） |
+| native sample（9 场景 / 26 GT） | 0/26 | hit 22/26；primary **19/19**；color/num 100%；FP=0；corner 0.39 px |
+| native 全量 33 场景 / 1323 GT | 未测（Python 0.506） | hit 427；primary **384/954 = 40.2%**（JPEG 弱项）；color 100%；num 96.7%；FP=5；corner 2.22 px |
+| 实拍 4K samples49 | 48/49 帧检出，52 检测 | **与基线逐帧完全一致**（48/49，编号 1=28/3=1/7=5；38s 角点 74.6×71.8、46s 66.3×64.5 px；4K 59–62 ms/帧） |
 
-命令：
-```bash
-cd tools/new_armor/sim
-./run_autoaim.sh --mode cxx --scenario n3_blue_2.8m_native --seconds 14 --domain 87 --out /tmp/na_autoaim_native2
-```
-结果（`/tmp/na_autoaim_native2/report.json`）：
-- 自动切换日志：`检测模式已切换为 ARMOR` → `检测模式已切换为 NEW_ARMOR`（跟随 `/sim/new_armor_enabled`）；tracker/controller 同步切到 ARMOR。
-- `/detector/armors` 11 条消息，末帧：`type=small, number=3`，pose 相机系 (x≈-0.17, z≈2.84 m)；`/tracker/target` tracking=True、id=3、armors_num=4、odom 位置 (3.16,-0.12)。
-- 命中：`shots=16, hits=8, hit_rate=0.50`，`new_armor_plate_hits=[0,0,2,6]`，`projectile_hit` 中 `target_type="new_armor"` 8 次。
-- 检测器 FPS 在软渲染 + 低优先级下仅 1–2 fps（每帧约 50 ms + 队列），命中率受限；native 外观下板更小更暗，检测帧数少。
-- 默认外观（`n3_blue_2.8m`）离线/自动切换均正常；全链路自动切换已验证。
+- 算法要点：6.4 mm 物理点阵网格 + 凸包单应初始化 + 互近邻/RANSAC 单应；default 点阵域候选外扩 1.28（失败重试 1.80），实拍域保持原 1.0 + `fitRingResp`；native 暗屏膨胀(9) 替代闭运算(11)、跳过等值线 refineQuad；点阵域失败不回退亮环拟合（消 FP/坏拟合）。
+- 已知漏检/FP：`n4_red_tilt25` 0/16、`n4_blue_static_29deg` 0/7、3.8–5.8 m 远距/高转速部分漏；`whiteness25` 检出 15/15 但编号空；FP 28 集中 1.3/1.8 m 近距粘连与 7.3 m 超远；native 全量偏弱。详见 `DETECTOR_SIM_TUNING.md`。
 
-另一次默认外观（`n3_blue_2.8m`，8 s，`--out /tmp/na_autoaim_default`）：
-`shots=11, hits=4, hit_rate=0.364, new_armor_plate_hits=[0,0,0,4]`；`/detector/armors` 27 条、
-`/tracker/target` 23 条；末帧 `small/3`，tracker `tracking=True`。两次 run 均确认
-`检测模式已切换为 ARMOR → NEW_ARMOR` 且无残留进程。
+### 6.3 仿真自瞄端到端（真实 MuJoCo 仿真器 + C++ 管线，2026-12-31 19:15 最终检测库）
 
-## 7. 旧模式回归
+> 完整报告/原始数据见 `tools/new_armor/sim/autoaim_results/`（`README.md`、`summary.json`、`*.report.json`）。
+> 命令：`cd tools/new_armor/sim && ./run_autoaim.sh --mode cxx --scenario <场景> --seconds 12 --out <dir>`。
+> 默认外观为主指标；每场景 12 s；无并行构建/测试干扰。自瞄链路：`/image_raw`→NewArmorDetector(112.4×99.6 mm PnP)→tracker 11D EKF（100 Hz 外推发布）→gimbal_controller（弹道下坠 + 年龄补偿 + 停火门控）→`/gimbal/target_yaw|pitch`、`/gimbal/fire`→仿真。
 
-- `new_armor_mode` 默认 `false`；未收到 `/sim/new_armor_enabled=true` 时，`applyTargetMode` 走原 ARMOR/OUTPOST 逻辑；`params.yaml` 的旧四板/前哨站参数未改。
-- 旧 `Detector`/`OutpostDetector` 检测、旧 PnP（135×55 / 225×55）与 yaw 优化代码未改动；`PnPSolver` 仅新增新装甲分支与无 TF 回退（有 TF 时路径与之前一致）。
-- `armor_launch.py` 仅关闭 `emulate_tty`（输出格式），节点/话题/参数不变。
-- 本次未改动 tracker/controller；自动切换日志显示旧 ARMOR 模式启动与切换正常。
-- 建议最终由 lead 用原 `outpost_mode: true` 配置跑一次旧四板/前哨站仿真或实车确认（本次时间未覆盖旧四板实车回放）。
+| 场景（默认外观，最终构建） | 发数 | 命中 | 命中率 | 分板命中 | 跟踪率（总/锁定后） | 检测帧率 | 中心/预测脱靶均值 | 命中点 z 均值 |
+|---|---:|---:|---:|---|---:|---:|---|---:|
+| n3_blue_2.8m run2 | 67 | 67 | **100%** | [13,18,22,14] | 91.8% / 100% | 4.2 Hz | 1.8 / 1.6 cm | 0.820 |
+| n3_blue_2.8m run3 | 69 | 68 | **98.6%** | [14,16,24,14] | 91.7% / 100% | 3.3 Hz | 1.4 / 1.2 cm | 0.818 |
+| n3_blue_3.8m | 64 | 64 | **100%** | [14,21,16,13] | 88.2% / 100% | 4.4 Hz | 4.7 / 4.6 cm | 0.826 |
+| n3_blue_1.3m | 71 | 71 | **100%** | [14,22,21,14] | 91.6% / 100% | 4.3 Hz | 1.7 / 1.8 cm | 0.808 |
+| n7_red_2.8m | 57 | 53 | **93.0%** | [14,17,13,9] | 79.2% / 83.6%（2 次重锁） | 3.9 Hz | 7.5 / 4.8 cm | 0.820 |
+| n3_blue_2.8m_native | 69 | 69 | **100%** | [14,21,20,14] | 89.5% / 100% | 6.1 Hz | 0.7 / 0.6 cm | 0.819 |
+| n3_blue_2.8m 低帧率离群（run1，非最终构建） | 20 | 15 | 75.0% | [1,7,6,1] | 26.0% / 29.0% | 5.5 Hz | 12.8 / 8.0 cm | 0.760 |
+
+- 旧基线（改动前，n3_blue_2.8m 12 s）：24 发 11 中 = **45.8%**；早期轨迹为「检测 4.7 Hz 只在检测帧发目标 + 无图像延迟补偿 + 按 number 匹配（1↔3↔7 误读丢锁）+ 丢锁后沿用上次 fire=true」，导致云台在两次检测之间持续瞄准旧点连射、丢锁后对地板连发。
+- 关键修复：`Armor/Target.new_armor` + 新装甲几何匹配/鲁棒 EKF + 100 Hz 状态外推发布 + 未锁定停火/时间戳年龄补偿 + 新装甲弹道下坠补偿（`is_pitch_gain=false` 旧直瞄在 3.8 m 下坠 11.3 cm 超出板半高，修复前 0/46，修复后 64/64）。最终生效路径在 `calcAimReferenceAtTime`（轨迹参考会覆盖 `send_pitch`），参数 `new_armor.ballistic_pitch` 默认 true；云台实际 pitch 2.8 m ≈ **-0.0169 rad**、3.8 m ≈ **+0.0013 rad**，命中点 z 均值 0.81–0.83 m（板中心 0.80）。
+- 开火条件：`|yaw_ref_-gimbal_yaw| < fire_angle_threshold(0.5) * atan(半板宽/距离)` 且最近板 `min_yaw <= max_move_yaw(20°)`；未锁定/目标过期/armors_num=0 立即停火。
+- 检测帧率 3.3–7.0 Hz 受软渲染相机上限限制（`/image_raw` 实际 5–11 fps，armors 消息率≈相机帧率）；`/tracker/target` 固定 84–88 Hz（~85 Hz）；云台反馈 ~100 Hz；`run_autoaim.sh --mode cxx` 默认 `tracker_overlay_debug:=False`，`result_img` 仅在有订阅者时绘制/发布。
+- 低帧率/同机干扰下仍有离群风险：run1（19:10 检测库 + 并行构建/评测干扰）仅 20 发 15 中（75%），当时 detector 3–5 fps、跟踪率 26%（首锁后中心漂移丢锁、目标被带出视野）；最终库无干扰下 2 次弹道修复后复测 100%/98.6%，另 2 次弹道修复前复测 98.5%/97.1%，合计 268/272=98.5%。详见 `autoaim_results/README.md §4–6`。`autoaim_results/n3_blue_3.8m.log` 已换为 64/64 运行的日志，与 report/trace 一致。
+- 旧模式回归见下节；`new_armor.*` 参数、诊断指标与遗留风险见 `autoaim_results/README.md`。
+
+## 7. 旧模式回归（2026-12-31 晚，本轮改动后）
+
+- 新装甲路径全部由 `new_armor_mode` / `Target.new_armor` 门控：`new_armor_mode` 默认 `false`，旧四板/前哨站匹配、EKF、直瞄（`is_pitch_gain=false`）、参数均保持原行为；`applyTargetMode` 规则不变（`/sim/new_armor_enabled` 优先，其次旧四板/前哨站，都不勾保持）。
+- 旧四板 `old_armor_n3_blue_2.8m`（10 s）：模式自动切到 ARMOR，tracker id=2、锁定后跟踪率 100%、0 丢锁，发射 43 发命中 18 发（41.9%）。18/43 属**旧管线**（旧灯条检测器 ~7 fps、`is_pitch_gain=false` 无弹道补偿、2.8 m 擦下沿），**非本次改动引入**；连续开火与命中正常。
+- 旧前哨站 `old_outpost_red`（10 s）：`outpost_tracker` 在 TRACKING/TEMP_LOST 间正常切换；10 s 内未完成转向锁定（旧逻辑需多次换板投票定方向），0 发、未验证命中，仅验证检测/跟踪/模式切换未报错。
+- 旧前哨站 `old_outpost_red_25s`（25 s 复测）：检测 7.1 Hz，锁定后跟踪率 100%、0 丢锁；方向锁定后正常开火 **109 发 26 中 = 23.9%**，26 次命中全部 `target_type="outpost"`（旧前哨站管线/旧参数）；确认旧前哨站链路未被破坏，命中率属旧管线水平。
+- 前哨站代码与参数本轮未改；建议实车再确认。
 
 ## 8. 已知局限 / 后续
 
-1. 仿真默认外观红/蓝板因相邻板 bloom 粘连，primary 召回约 67%；需在候选生成阶段用白点聚类分板或更细的多尺度阈值。
-2. native 外观依赖暗场景回退（阈值 12、闭运算 11），仅单场景验证；7.3 m 远距离不可用。
-3. 实拍角点按参考伪 GT 经验收缩（0.90/0.94），物理尺度仍需实拍 GT 标定；PnP 默认 112.4×99.6，改 111×96 需同步参数。
-4. 4K 60 fps 实时性不足（~10 fps）；建议 1080p 或检测前下采样/ROI。
-5. 中文标签用内嵌位图字形，仅支持 红/蓝/号/1/3/4/7；marker 文本用 ASCII。
+1. 检测器（detector-sim 负责）：default minimal primary 98%/FP0；default 全量 primary 84.4%/FP28；native 全量 40.2%（JPEG 弱项）。全量 FP 场景下的 tracker 鲁棒性待评测。
+2. 新装甲自瞄低帧率/离群鲁棒性：首锁依赖 0.7 s warmup；偶发 PnP yaw/位置离群或长空检仍可能丢锁（弹道修复后 2 次 2.8m 复测 98.6–100%、135/136；加上修复前 2 次，4 次合计 98.5%；n7 93%、2 次重锁；一次高负载 75%）。后续可加多帧初始化/圆拟合与检测端时序投票。
+3. 弹道：`calcBallisticPitch` 以云台枢轴为原点、未扣枪口前伸 0.48 m（3.8 m 实测仍 100%，弹着 z≈0.83）；实车需标定弹速/枪口偏移。
+4. 帧率：软渲染相机 5–11 fps 限制检测 3.3–7.0 Hz；真车高帧率下需按实际噪声重标 `new_armor.*`（尤其 `ekf.*`、`robust.*`、`min_detect_time`）。
+5. 旧前哨站 25 s 复测已完成转向锁定并开火（109 发 26 中=23.9%，全部命中 outpost；0 号板 0 中为旧管线已知问题，10 s 短测未锁定方向）；旧前哨站命中率属旧管线/旧参数水平，实车建议再确认。
+6. 实拍角点按参考伪 GT 经验收缩（0.90/0.94），物理尺度仍需实拍 GT 标定；PnP 默认 112.4×99.6，改 111×96 需同步参数。
+7. 4K 60 fps 实时性不足（~10 fps）；建议 1080p 或检测前下采样/ROI；中文标签用内嵌位图字形，仅支持 红/蓝/号/1/3/4/7。

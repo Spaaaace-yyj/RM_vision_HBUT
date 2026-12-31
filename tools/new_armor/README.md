@@ -1,33 +1,35 @@
-# RM 2027 新装甲板（点阵屏）纯传统视觉检测器
+# RM 2027 新装甲板（点阵屏）纯传统视觉检测 + C++ 自瞄闭环
 
-> **运行路径全部是 C++**（OpenCV，无 DNN/无预训练模型）：`NewArmorDetector` 检测 → `PnPSolver` 位姿 → 跟踪/弹道瞄准 → 视频输出 → ROS2 `armor_detector` 接入。
-> 已产出 C++ 自瞄演示视频：`demo/rm_pick_test_aim_720p.mp4`（用 `/home/twy/下载/rm_pick_test.mp4` 跑 检测→跟踪→瞄准→FIRE→模拟云台视角）。
-> 按用户要求没有写 tracker 节点、未改现有 tracker/controller 逻辑；ROS 端到端自瞄只是复用现有 tracker 做验证。
+> **运行路径全部是 C++**（OpenCV，无 DNN/无预训练模型）：`NewArmorDetector` 检测 → `PnPSolver` 位姿 → `armor_tracker` 11D EKF（100 Hz 外推发布）→ `gimbal_controller`（弹道下坠/时间戳年龄补偿/开火门控）→ MuJoCo 仿真命中统计；另提供离线视频自瞄演示 `new_armor_aim_video`。
+> 已接入真实 MuJoCo 新装甲四板仿真完成自瞄打靶：默认外观 2.8 m **100% / 98.6%**（弹道修复后 135/136=99.3%，旧基线 45.8%）、3.8 m **100%**（弹道修复前 0/46）、1.3 m 与 native 2.8 m **100%**、n7_red 93%；旧四板/前哨站回归见 `sim/autoaim_results/README.md` §5。
+> 完整报告：[`sim/autoaim_results/README.md`](sim/autoaim_results/README.md)、[`ros/README.md`](ros/README.md) §6.3、[`ros/DETECTOR_SIM_TUNING.md`](ros/DETECTOR_SIM_TUNING.md)；官方手册尺寸核对见 §4b。
 > Python 原型保留在 `detector/` 仅作离线研究/评测参考（不参与 C++ 自瞄与 ROS 运行，可按需删除）。
 
 ---
 
-## 0. 结论速览
+## 0. 结论速览（C++ 主路径，2026-12-31 最终构建）
 
-| 测试 | 结果（最终检测器 `fe3f657a…`） |
+| 测试 | 结果 |
 |---|---|
-| **用户 4K 实拍全片**（1460 帧，stride=2，30fps 有效） | 帧检出率 **99.93%**（1459/1460）；红 1 帧率 **98.77%**；81 帧多板；红桶/蓝箱/背景物体 5 个干扰区仅 1 次命中（蓝贴纸→blue 7）；置信度均值 0.95；前板中位 63×56 px；4K 单进程约 0.18–0.33 s/帧（`/usr/bin/python3` 0.18s、平台 Python 0.33s；C++ 95–180 ms/帧），1080p 约 40–80 ms/帧 |
-| **仿真默认外观**（1043 帧 / 1497 GT 板，domain-shift） | recall **0.698**、precision 0.998、颜色 **1.000**、编号 0.799、角点均值 **2.96 px**（中位 0.97、p95 8.04）、PnP 距离中位 0.044 m |
-| **仿真 native 外观**（主推，18 关键场景 548 帧 / 798 GT 板） | recall **0.506**、precision **1.000**（FP=0）、颜色 **1.000**、编号 **0.904**、角点均值 **3.58 px**（中位 0.98、p95 11.08）、PnP 距离中位 **0.039 m**、法向中位 2.1° |
-| **参考视频 480p 伪 GT**（187 样本 / 240 quad，inpaint@4x） | recall **0.396**、颜色 **1.000**、非空编号准确率 **0.879**、角点均值 **5.59 px**（中位 4.96）；5m 场景 recall 0.625；raw（带参考 overlay）0.650（overlay 有“借用”乐观偏差，主口径看 inpaint） |
-| **C++ 接入 + 现有 tracker 自瞄**（真实 MuJoCo + 软渲染） | `new_armor_mode` / `/sim/new_armor_enabled` 自动切换正常；tracker `tracking=True`；默认外观 11 发 4 中（36.4%）、native 16 发 8 中（50.0%，全部 `new_armor` 命中）；软渲染仅 1–2 fps 是主要限制。GT 驱动上界 121 发 120 中（99.2%） |
-| **C++ 离线检测器**（sim minimal 7 场景，128 GT 板） | primary 66/99=66.7%，颜色 100%，编号 98.6%，FP=0，角点均值 2.03 px（中位 1.18） |
-| **C++ 实拍视频检测**（改进后，1s 抽样 49 帧） | 48/49 帧检出红 1（98%）；实拍 38s 角点 73.7×71.2 px、46s 65.2×64.2 px；4K 约 70 ms/帧（~14 fps） |
-| **C++ 自瞄视频演示**（全片 1460 帧，stride=2） | 跟踪覆盖 **1266/1460（86.7%）**、FIRE **1160 帧（79.5% 全片 / 91.6% 跟踪帧）**、平均检测 74 ms/帧；输出 720p H.264 15 MB + 逐帧 JSON（`demo/rm_pick_test_aim_720p.mp4`、`rm_pick_test_aim.json`） |
+| **C++ 检测器 · 仿真 default minimal**（7 场景 / 128 GT） | primary **97/99 = 98.0%**（基线 66.7%）；hit 118/128；颜色 100%；编号 98.3%；FP=0；角点 mean **0.58 px**（median 0.25 / p95 2.21）；~13 ms/帧 |
+| **C++ 检测器 · 仿真 default 全量**（33 场景 / 1497 GT） | hit 1149；primary **928/1099 = 84.4%**；颜色 100%；编号 91.6%；FP=28；角点 mean 1.67 px（median 0.34） |
+| **C++ 检测器 · native**（sample 26 GT / 全量 1323 GT） | sample：hit 22/26、primary **19/19**、颜色/编号 100%、FP=0、角点 0.39 px；全量：primary **384/954 = 40.2%**（JPEG 弱项）、FP=5 |
+| **C++ 实拍 4K 回归**（1 s 抽样 49 帧） | **48/49 帧检出红 1**，编号分布 1=28/3=1/7=5（与基线逐帧一致）；38 s 角点 74.6×71.8 px、46 s 66.3×64.5 px；4K 59–62 ms/帧 |
+| **C++ ROS 仿真自瞄**（MuJoCo + 软渲染，默认外观） | 2.8 m **67/67=100%**、**68/69=98.6%**（旧基线 45.8%）；3.8 m **64/64=100%**（修复前 0/46）；1.3 m **71/71=100%**；n7_red **53/57=93.0%**；native 2.8 m **69/69=100%**；分板命中均衡 |
+| **C++ 自瞄视频演示**（实拍 4K，全片 1460 帧，stride=2） | 跟踪覆盖 **1266/1460（86.7%）**、FIRE **1160 帧（79.5% 全片 / 91.6% 跟踪帧）**、平均检测 74 ms/帧；输出 `demo/rm_pick_test_aim_720p.mp4`（15 MB） |
+| **旧模式回归**（旧四板 / 旧前哨站） | 旧四板 43 发 18 中=41.9%（旧灯条检测器+旧直瞄，非本次引入）；旧前哨站 25 s：109 发 26 中=23.9%（0 号板 0 中为旧管线已知问题）；链路功能未破坏 |
+| **官方手册尺寸核对** | 已下载官方 V1.1.0 原件逐项核对；核心尺寸/灯效一致，发现仿真 111×96 开口语义问题（见 §4b） |
 
-**已知短板**（详见 §5）：① 1↔7 在斜视侧板/远帧会混淆（实拍全片 27/1542，前板稳定）；② 小目标/远距：仿真 ≥5.8 m、参考 480p <~30 px 漏检；③ 极端斜视（>60–70°）主动丢弃以防误检；④ 4K 60fps 实时性不足（建议 1080p 或 ROI/下采样）；⑤ 未做 tracker/时序多数投票，编号抖动和远距漏检需 tracker 补齐。
+**Python 原型（legacy 离线研究/评测，不参与运行）**：4K 实拍全片帧检出率 99.93%（1459/1460）；仿真 default 全量 recall 0.698 / native 0.506；参考 480p 伪 GT recall 0.396；评测脚本与数据见 `detector/`、`sim/results/`。
+
+**已知短板**：① 检测器 native 全量弱（JPEG 4:2:0）、default 远距/大斜视漏检与 FP=28；② 自瞄依赖 0.7 s 首锁 warmup，低帧率/离群仍可能丢锁（一次高负载 75%，n7 2 次重锁）；③ 弹道模型未扣枪口前伸 0.48 m；④ 仿真软渲染相机 5–11 fps 限制检测 3.3–7.0 Hz；⑤ 旧管线命中率（旧四板 41.9%、旧前哨站 23.9%）未在新装甲路径下改动；⑥ 实拍角点尺度仍按伪 GT 经验标定。
 
 ---
 
 ## 1. 2027 新装甲关键规格（检测器依据）
 
 - 点阵屏：**外圈 64 颗 LED 灯环** + 内部 **12 行 × 笔画宽 3 灯**点阵数字；官方编号 **1（重装）/3（步兵）/4（步兵）/7（哨兵）**；红/蓝队色。
-- 灯珠间距 6.4 mm；灯环中心线 ±54.4 mm（左右列）/ ±48 mm（上下排）；灯环外包络 **112.4 × 99.6 mm**（mesh 实测；机身 135×125 mm、内框开口 111×96 mm、上仰 15°）。
+- 灯珠间距 6.4 mm；灯环中心线 ±54.4 mm（左右列）/ ±48 mm（上下排）；灯环外包络 **112.4 × 99.6 mm**（mesh 实测；机身 135×125 mm、官方有效检测区域 111×96 mm、上仰 15°；仿真当前把 111×96 当作物理开口，见 §4b）。
 - **角点语义**：灯环可见外缘（≈内框开口）四角，顺序 **TL, TR, BR, BL**；标注样式对齐参考视频：**绿四边形 + 左上角黄点 + 其余三角白点 + “红 1 号/蓝 7 号”**。
 - 参考视频作者（Harkerbest，北师香港浸会大学算法组）标题/简介称：边缘版纯传统视觉正确率 99.69%、32 块手工标注板平均角点误差约 0.75 px（**这些数字不在视频画面里**；画面只有逐帧标签/镜头距离/平台/图例）；其边缘版主要漏斜视侧板（×2 仅 98/2850 帧，PlateNet 1046 帧）。详见 `research/RESEARCH.md`。
 
@@ -160,26 +162,38 @@ cd tools/new_armor/sim && ./run_autoaim.sh --mode cxx --scenario n3_blue_2.8m_na
 | `detector/run_video.py` | 视频 CLI：标注视频 + 逐帧 JSON（原图坐标）+ 指标 |
 | `detector/{README.md,ALGORITHM.md,params_default.json}` | 用法/指标/局限、算法与 C++ 移植要点、参数快照 |
 | `demo/` | **C++ 自瞄全片 720p 演示** `rm_pick_test_aim_720p.mp4`（15 MB，H.264）、逐帧自瞄 JSON `rm_pick_test_aim.json`、代表帧 `aim_*.jpg`、GIF `aim_36-42s.gif`、九宫格 `aim_contact_sheet.jpg` |
-| `sim/` | 真实 MuJoCo 采集/GT/评测/自瞄脚本、`REPORT.md`、`README.md`、`data/`（样本+GT）、`results/` |
-| `research/` | 参考视频解析、`ref_gt.json`（187 样本/240 quad）、`ref_samples/`、`RESEARCH.md`、`ref_eval_report.md`、角点语义证据 |
-| `ros/` | C++ 接入说明 `README.md`、`eval_sim_cpp.py`、`samples/`、`eval_sim_minimal.json` |
+| `sim/` | 真实 MuJoCo 采集/GT/评测/自瞄脚本、`REPORT.md`（§12 最终自瞄）、`README.md`、`data/`（样本+GT）、`results/`、**`autoaim_results/`（本轮自瞄完整报告+原始数据）** |
+| `research/` | 参考视频解析、`ref_gt.json`（187 样本/240 quad）、`ref_samples/`、`RESEARCH.md`、`ref_eval_report.md`、角点语义证据、**官方手册尺寸核对 `MANUAL_DIMENSIONS_CHECK.md` + `manual_check_assets/`** |
+| `ros/` | C++ 接入说明 `README.md`、`eval_sim_cpp.py`、`samples/`、`eval_sim_minimal.json`、最终评测 `eval_sim_cpp_*_final.json`、**检测器打磨记录 `DETECTOR_SIM_TUNING.md`** |
 | `BRIEF.md` | 任务简报（历史规划记录；最终结果以本 README 与各子目录报告为准） |
 | `src/rm_auto_aim/armor_detector/` | C++ `NewArmorDetector`、PnP 新装甲分支、节点 `new_armor_mode`、`new_armor_offline` 检测工具、`new_armor_aim_video` 自瞄视频工具（`tools/new_armor_aim_video.cpp`） |
+| `src/rm_auto_aim/{auto_aim_interfaces,armor_tracker,gimbal_controller}/` | `Armor/Target.new_armor` 字段；tracker 新装甲几何匹配/鲁棒 EKF/100 Hz 外推发布；controller 弹道下坠/年龄补偿/停火门控（旧模式默认不变） |
 | `src/bringup/{config/params.yaml,launch/armor_launch.py}` | `new_armor_mode:false` + `new_armor.*` 参数（默认不影响旧四板/前哨站） |
 
 ---
 
+## 4b. 官方手册尺寸核对（`research/MANUAL_DIMENSIONS_CHECK.md`）
+
+已从 RoboMaster 官方规则/资料中心下载到 **《RoboMaster 2027 机甲大师高校系列赛机器人制作规范手册 V1.1.0（20261230）》原件**
+（101 页，MD5 `940cbeedd43439d0af8d55fb8a5be5a2`，与官网附件一致），并与仿真 `new_armor` / 检测器 / GT 逐项核对：
+
+- **一致**：主板体 135×125、倒角 7.5、侧耳总宽 141、含卡扣总高 136、**有效检测区域 111×96**（直边 101/86、倒角 5）、屏面内凹 2.5、上仰 15°、LED 间距 6.4、外圈 64 颗（16+16+14+14+4）、数字 12 行/笔画 3 灯/1·3·4·7 灯珠数 108/118/124/115、红/蓝、2027 无大装甲；附录 3 的 8 张官方图逐灯复核 **8/8 命中仿真模板，0 多余灯位**。
+- **发现 1 个真实建模问题**：官方图 3-16 的 **111×96 是“有效检测区域”（命中判定区）**，不是物理内框开口（按图量开口约 **115×102**）。仿真把 111×96 当物理开口做内斜边，导致上/下排 LED 灯罩被前框**削平约 2.24 mm**：mesh LED 底座真实外包络 112.40×99.60（= GT `ring_outer`），但正面可见灯环只有约 **111.8×97.4 mm**。检测器按可见灯环拟合，而 PnP/GT 用 112.4×99.6 → **PnP 距离系统性偏大 ~2.2%**（2.8 m 约 +6 cm），与当前 PnP 中位误差同量级。
+- **建议**（未改 `~/RM_auto_aim_sim`）：P1 把 111×96 恢复为有效检测区、物理开口放大到约 115×102 并同步屏幕/`opening`（LED 网格与 GT `ring_outer` 不动）；P2 保留 `ring_outer=112.4×99.6` 为角点/PnP 默认，不要默认改 111×96；P3 命中盒目前仍是旧四板 135×125 且前表面前移约 10.8 mm，只影响命中统计、不影响自瞄；细则/证据/行号见报告。
+
 ## 5. 已知局限与下一步
 
-1. **编号 1↔7 混淆**：实拍全片 27/1542（多在斜视侧板/远帧；前板 corr 1:0.86–0.98 vs 7:0.2–0.5 稳定）；蓝贴纸误判 blue 7（1/1460 帧）。建议 tracker/多帧多数投票。
-2. **小目标/远距**：仿真 ≥5.8 m（板宽 <25 px）、参考 480p <30 px、实拍 10s 远处漏检或降级；7.3 m 基本不可用。需要更高分辨率/ROI/ROI 局部放大或点阵检测专门优化。
-3. **极端斜视**：yaw≳65–70° 主动丢弃防 FP（参考边缘版同样漏）；×2 侧板 recall 低。
-4. **实时性**：C++ 4K 约 70–75 ms/帧（~14 fps，单线程）；4K60 仍不实时，建议下采样/ROI/多线程。Python 原型 4K 约 0.18–0.33 s/帧（legacy）。
-   **C++ 自瞄视频是离线仿真演示**：相机内参未标定（默认近似值）、距离/角度为近似；云台与 FIRE 是限速+角度阈值仿真，不是实车闭环；真实机器人仍需标定内参并在 ROS/实车验证。
-5. **实拍角点尺度**：用参考伪 GT 标定（参考绿框≈亮带外接 0.91×w/0.94×h；当前 pred/GT≈1.05×1.00，与参考语义基本一致）；物理尺度仍需真实相机内参与人工 GT 标定，PnP 默认 112.4×99.6 mm（可参数化 111×96）。
-6. **仿真域**：默认 shader 过曝（domain-shift）；native 更接近实拍但更暗，C++ 版 native 召回仍低（仅单场景验证）；软渲染 1–2 fps 使自瞄命中率被延迟限制。
-7. **旧模式回归**：C++ 默认 `new_armor_mode=false`，旧检测/PnP/参数未改，构建通过；但未在本次改后完整重跑旧四板/前哨站实车/仿真回归（建议合并前用原 `outpost_mode:true` 配置跑一次）。
-8. **参考指标不可直接复算**：B 站 99.69%/0.75 px 基于作者 32 块手工标注 720p 板，未开源/未公开数据集；我们以参考视频自身 overlay 抽出的 480p 伪 GT 做补充回归，数值不可与 0.75 px 直接对比。
+1. **编号 1↔7 混淆**：detector 在斜视侧板/远帧仍会混淆（实拍全片 27/1542，前板稳定）；ROS 自瞄已改为按几何匹配、编号仅多数投票显示，因此不再因误读丢锁；纯检测场景仍需时序投票。
+2. **检测器全量域**：default 全量 primary 84.4%、FP=28（1.3/1.8 m 近距粘连与 7.3 m 极限）；native 全量仅 40.2%（JPEG 色度模糊 + 远距/侧板）；`n4_red_tilt25`、`n4_blue_static_29deg` 仍漏；`whiteness25` 检出但编号空。全量 FP 场景下的 tracker 鲁棒性尚未覆盖。
+3. **小目标/远距**：仿真 ≥5.8 m、参考 480p <30 px、实拍 10 s 远处漏检或降级；7.3 m 基本不可用。
+4. **极端斜视**：yaw≳65–70° 主动丢弃防 FP；×2 侧板 recall 低。
+5. **自瞄低帧率/离群**：首锁依赖 0.7 s warmup；一次并行负载下（detector 3–5 fps）跟踪率仅 26%、20 发 15 中；n7_red 2 次重锁。后续可加多帧初始化/圆拟合与检测端时序投票。
+6. **弹道模型近似**：`calcBallisticPitch` 以云台枢轴为原点、未扣枪口前伸 0.48 m；3.8 m 实测 100%（命中点 z≈0.83，板中心 0.80）；真实弹丸有空气阻力/初速标定，实车需重标 `shoot_speed` 与枪口偏移。
+7. **帧率/实时性**：仿真软渲染相机 5–11 fps 限制检测 3.3–7.0 Hz（tracker 目标发布仍 84–88 Hz）；实拍 4K C++ 检测 59–62 ms/帧（~10 fps），4K60 不实时，建议 1080p/ROI/下采样。
+8. **实拍角点尺度**：参考伪 GT 经验收缩（0.90/0.94）；物理尺度需真实相机内参与人工 GT 标定；PnP 默认 112.4×99.6 mm（可参数化 111×96）。
+9. **官方尺寸核对发现**：仿真把 111×96（有效检测区）当物理内框开口，可见灯环约 111.8×97.4 vs GT 112.4×99.6 → PnP 距离偏大约 2.2%（详见 §4b）；未修改 `~/RM_auto_aim_sim`。
+10. **旧模式**：旧四板 41.9%、旧前哨站 25 s 23.9%（0 号板 0 中）属旧管线/旧参数水平（旧检测器 ~7 fps、无弹道补偿、旧前哨站算法），非本次引入；10 s 短测未完成方向锁定。新路径默认 `new_armor_mode:false`，旧四板/前哨站逻辑与参数未改。
+11. **参考指标不可直接复算**：B 站 99.69%/0.75 px 基于作者 32 块手工标注 720p 板，未开源/未公开数据集；我们以参考视频 overlay 抽出的 480p 伪 GT 做补充回归，数值不可与 0.75 px 直接对比。
 
 ---
 
@@ -196,6 +210,20 @@ cd tools/new_armor/research && python3 eval_ref.py
 # 3) 仿真 GT 评测（见 §2.2）；自瞄（见 §2.2）
 # 4) C++ 构建 + 离线检测 + 自瞄视频 + ROS 自瞄（见 §2.1 / §2.3 / ros/README.md）
 #    自瞄视频：new_armor_aim_video --input ... --output tools/new_armor/demo/rm_pick_test_aim_720p.mp4 --stride 2
+
+# 5) C++ 检测器仿真评测（默认外观 minimal；全量/native 见 ros/README.md §6.2）
+cd tools/new_armor && python3 ros/eval_sim_cpp.py --data-root sim/data/minimal \
+  --out ros/eval_sim_cpp_minimal_final.json
+
+# 6) C++ 自瞄仿真闭环（真实 MuJoCo + 私有 Xvfb；默认 overlay 关）
+cd tools/new_armor/sim
+./run_autoaim.sh --mode cxx --scenario n3_blue_2.8m --seconds 12 --out /tmp/na_28
+./run_autoaim.sh --mode cxx --scenario n3_blue_3.8m --seconds 12 --out /tmp/na_38
+./run_autoaim.sh --mode cxx --scenario n3_blue_1.3m --seconds 12 --out /tmp/na_13
+./run_autoaim.sh --mode cxx --scenario n7_red_2.8m  --seconds 12 --out /tmp/na_n7
+# 旧模式回归（旧四板 / 旧前哨站）
+./run_autoaim.sh --mode cxx --scenario old_armor_n3_blue_2.8m --seconds 10 --out /tmp/na_old_armor
+./run_autoaim.sh --mode cxx --scenario old_outpost_red --seconds 25 --out /tmp/na_old_outpost
 ```
 
 环境备注：无需 GPU（本机 nvidia 驱动不匹配，仿真用私有 Xvfb + Mesa llvmpipe）；`~/RM_auto_aim_sim` 仓库未改动。

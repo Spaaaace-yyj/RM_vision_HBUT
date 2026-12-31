@@ -22,6 +22,30 @@ ArmorTrackerNode::ArmorTrackerNode(const rclcpp::NodeOptions & options)
   tracker_ = std::make_unique<Tracker>(max_match_distance, max_match_yaw_diff);
   tracker_->tracking_thres = this->declare_parameter("tracker.tracking_thres", 5);
   lost_time_thres_ = this->declare_parameter("tracker.lost_time_thres", 0.3);
+  base_max_match_distance_ = max_match_distance;
+  base_max_match_yaw_diff_ = max_match_yaw_diff;
+  base_tracking_thres_ = tracker_->tracking_thres;
+
+  // ===== 2027 新装甲（点阵屏）跟踪参数 =====
+  // 默认 new_armor_mode=false：旧四板/前哨站行为不变；仿真里勾选 NEW ARMOR 时
+  // 由 /sim/new_armor_enabled（latched）自动切到新装甲跟踪；实车可设 new_armor_mode:=true。
+  new_armor_mode_ = this->declare_parameter("new_armor_mode", false);
+  new_armor_match_distance_ = this->declare_parameter("new_armor.max_match_distance", 0.40);
+  new_armor_match_yaw_diff_ = this->declare_parameter("new_armor.max_match_yaw_diff", 1.2);
+  new_armor_tracking_thres_ = this->declare_parameter("new_armor.tracking_thres", 1);
+  new_armor_lost_time_thres_ = this->declare_parameter("new_armor.lost_time_thres", 0.8);
+  new_armor_fixed_radius_ = this->declare_parameter("new_armor.fixed_radius", 0.2);
+  new_armor_r_azimuth_ = this->declare_parameter("new_armor.ekf.r_azimuth", 3e-4);
+  new_armor_r_pitch_ = this->declare_parameter("new_armor.ekf.r_pitch", 5e-4);
+  new_armor_r_distance_base_ = this->declare_parameter("new_armor.ekf.r_distance_base", 0.05);
+  new_armor_r_yaw_base_ = this->declare_parameter("new_armor.ekf.r_yaw_base", 0.03);
+  new_armor_robust_range_gate_ = this->declare_parameter("new_armor.robust.range_gate", 0.20);
+  new_armor_robust_yaw_gate_ = this->declare_parameter("new_armor.robust.yaw_gate", 0.50);
+  new_armor_robust_pos_gate_ = this->declare_parameter("new_armor.robust.pos_gate", 0.15);
+  new_armor_robust_lateral_gate_ = this->declare_parameter("new_armor.robust.lateral_gate", 0.15);
+  new_armor_min_detect_time_ = this->declare_parameter("new_armor.min_detect_time", 0.7);
+  new_armor_q_xyz_ = this->declare_parameter("new_armor.ekf.sigma2_q_xyz", -1.0);
+  new_armor_q_yaw_ = this->declare_parameter("new_armor.ekf.sigma2_q_yaw", -1.0);
 
   // 前哨站专用跟踪器（三块不同高度装甲板绕同一竖直轴旋转）
   // 常驻创建：运行中可跟随仿真器靶标开关切换，无需重启节点。
@@ -37,6 +61,7 @@ ArmorTrackerNode::ArmorTrackerNode(const rclcpp::NodeOptions & options)
   // ===== 跟随仿真器靶标开关（与 detector 同一套规则）=====
   sim_armor_enabled_ = !outpost_mode_;
   sim_outpost_enabled_ = outpost_mode_;
+  sim_new_armor_enabled_ = new_armor_mode_;
   {
     const auto sim_qos = rclcpp::QoS(rclcpp::KeepLast(1)).transient_local().reliable();
     sim_armor_sub_ = this->create_subscription<std_msgs::msg::Bool>(
@@ -51,6 +76,12 @@ ArmorTrackerNode::ArmorTrackerNode(const rclcpp::NodeOptions & options)
         sim_outpost_enabled_ = msg->data;
         applyTargetMode(sim_armor_enabled_, sim_outpost_enabled_);
       });
+    sim_new_armor_sub_ = this->create_subscription<std_msgs::msg::Bool>(
+      "/sim/new_armor_enabled", sim_qos,
+      [this](const std_msgs::msg::Bool::SharedPtr msg) {
+        sim_new_armor_enabled_ = msg->data;
+        applyTargetMode(sim_armor_enabled_, sim_outpost_enabled_);
+      });
   }
   param_callback_handle_ = this->add_on_set_parameters_callback(
     [this](const std::vector<rclcpp::Parameter> & params) {
@@ -63,10 +94,21 @@ ArmorTrackerNode::ArmorTrackerNode(const rclcpp::NodeOptions & options)
                       outpost_heavy_mode_ ? "ON" : "OFF");
           continue;
         }
+        if (p.get_name() == "new_armor_mode") {
+          const bool want = p.as_bool();
+          if (want == new_armor_mode_) continue;
+          new_armor_mode_ = want;
+          if (want) outpost_mode_ = false;
+          applyNewArmorMode(want);
+          RCLCPP_INFO(this->get_logger(), "跟踪模式手动切换为 %s",
+                      new_armor_mode_ ? "NEW_ARMOR" : (outpost_mode_ ? "OUTPOST" : "ARMOR"));
+          continue;
+        }
         if (p.get_name() != "outpost_mode") continue;
         const bool want = p.as_bool();
         if (want == outpost_mode_) continue;
         outpost_mode_ = want;
+        if (want) new_armor_mode_ = false;
         RCLCPP_INFO(this->get_logger(), "跟踪模式手动切换为 %s",
                     want ? "OUTPOST" : "ARMOR");
       }
@@ -119,6 +161,8 @@ ArmorTrackerNode::ArmorTrackerNode(const rclcpp::NodeOptions & options)
   // update_Q - process noise covariance matrix
   s2qxyz_ = declare_parameter("ekf.sigma2_q_xyz", 100.0);
   s2qyaw_ = declare_parameter("ekf.sigma2_q_yaw", 400.0);
+  base_s2qxyz_ = s2qxyz_;
+  base_s2qyaw_ = s2qyaw_;
 
   // 前哨站跟踪器同样使用 CV 过程噪声（之前漏了这步，
   // 导致圆心/yaw 估计抖动极大、云台按错误 yaw 追板越追越偏）
@@ -239,27 +283,87 @@ ArmorTrackerNode::ArmorTrackerNode(const rclcpp::NodeOptions & options)
   // 这里按一百赫兹，用仿真时间算步长，仿真慢于实时也不会偏。
   outpost_timer_ = this->create_wall_timer(
     std::chrono::milliseconds(10), [this]() { outpostTimerCallback(); });
+
+  // 初始模式：new_armor_mode=true（实车/launch 指定）时启用新装甲跟踪
+  if (new_armor_mode_) {
+    applyNewArmorMode(true);
+    RCLCPP_INFO(this->get_logger(), "新装甲跟踪模式已启用（new_armor_mode=true）");
+  }
 }
 
 // 跟随仿真器靶标开关：只有"恰好勾选一个"时才切换模式。
 // 两个都勾（场景里同时有四板和前哨站）或都不勾时保持原模式。
 void ArmorTrackerNode::applyTargetMode(bool armor_on, bool outpost_on)
 {
+  // 2027 新装甲优先：仿真里勾 NEW ARMOR 时 /sim/armor_enabled 同样为 true，
+  // 必须先看 /sim/new_armor_enabled（与 detector 的规则一致）。
+  if (sim_new_armor_enabled_) {
+    if (armor_on && outpost_on) {
+      RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 5000,
+                           "NEW ARMOR 与旧 ARMOR/OUTPOST 同时启用，优先使用新装甲跟踪");
+    }
+    if (new_armor_mode_ && !outpost_mode_) return;
+    new_armor_mode_ = true;
+    outpost_mode_ = false;
+    applyNewArmorMode(true);
+    this->set_parameter(rclcpp::Parameter("outpost_mode", false));
+    this->set_parameter(rclcpp::Parameter("new_armor_mode", true));
+    RCLCPP_INFO(this->get_logger(), "跟踪模式已切换为 NEW_ARMOR（跟随仿真器靶标开关）");
+    return;
+  }
+
   if (armor_on == outpost_on) {
     if (armor_on) {
       RCLCPP_WARN(this->get_logger(),
                   "ARMOR 与 OUTPOST 同时启用，跟踪模式保持不变（%s）",
-                  outpost_mode_ ? "OUTPOST" : "ARMOR");
+                  new_armor_mode_ ? "NEW_ARMOR" : (outpost_mode_ ? "OUTPOST" : "ARMOR"));
     }
     return;
   }
   const bool want_outpost = outpost_on;
-  if (want_outpost == outpost_mode_) return;
+  if (want_outpost == outpost_mode_ && !new_armor_mode_) return;
+  const bool was_new = new_armor_mode_;
+  new_armor_mode_ = false;
   outpost_mode_ = want_outpost;
+  if (was_new) applyNewArmorMode(false);
   // 同步刷新参数存储，这样 ros2 param get 看到的就是真实生效的模式
   this->set_parameter(rclcpp::Parameter("outpost_mode", want_outpost));
+  this->set_parameter(rclcpp::Parameter("new_armor_mode", false));
   RCLCPP_INFO(this->get_logger(), "跟踪模式已切换为 %s（跟随仿真器靶标开关）",
               want_outpost ? "OUTPOST" : "ARMOR");
+}
+
+// 应用/回退新装甲跟踪配置。两种模式共用同一个 Tracker 实例，切换时重置状态机，
+// 下一帧检测重新 init（不会把旧模式的跟踪状态带进新目标）。
+void ArmorTrackerNode::applyNewArmorMode(bool on)
+{
+  if (!tracker_) return;
+  if (on) {
+    tracker_->setNewArmorMode(true);
+    tracker_->setMatchParams(new_armor_match_distance_, new_armor_match_yaw_diff_);
+    tracker_->tracking_thres = new_armor_tracking_thres_;
+    tracker_->setNewArmorFixedRadius(new_armor_fixed_radius_);
+    tracker_->setNewArmorNoise(
+      new_armor_r_azimuth_, new_armor_r_pitch_, new_armor_r_distance_base_,
+      new_armor_r_yaw_base_);
+    tracker_->setNewArmorRobustGates(new_armor_robust_range_gate_, new_armor_robust_yaw_gate_);
+    tracker_->setNewArmorPosGate(new_armor_robust_pos_gate_);
+    tracker_->setNewArmorLateralGate(new_armor_robust_lateral_gate_);
+    tracker_->setNewArmorMinDetectTime(new_armor_min_detect_time_);
+    if (new_armor_q_xyz_ > 0.0) s2qxyz_ = new_armor_q_xyz_;
+    if (new_armor_q_yaw_ > 0.0) s2qyaw_ = new_armor_q_yaw_;
+  } else {
+    tracker_->setNewArmorMode(false);
+    tracker_->setMatchParams(base_max_match_distance_, base_max_match_yaw_diff_);
+    tracker_->tracking_thres = base_tracking_thres_;
+    tracker_->setNewArmorFixedRadius(-1.0);
+    const MeasurementNoiseParams def;
+    tracker_->setNewArmorNoise(
+      def.r_azimuth, def.r_pitch, def.r_distance_base, def.r_yaw_base);
+    s2qxyz_ = base_s2qxyz_;
+    s2qyaw_ = base_s2qyaw_;
+  }
+  tracker_->reset();
 }
 
 void ArmorTrackerNode::armorsCallback(const auto_aim_interfaces::msg::Armors::SharedPtr armors_msg)
@@ -299,6 +403,47 @@ void ArmorTrackerNode::armorsCallback(const auto_aim_interfaces::msg::Armors::Sh
   rclcpp::Time time = armors_msg->header.stamp;
   target_msg.header.stamp = time;
   target_msg.header.frame_id = target_frame_;
+
+  // ===== 2027 新装甲路径：检测回调只做 EKF 融合，发布交给固定频率定时器 =====
+  // 检测只有 5-10 fps 且图像延迟 0.2-0.3 s，若目标只在检测帧发布，云台会在两帧
+  // 之间拿旧瞄准点连射（板已经转走）。定时器把 EKF 状态外推到当前时刻再发布。
+  if (new_armor_mode_ && tracker_) {
+    if (tracker_->tracker_state == Tracker::LOST) {
+      if (!armors_msg->armors.empty()) {
+        tracker_->init(armors_msg);
+      }
+      last_time_ = time;
+      last_armor_stamp_sec_ = time.seconds();
+      return;
+    }
+    dt_ = std::max((time - last_time_).seconds(), 1e-3);
+    tracker_->lost_thres =
+      std::max(1, static_cast<int>(new_armor_lost_time_thres_ / dt_));
+    tracker_->current_dt_ = dt_;
+    tracker_->update(armors_msg);
+
+    info_msg.position_diff = tracker_->info_position_diff;
+    info_msg.yaw_diff = (tracker_->info_yaw_diff) * (180 / M_PI);
+    info_msg.position.x = tracker_->tracked_armor.pose.position.x;
+    info_msg.position.y = tracker_->tracked_armor.pose.position.y;
+    info_msg.position.z = tracker_->tracked_armor.pose.position.z;
+    info_msg.yaw = tracker_->measurement.size() >= 4
+                     ? (tracker_->measurement(3)) * (180 / M_PI) : 0.0;
+    info_pub_->publish(info_msg);
+
+    if (!tracker_->last_match_ok && !armors_msg->armors.empty()) {
+      RCLCPP_WARN_THROTTLE(
+        this->get_logger(), *this->get_clock(), 1000,
+        "新装甲未匹配(几何): armors=%d best_pos_diff=%.3f m best_yaw_diff=%.3f rad "
+        "gate=(%.2f m, %.2f rad) state=%d",
+        tracker_->last_candidate_num, tracker_->last_best_pos_diff,
+        tracker_->last_best_yaw_diff, new_armor_match_distance_,
+        new_armor_match_yaw_diff_, static_cast<int>(tracker_->tracker_state));
+    }
+    last_time_ = time;
+    last_armor_stamp_sec_ = time.seconds();
+    return;
+  }
 
   // ===== 前哨站路径：使用专用 OutpostTracker（三块不同高度板）=====
   if (outpost_mode_ && outpost_tracker_) {
@@ -381,6 +526,10 @@ void ArmorTrackerNode::armorsCallback(const auto_aim_interfaces::msg::Armors::Sh
 
 void ArmorTrackerNode::outpostTimerCallback()
 {
+  if (new_armor_mode_ && tracker_) {
+    newArmorTimerCallback();
+    return;
+  }
   if (!outpost_mode_ || !outpost_tracker_) {
     return;
   }
@@ -432,6 +581,59 @@ void ArmorTrackerNode::outpostTimerCallback()
 
   // 标记降到三十赫兹。目标消息要一百赫兹给云台算提前量，但 marker 只是给人看的，
   // 一百赫兹发 RViz 会明显拖。注意不能影响上面的目标发布。
+  if (++marker_tick_ % 3 == 0) {
+    publishMarkers(target_msg);
+  }
+}
+
+// 新装甲固定频率发布：EKF 状态在 last_time_（最近检测帧的图像时间戳），
+// 这里用常速度模型外推到 now 再发，补偿检测间隔 + 图像/处理延迟。
+// 目标 100 Hz，云台侧拿到的是"当前时刻"的目标状态，再按自身弹道解算做提前量。
+void ArmorTrackerNode::newArmorTimerCallback()
+{
+  const rclcpp::Time now = this->now();
+  auto_aim_interfaces::msg::Target target_msg;
+  target_msg.header.stamp = now;
+  target_msg.header.frame_id = target_frame_;
+  target_msg.new_armor = true;
+
+  // 注意：header 里的时间戳直接构造 rclcpp::Time 是 SYSTEM 时钟类型，不能和
+  // use_sim_time 下的 now()（ROS 时钟）相减；用秒值相减避免时钟类型冲突。
+  const double now_sec = now.seconds();
+  const double age = last_armor_stamp_sec_ > 0.0 ? (now_sec - last_armor_stamp_sec_) : 1e9;
+
+  // 检测彻底断流（没有新的 Armors 消息）时主动判丢，避免拿很旧的预测继续开火
+  if (tracker_->tracker_state != Tracker::LOST && age > new_armor_lost_time_thres_) {
+    tracker_->tracker_state = Tracker::LOST;
+  }
+
+  if (tracker_->tracker_state == Tracker::TRACKING ||
+    tracker_->tracker_state == Tracker::TEMP_LOST)
+  {
+    const auto & state = tracker_->target_state;
+    const double ext = std::clamp(age, 0.0, 1.0);
+    target_msg.tracking = true;
+    target_msg.id = tracker_->tracked_id;
+    target_msg.armors_num = static_cast<int>(tracker_->tracked_armors_num);
+    target_msg.position.x = state(0) + state(1) * ext;
+    target_msg.velocity.x = state(1);
+    target_msg.position.y = state(2) + state(3) * ext;
+    target_msg.velocity.y = state(3);
+    target_msg.position.z = state(4) + state(5) * ext;
+    target_msg.velocity.z = state(5);
+    target_msg.yaw = limitRad(state(6) + state(7) * ext);
+    target_msg.v_yaw = state(7);
+    target_msg.radius_1 = state(8);
+    target_msg.radius_2 = state(8) + state(9);
+    target_msg.dz = state(10);
+    target_msg.dz_list = {0.0, target_msg.dz, 0.0, target_msg.dz};
+    target_msg.type = tracker_->tracked_armor.type;
+  } else {
+    target_msg.tracking = false;
+    target_msg.armors_num = 0;
+  }
+
+  target_pub_->publish(target_msg);
   if (++marker_tick_ % 3 == 0) {
     publishMarkers(target_msg);
   }

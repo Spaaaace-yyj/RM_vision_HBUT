@@ -1,0 +1,20 @@
+[autoaim] mode=cxx scenario=old_outpost_red seconds=10 domain=87 display=:97 out=/tmp/final_old_outpost_red
+[autoaim] simulator pid=126587 (duration 19.0s)
+[autoaim] bringup pid=126612: ros2 launch bringup armor_launch.py use_mujoco:=True use_sim_time:=True tracker_overlay_debug:=False
+---- driver log (tail) ----
+[INFO] [1798715791.730203653] [new_armor_self_aim]: watching /tracker/target (auto_aim_interfaces/msg/Target)
+[INFO] [1798715791.730756082] [new_armor_self_aim]: watching /gimbal/yaw (std_msgs/msg/Float64)
+[INFO] [1798715791.731192200] [new_armor_self_aim]: watching /gimbal/pitch (std_msgs/msg/Float64)
+[INFO] [1798715791.731621281] [new_armor_self_aim]: watching /sim/armor_hit_count (std_msgs/msg/UInt64)
+[INFO] [1798715791.731991711] [new_armor_self_aim]: watching /sim/armor_hit_rate (std_msgs/msg/Float64)
+
+=== self_aim report ===
+source=monitor scenario=old_outpost_red sim_time=10.63s frames=67
+stats: shots=0 hits=0 hit_rate=0 new_armor_plate_hits=[0, 0, 0, 0]
+projectile_hit events=0 by_type={} new_armor_hits=0 by_plate={}
+watched topic counts: {'/gimbal/yaw': 1328, '/gimbal/pitch': 1329, '/sim/armor_hit_count': 1328, '/sim/armor_hit_rate': 1328, '/detector/armors': 53, '/tracker/target': 823}
+tracker: msgs=823 tracking=0 ratio=0.0 after_lock=None lost_events=0 gaps=None ids={'': 823} rate=82.3Hz age=None
+detector: msgs=53 empty=19 rate=5.3Hz age={'mean': 131.4245283018871, 'p90': 146.00000000000034, 'max': 160.50000000000074, 'n': 53}
+-> /tmp/final_old_outpost_red/report.json
+[autoaim] report: /tmp/final_old_outpost_red/report.json
+[autoaim] done -> /tmp/final_old_outpost_red

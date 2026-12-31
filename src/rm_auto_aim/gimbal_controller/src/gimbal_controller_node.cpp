@@ -44,6 +44,11 @@ GimbalControllerNode::GimbalControllerNode() : Node("GimbalControllerNode")
     // 前哨站模式：三块装甲板绕同一竖直轴旋转、高度各不相同。
     // 该模式下按板序号给每块板加固定的高度偏移（仿真实测值）。
     outpost_mode_ = declare_parameter("outpost_mode", false);
+    // ===== 2027 新装甲（点阵屏）自瞄参数（默认不影响旧四板/前哨站）=====
+    new_armor_mode_ = declare_parameter("new_armor_mode", false);
+    new_armor_ballistic_pitch_ = declare_parameter("new_armor.ballistic_pitch", true);
+    new_armor_extra_delay_ = declare_parameter("new_armor.extra_delay", 0.0);
+    new_armor_max_stamp_age_ = declare_parameter("new_armor.max_stamp_age", 0.5);
     // 前哨站模式下强制关闭 MPC：MPC 追的是"装甲板轨迹"，前哨站板会转到背面，
     // 云台会被一路带跑到看不见目标的地方。四板靶标仍走 MPC。
     if (outpost_mode_)
@@ -349,6 +354,17 @@ GimbalControllerNode::AimReference GimbalControllerNode::calcAimReferenceAtTime(
 
     ref.yaw = -std::atan2(y, x);
     ref.pitch = std::atan2(z, std::sqrt(x * x + y * y));
+    if (new_armor_active_ && new_armor_ballistic_pitch_)
+    {
+        // 新装甲：按弹道方程补偿下坠（云台枢轴为原点，未扣枪口前伸 0.48m）。
+        // 旧四板/前哨站保持原逻辑（is_pitch_gain_ + pitch_gain_factor），不受影响。
+        const auto bp = calcBallisticPitch(
+            shoot_speed_, std::sqrt(x * x + y * y), z);
+        if (bp.success)
+        {
+            ref.pitch = bp.pitch;
+        }
+    }
     ref.x = x;
     ref.y = y;
     ref.z = z;
@@ -488,6 +504,27 @@ void GimbalControllerNode::TargetCallback(auto_aim_interfaces::msg::Target::Shar
     double v_yaw = msg->v_yaw;
     double armor_witch = msg->type == "large" ? 0.225 : 0.135;
     size_t a_n = msg->armors_num;
+    // ===== 2027 新装甲（点阵屏）：按 Target.new_armor 自动启用 =====
+    // 1) 未锁定/目标过期时立即停火并保持当前瞄准（避免拿旧目标连射）；
+    // 2) 用时间戳年龄补偿检测/传输延迟，瞄准弹丸到达时刻的板位置。
+    const bool is_new_armor = msg->new_armor || new_armor_mode_;
+    new_armor_active_ = is_new_armor;
+    double target_age = 0.0;
+    if (is_new_armor) {
+        // 用与 now() 相同的时钟类型构造 stamp（仿真 use_sim_time 下是 ROS 时钟）
+        const rclcpp::Time stamp(msg->header.stamp, this->now().get_clock_type());
+        target_age = (this->now() - stamp).seconds();
+        if (!msg->tracking || a_n == 0 || target_age > new_armor_max_stamp_age_) {
+            send_is_fire = 0.0;
+            hold_fire_ = true;
+            std_msgs::msg::Bool stop_fire;
+            stop_fire.data = false;
+            sim_fire_pub_->publish(stop_fire);
+            return;
+        }
+        hold_fire_ = false;
+        target_age = std::clamp(target_age, 0.0, new_armor_max_stamp_age_);
+    }
     // if (!msg->tracking) lock_armor_idx_ = -1;
 
     // 前哨站没锁定的时候不许瞄、不许开火。
@@ -613,6 +650,12 @@ void GimbalControllerNode::TargetCallback(auto_aim_interfaces::msg::Target::Shar
 
         // 整车角度预测，子弹飞行时间加上发单延迟
         double delay_spin = shoot_delay_spin_ + bullet_pitch_result.fly_time;
+        if (is_new_armor) {
+            // tracker 已把状态外推到 header.stamp；这里补上消息年龄 + 弹道飞行时间，
+            // 瞄的是"弹丸到达时刻"的装甲板位置。
+            delay_translation += target_age + new_armor_extra_delay_;
+            delay_spin += target_age + new_armor_extra_delay_;
+        }
         double yaw_pre = yaw + angular_v_c.z * delay_spin;
 
         //装甲板坐标预测
@@ -739,7 +782,10 @@ void GimbalControllerNode::TargetCallback(auto_aim_interfaces::msg::Target::Shar
                                                                      points_a[index].x * points_a[index].x + points_a[
                                                                          index].y * points_a[index].y),
                                                                  points_a[index].z);
-        if (bullet_pitch_send.success && is_pitch_gain_)
+        // 新装甲路径总是启用弹道下坠补偿（旧四板默认 is_pitch_gain=false 保持原行为）：
+        // 无补偿时 2.8m 偏移约 4cm 仍在板内，3.8m 下坠超过板半高会全脱靶（实测 0/46）。
+        // 注意 calcBallisticPitch 以云台枢轴为原点（未扣枪口前伸 0.48m），远距略偏保守但落在板内。
+        if (bullet_pitch_send.success && (is_pitch_gain_ || (is_new_armor && new_armor_ballistic_pitch_)))
         {
             send_pitch = bullet_pitch_send.pitch;
         }
@@ -868,18 +914,29 @@ void GimbalControllerNode::TargetCallback(auto_aim_interfaces::msg::Target::Shar
         }
         else
         {
-            RCLCPP_WARN_THROTTLE(
-                this->get_logger(),
-                *this->get_clock(),
-                500,
-                "[MPC SKIP] enable=%d yaw_mpc=%d pitch_mpc=%d trajectory_ready=%d yaw_size=%ld pitch_size=%ld horizon=%d",
-                mpc_enable_,
-                static_cast<bool>(yaw_mpc_),
-                static_cast<bool>(pitch_mpc_),
-                trajectory_ready,
-                yaw_ref_relative.size(),
-                pitch_ref.size(),
-                mpc_horizon_);
+            // 新装甲路径默认关闭 MPC（固定频率外推 + 弹道解算），不要每 0.5 s 刷 WARN
+            if (is_new_armor) {
+                RCLCPP_DEBUG_THROTTLE(
+                    this->get_logger(),
+                    *this->get_clock(),
+                    5000,
+                    "[MPC SKIP] enable=%d trajectory_ready=%d",
+                    mpc_enable_,
+                    trajectory_ready);
+            } else {
+                RCLCPP_WARN_THROTTLE(
+                    this->get_logger(),
+                    *this->get_clock(),
+                    500,
+                    "[MPC SKIP] enable=%d yaw_mpc=%d pitch_mpc=%d trajectory_ready=%d yaw_size=%ld pitch_size=%ld horizon=%d",
+                    mpc_enable_,
+                    static_cast<bool>(yaw_mpc_),
+                    static_cast<bool>(pitch_mpc_),
+                    trajectory_ready,
+                    yaw_ref_relative.size(),
+                    pitch_ref.size(),
+                    mpc_horizon_);
+            }
         }
 
         debug_msg.pitch_send = send_pitch;

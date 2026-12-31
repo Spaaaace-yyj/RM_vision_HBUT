@@ -1,0 +1,32 @@
+== mesh envelopes (mm) ==
+new_armor_housing.obj    x[-5.00,5.20] y[-70.50,70.50] z[-62.50,73.50] w=141.00 h=136.00 verts=816
+new_armor_screen.obj     x[2.00,2.50] y[-55.80,55.80] z[-48.30,48.30] w=111.60 h=96.60 verts=96
+new_armor_leds_1.obj     x[2.50,3.35] y[-56.20,56.20] z[-49.80,49.80] w=112.40 h=99.60 verts=10368
+new_armor_leds_3.obj     x[2.50,3.35] y[-56.20,56.20] z[-49.80,49.80] w=112.40 h=99.60 verts=11328
+new_armor_leds_4.obj     x[2.50,3.35] y[-56.20,56.20] z[-49.80,49.80] w=112.40 h=99.60 verts=11904
+new_armor_leds_7.obj     x[2.50,3.35] y[-56.20,56.20] z[-49.80,49.80] w=112.40 h=99.60 verts=11040
+
+== LED ring outer envelope (mesh truth) ==
+ring centres: +-54.4 x +-48.0 mm
+base flat radius = 1.95*cos(22.5deg) = 1.802 mm
+mesh LED base envelope = 112.403 x 99.603 mm
+GT ring_outer = 112.4 x 99.6 mm  -> matches mesh LED base envelope (rounding)
+
+== bezel clipping of ring LEDs (mesh opening 111x96 at x=+2.5, rim_inner 116x100 at x=+5) ==
+top/bottom row LED: base flat z=+-49.802, top face flat z=+-49.340
+bevel x at top-face edge z=49.340 is 4.175 > LED x=3.35 -> clipped
+visible limit: bevel x == LED top-face x -> z=48.680 mm -> visible ring height = 97.360 mm
+left/right col LED: base flat y=+-56.202, top face flat y=+-55.740
+visible half-width = 55.955 -> visible ring width = 111.909 mm
+
+== summary ==
+visible ring outer (sim mesh)  = 111.91 x 97.36 mm
+GT ring_outer (sim)            = 112.40 x 99.60 mm
+difference (GT - visible)      = 0.49 mm (0.44%) width, 2.24 mm (2.25%) height
+
+== official fig 3-16 measured steps (raster, 3.126 px/mm) ==
+body (labeled 141x136, 135x125 unlabelled)        133.6 x  124.3 mm
+bezel outer step                                  119.0 x  112.9 mm
+bezel aperture step (un-dimensioned)              115.2 x  102.0 mm
+effective detection area (hatched, 111x96)        111.0 x   96.3 mm
+ring envelope 112.4x99.6 inside aperture 115.2x102.0: margin 1.4 / 1.2 mm per side

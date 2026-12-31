@@ -157,9 +157,19 @@ class SelfAim(Node):
         self.aim_errors = []
         # detector / GT state
         self.target_cfg = None
-        if args.source == "gt":
-            cfg_path = os.path.join(SIM_DIR, "configs", f"{args.scenario}.json")
+        cfg_path = os.path.join(SIM_DIR, "configs", f"{args.scenario}.json")
+        if os.path.exists(cfg_path):
             self.target_cfg = json.load(open(cfg_path))["target"]
+        # 跟踪质量诊断（monitor 模式记录 /tracker/target 与 /detector/armors 的统计）
+        self.mon = dict(
+            armors_msgs=0, armors_empty=0, armors_age=[],
+            target_msgs=0, target_tracking=0, target_age=[], target_ids=collections.Counter(),
+            center_err=[], yaw_err_deg=[], vyaw_err=[], plate_err=[], plate_err_max=[],
+            aim_miss=[], aim_lat=[], aim_rad=[], aim_vert=[],
+            lost_events=0, track_gaps=[], tracking_time=0.0,
+            _prev_trk=False, _first_trk_wall=None, _last_trk_wall=None, _trk_since=None,
+        )
+        self.tracker_f = None
         self.detector = None
         self.aim_plate = None
         self.det_stats = collections.Counter()
@@ -326,6 +336,8 @@ class SelfAim(Node):
                                      lambda msg, t=topic: self.on_watch(t, msg, message_to_ordereddict),
                                      qos)
             self.get_logger().info(f"watching {topic} ({tstr})")
+        if any(t.split(":")[0] == "/tracker/target" for t in topics):
+            self.tracker_f = open(os.path.join(self.out, "tracker.jsonl"), "w")
 
     def on_watch(self, topic, msg, convert):
         self.msg_counts[topic] += 1
@@ -336,6 +348,180 @@ class SelfAim(Node):
         self.watch_last[topic] = dict(wall=time.time(), data=d)
         if len(self.watch_examples[topic]) < 5:
             self.watch_examples[topic].append(d)
+        # ---- 跟踪/检测质量诊断（C++ 闭环）----
+        if topic == "/detector/armors":
+            self.mon["armors_msgs"] += 1
+            if not d.get("armors"):
+                self.mon["armors_empty"] += 1
+            stamp = self._stamp_sec(d)
+            if stamp is not None and self.clock_ns:
+                self.mon["armors_age"].append(self.now_sim() - stamp)
+        elif topic == "/tracker/target":
+            self.mon["target_msgs"] += 1
+            self.mon["target_ids"][str(d.get("id", ""))] += 1
+            trk = bool(d.get("tracking")) and int(d.get("armors_num", 0)) > 0
+            now_w = time.time()
+            prev = self.mon["_prev_trk"]
+            if trk and not prev:
+                if self.mon["_last_trk_wall"] is not None:
+                    gap = now_w - self.mon["_last_trk_wall"]
+                    if gap > 0.15:
+                        self.mon["track_gaps"].append(gap)
+                if self.mon["_first_trk_wall"] is None:
+                    self.mon["_first_trk_wall"] = now_w
+                self.mon["_trk_since"] = now_w
+            if trk:
+                self.mon["_last_trk_wall"] = now_w
+            elif prev:
+                self.mon["lost_events"] += 1
+                if self.mon["_trk_since"] is not None:
+                    self.mon["tracking_time"] += now_w - self.mon["_trk_since"]
+                    self.mon["_trk_since"] = None
+            self.mon["_prev_trk"] = trk
+
+            stamp = self._stamp_sec(d)
+            row = dict(t=(stamp if stamp is not None else self.now_sim()),
+                       wall=now_w, tracking=trk, id=str(d.get("id", "")),
+                       n=int(d.get("armors_num", 0)))
+            if trk:
+                self.mon["target_tracking"] += 1
+                if stamp is None:
+                    stamp = self.now_sim()
+                if self.clock_ns:
+                    self.mon["target_age"].append(self.now_sim() - stamp)
+                errs = self._monitor_target(d, stamp)
+                if errs:
+                    row.update(errs)
+            if self.tracker_f:
+                self.tracker_f.write(json.dumps(row) + "\n")
+
+    # --------------------------------------------------- tracker diagnostics
+    @staticmethod
+    def _stamp_sec(data):
+        try:
+            st = data["header"]["stamp"]
+            return float(st["sec"]) + float(st["nanosec"]) * 1e-9
+        except Exception:
+            return None
+
+    def world_to_odom(self, p_world):
+        """world 坐标 -> 跟踪器/云台使用的 odom 坐标（base_link + [0,0,0.26]）。"""
+        T = self.tf_dyn.get(("world", "base_link"))
+        if T is None:
+            return None
+        R_b = T[:3, :3]
+        p_b = T[:3, 3]
+        return R_b.T @ (np.asarray(p_world, dtype=float) - p_b) - np.array([0.0, 0.0, 0.26])
+
+    def gt_plate_centers_odom(self, t_sim):
+        if not self.target_cfg:
+            return None
+        try:
+            plates = plate_poses(self.target_cfg, t_sim)
+        except Exception:
+            return None
+        out = []
+        for p in plates:
+            q = self.world_to_odom(p["center"])
+            if q is None:
+                return None
+            out.append(q)
+        return out
+
+    def _monitor_target(self, d, t_stamp):
+        """把 /tracker/target 的整车状态与仿真 GT 对比（中心误差/朝向误差/板位置误差）。"""
+        gt = self.gt_plate_centers_odom(t_stamp)
+        if gt is None:
+            return None
+        try:
+            pos = d.get("position", {})
+            center = np.array([float(pos["x"]), float(pos["y"]), float(pos["z"])])
+            yaw = float(d.get("yaw", 0.0))
+            r1 = float(d.get("radius_1", 0.2))
+            r2 = float(d.get("radius_2", 0.2))
+            vyaw = float(d.get("v_yaw", 0.0))
+            n = int(d.get("armors_num", 4))
+            dz = float(d.get("dz", 0.0))
+            dz_list = list(d.get("dz_list", []) or [])
+        except Exception:
+            return
+        if n <= 0:
+            return
+        gt_arr = np.array(gt)
+        gt_center = gt_arr.mean(axis=0)
+        tracked = []
+        for i in range(n):
+            ang = yaw + i * 2.0 * math.pi / n
+            r = r2 if (n == 4 and i % 2 == 1) else r1
+            if i < len(dz_list):
+                z = center[2] + float(dz_list[i])
+            else:
+                z = center[2] + (dz if (n == 4 and i % 2 == 1) else 0.0)
+            tracked.append(np.array([center[0] - r * math.cos(ang),
+                                     center[1] - r * math.sin(ang), z]))
+        self.mon["center_err"].append(float(np.linalg.norm(center - gt_center)))
+        errs = [min(float(np.linalg.norm(tp - g)) for g in gt_arr) for tp in tracked]
+        self.mon["plate_err"].append(sum(errs) / len(errs))
+        self.mon["plate_err_max"].append(max(errs))
+        if self.target_cfg and "speed" in self.target_cfg:
+            self.mon["vyaw_err"].append(abs(vyaw - float(self.target_cfg["speed"])))
+        # 朝向误差（四板对称 -> 取模 pi/2）
+        rad_t = math.atan2(tracked[0][1] - center[1], tracked[0][0] - center[0])
+        rad_gt = [math.atan2(g[1] - gt_center[1], g[0] - gt_center[0]) for g in gt_arr]
+        diff = min((wrap(rad_t - a) for a in rad_gt), key=abs)
+        diff = ((diff + math.pi / 4) % (math.pi / 2)) - math.pi / 4
+        self.mon["yaw_err_deg"].append(math.degrees(diff))
+        # ---- 预测脱靶量：复现控制器的"弹丸到达时刻"瞄准点，与 GT 板位置比较 ----
+        fly = None
+        try:
+            h_ball = center[2] + dz / 2.0
+            res = ballistic_pitch(max(math.hypot(center[0], center[1]) - r1, 0.2),
+                                  h_ball, BULLET_SPEED, GRAVITY)
+            if res is not None:
+                fly = res[0]
+        except Exception:
+            fly = None
+        if fly is None:
+            fly = math.hypot(center[0], center[1]) / BULLET_SPEED
+        msg_age = max(0.0, self.now_sim() - t_stamp)
+        delay = fly + msg_age
+        ayaw = yaw + vyaw * delay
+        c_yaw = math.atan2(center[1], center[0])
+        best_i, best_d, best_ty = 0, 1e9, 0.0
+        for i in range(n):
+            ty = (ayaw + i * 2.0 * math.pi / n) % (2.0 * math.pi)
+            dd = min(abs(ty - c_yaw), abs(ty - (c_yaw + 2.0 * math.pi)))
+            if dd < best_d:
+                best_i, best_d, best_ty = i, dd, ty
+        r_i = r2 if (n == 4 and best_i % 2 == 1) else r1
+        h_off = (float(dz_list[best_i]) if best_i < len(dz_list)
+                 else (dz if (n == 4 and best_i % 2 == 1) else 0.0))
+        ang = ayaw + best_i * 2.0 * math.pi / n
+        pred = np.array([center[0] - r_i * math.cos(ang),
+                         center[1] - r_i * math.sin(ang), center[2] + h_off])
+        gt_imp = self.gt_plate_centers_odom(t_stamp + delay)
+        miss = None
+        if gt_imp is not None:
+            gt_arr2 = np.array(gt_imp)
+            dists = [float(np.linalg.norm(pred - g)) for g in gt_arr2]
+            kbest = int(np.argmin(dists))
+            miss = dists[kbest]
+            gbest = gt_arr2[kbest]
+            dvec = pred - gbest
+            los2 = gbest[:2] / max(1e-6, float(np.linalg.norm(gbest[:2])))
+            lat = float(dvec[0] * (-los2[1]) + dvec[1] * los2[0])
+            rad = float(dvec[0] * los2[0] + dvec[1] * los2[1])
+            self.mon["aim_miss"].append(miss)
+            self.mon["aim_lat"].append(lat)
+            self.mon["aim_rad"].append(rad)
+            self.mon["aim_vert"].append(float(dvec[2]))
+        return dict(center_err_cm=100.0 * float(np.linalg.norm(center - gt_center)),
+                    yaw_err_deg=math.degrees(diff),
+                    plate_err_cm=100.0 * (sum(errs) / len(errs)),
+                    plate_err_max_cm=100.0 * max(errs),
+                    aim_miss_cm=(100.0 * miss if miss is not None else None),
+                    yaw=float(yaw), vyaw=float(vyaw),
+                    pos=[float(center[0]), float(center[1]), float(center[2])])
 
     # ------------------------------------------------------------- geometry
     def camera_pose(self):
@@ -659,10 +845,59 @@ class SelfAim(Node):
             ),
             switches=self.switches,
             target_cfg=self.target_cfg,
+            monitor=self._monitor_summary(),
         )
         # compact stats history for the report: latest hits
         rep["hit_events"] = hits[-50:]
         return rep
+
+    @staticmethod
+    def _stat(vals, q=0.9):
+        """均值/分位数/最大值，空列表返回 None。"""
+        if not vals:
+            return None
+        s = sorted(vals)
+        idx = min(len(s) - 1, max(0, int(round(q * (len(s) - 1)))))
+        return dict(mean=sum(s) / len(s), p90=s[idx], max=s[-1], n=len(s))
+
+    def _monitor_summary(self):
+        m = self.mon
+        dur = max(1e-6, time.time() - self.start_wall)
+        # 结束时刻仍在跟踪则把最后一段也算上
+        onesided = lambda v: [abs(x) for x in v]
+        ms = lambda v: [1000.0 * x for x in v]
+        cm = lambda v: [100.0 * x for x in v]
+        track_time = m["tracking_time"]
+        if m["_trk_since"] is not None:
+            track_time += time.time() - m["_trk_since"]
+        first_track = m["_first_trk_wall"]
+        after_lock = (time.time() - first_track) if first_track is not None else 0.0
+        return dict(
+            armors_msgs=m["armors_msgs"],
+            armors_empty=m["armors_empty"],
+            armors_rate_hz=m["armors_msgs"] / dur,
+            armors_age_ms=self._stat(ms(m["armors_age"])),
+            target_msgs=m["target_msgs"],
+            target_tracking=m["target_tracking"],
+            tracking_ratio=(m["target_tracking"] / m["target_msgs"]) if m["target_msgs"] else None,
+            tracking_time_s=track_time,
+            first_tracking_s=(first_track - self.start_wall) if first_track is not None else None,
+            tracking_ratio_after_lock=(track_time / after_lock) if after_lock > 0.2 else None,
+            lost_events=m["lost_events"],
+            track_gaps_s=self._stat(m["track_gaps"]),
+            target_rate_hz=m["target_msgs"] / dur,
+            target_ids=dict(m["target_ids"]),
+            target_age_ms=self._stat(ms(m["target_age"])),
+            center_err_cm=self._stat(cm(m["center_err"])),
+            aim_miss_cm=self._stat(cm(m["aim_miss"])),
+            aim_lat_cm=self._stat(cm(m["aim_lat"])),
+            aim_rad_cm=self._stat(cm(m["aim_rad"])),
+            aim_vert_cm=self._stat(cm(m["aim_vert"])),
+            yaw_err_deg=self._stat(onesided(m["yaw_err_deg"])),
+            vyaw_err_rad_s=self._stat(onesided(m["vyaw_err"])),
+            plate_err_cm=self._stat(cm(m["plate_err"])),
+            plate_err_max_cm=self._stat(cm(m["plate_err_max"])),
+        )
 
 
 def main():
@@ -713,9 +948,27 @@ def main():
         print(f"detector: {rep['detector_stats']} mean {rep['detector_ms_mean']:.1f} ms")
     if rep["watch"]["counts"]:
         print(f"watched topic counts: {rep['watch']['counts']}")
+    mon = rep.get("monitor") or {}
+    if mon.get("target_msgs"):
+        print(f"tracker: msgs={mon['target_msgs']} tracking={mon['target_tracking']} "
+              f"ratio={mon['tracking_ratio']} after_lock={mon['tracking_ratio_after_lock']} "
+              f"lost_events={mon['lost_events']} gaps={mon.get('track_gaps_s')} "
+              f"ids={mon['target_ids']} "
+              f"rate={mon['target_rate_hz']:.1f}Hz age={mon.get('target_age_ms')}")
+    if mon.get("armors_msgs"):
+        print(f"detector: msgs={mon['armors_msgs']} empty={mon['armors_empty']} "
+              f"rate={mon['armors_rate_hz']:.1f}Hz age={mon.get('armors_age_ms')}")
+    if mon.get("center_err_cm"):
+        print(f"track err: center={mon['center_err_cm']} yaw_deg={mon.get('yaw_err_deg')} "
+              f"vyaw={mon.get('vyaw_err_rad_s')}")
+        print(f"track plate err cm: mean={mon.get('plate_err_cm')} max={mon.get('plate_err_max_cm')}")
+        print(f"predicted aim miss cm: {mon.get('aim_miss_cm')} "
+              f"lat={mon.get('aim_lat_cm')} rad={mon.get('aim_rad_cm')} vert={mon.get('aim_vert_cm')}")
     print(f"-> {os.path.join(args.out, 'report.json')}")
     node.trace_f.close()
     node.hits_f.close()
+    if node.tracker_f:
+        node.tracker_f.close()
     node.destroy_node()
     rclpy.shutdown()
     return 0

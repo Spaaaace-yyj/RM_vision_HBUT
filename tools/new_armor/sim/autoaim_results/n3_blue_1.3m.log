@@ -1,0 +1,20 @@
+[autoaim] mode=cxx scenario=n3_blue_1.3m seconds=10 domain=87 display=:97 out=/tmp/final_n3_blue_1.3m
+[autoaim] simulator pid=125278 (duration 19.0s)
+[autoaim] bringup pid=125304: ros2 launch bringup armor_launch.py use_mujoco:=True use_sim_time:=True tracker_overlay_debug:=False
+---- driver log (tail) ----
+[INFO] [1798715739.349698350] [new_armor_self_aim]: watching /sim/armor_hit_count (std_msgs/msg/UInt64)
+[INFO] [1798715739.350076927] [new_armor_self_aim]: watching /sim/armor_hit_rate (std_msgs/msg/Float64)
+
+=== self_aim report ===
+source=monitor scenario=n3_blue_1.3m sim_time=10.65s frames=62
+stats: shots=41 hits=37 hit_rate=0.902439 new_armor_plate_hits=[7, 7, 11, 12]
+projectile_hit events=41 by_type={'new_armor': 37, 'environment': 4} new_armor_hits=37 by_plate={2: 11, 3: 12, 1: 7, 0: 7}
+watched topic counts: {'/tracker/target': 811, '/gimbal/yaw': 1212, '/gimbal/pitch': 1213, '/sim/armor_hit_count': 1213, '/sim/armor_hit_rate': 1213, '/detector/armors': 58}
+tracker: msgs=811 tracking=572 ratio=0.7053020961775586 after_lock=0.858654552671059 lost_events=1 gaps={'mean': 0.9512171745300293, 'p90': 0.9512171745300293, 'max': 0.9512171745300293, 'n': 1} ids={'': 239, '3': 572} rate=81.1Hz age={'mean': 1.8321678321682813, 'p90': 6.500000000000838, 'max': 8.000000000000895, 'n': 572}
+detector: msgs=58 empty=10 rate=5.8Hz age={'mean': 198.23275862069, 'p90': 225.00000000000054, 'max': 263.0000000000017, 'n': 58}
+track err: center={'mean': 13.4136944714625, 'p90': 46.18884428371779, 'max': 64.88432741446663, 'n': 572} yaw_deg={'mean': 7.8116066434713725, 'p90': 26.386309783934326, 'max': 44.95103515752226, 'n': 572} vyaw={'mean': 0.3083558299046169, 'p90': 1.0842812011954277, 'max': 1.3264975497442117, 'n': 572}
+track plate err cm: mean={'mean': 10.098381730885702, 'p90': 32.68726032431255, 'max': 47.753534361636554, 'n': 572} max={'mean': 14.414590357743457, 'p90': 48.2067633050781, 'max': 65.50398579899101, 'n': 572}
+predicted aim miss cm: {'mean': 6.362987236903854, 'p90': 17.94497104267115, 'max': 27.233662000224996, 'n': 572} lat={'mean': -1.1613170979423455, 'p90': 1.3016254119838406, 'max': 9.99699992590696, 'n': 572} rad={'mean': 2.753649321541008, 'p90': 16.214343620851427, 'max': 20.512175286243213, 'n': 572} vert={'mean': -0.3705866064481241, 'p90': 0.3066601983086295, 'max': 1.1557619146265865, 'n': 572}
+-> /tmp/final_n3_blue_1.3m/report.json
+[autoaim] report: /tmp/final_n3_blue_1.3m/report.json
+[autoaim] done -> /tmp/final_n3_blue_1.3m

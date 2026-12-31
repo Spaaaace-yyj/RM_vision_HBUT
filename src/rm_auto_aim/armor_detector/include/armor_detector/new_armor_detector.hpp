@@ -69,8 +69,21 @@ public:
     // 仿真白点灯环走单应拟合，不使用该修正。
     double resp_scale_corr_x = 0.90;
     double resp_scale_corr_y = 0.94;
-    double white_dot_thres = 140.0; // white 图上的灯珠白点阈值
-    int min_white_dots = 30;        // white 图至少多少个白点才走“白点灯环”拟合
+    // 候选评估正视图外扩系数（避免仿真 native 的紧贴灯环在正视图边缘被裁切）
+    double rect_expand = 1.28;
+    double rect_expand_retry = 1.80;  // 首轮点阵拟合失败时（候选框偏移/裁切）用更大外扩重试
+    // 白点/亮点灯环：自适应阈值 = clamp(rel * p99.5, floor, cap)
+    double white_dot_thres = 140.0; // white 图灯珠阈值上限
+    double dot_white_rel = 0.42;    // white 图自适应阈值比例（× p99.5）
+    double dot_white_min_level = 55.0;
+    double dot_resp_rel = 0.55;     // 暗屏 resp 图自适应阈值比例（× p99.5；JPEG 色度模糊后需更高阈值分离灯珠）
+    double dot_resp_min_level = 20.0;
+    int min_white_dots = 14;        // 至少多少个亮点才走“点阵灯环”拟合
+    double resp_dot_max_bg = 45.0;  // 正视图 resp 背景中位数低于此值才走“暗屏点阵”拟合
+    double dot_match_frac = 0.36;   // 点阵匹配容差 = frac * 当前网格 pitch
+    double dot_match_min_px = 2.2;
+    double dot_match_max_px = 4.2;
+    int dot_refine_iters = 6;
     double min_ring_peak = 45.0;
     double min_ring_coverage = 0.50;
 
@@ -98,6 +111,11 @@ public:
     Armor armor;
     bool accepted = false;
     bool used_white_map = false;
+    bool used_resp_dots = false;
+    int dot_count = 0;
+    int dot_inliers = 0;
+    std::array<cv::Point2f, 4> quad{};  // 精修后的候选四边形（原始图像坐标）
+    double rect_expand_used = 0.0;
     double ring_scale = 1.0;
     double ring_scale_y = 1.0;
     double ring_dx = 0.0;

@@ -1,0 +1,581 @@
+{
+ "source": "monitor",
+ "mode": "cxx",
+ "scenario": "old_outpost_red",
+ "detector": null,
+ "duration_wall": 10.002577781677246,
+ "sim_time": 10.627,
+ "frames_seen": 67,
+ "stats_latest": {
+  "epoch": 1,
+  "shots": 0,
+  "hits": 0,
+  "hit_rate": 0,
+  "plate_hits": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "outpost_plate_hits": [
+   0,
+   0,
+   0
+  ],
+  "rune_hits": 0,
+  "rune_rate": 0,
+  "rune_plate_hits": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "new_armor_plate_hits": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "stats_count": 1345,
+ "shots_from_stats": 0,
+ "hits_from_stats": 0,
+ "hit_rate_from_stats": 0,
+ "stats_new_armor_plate_hits": [
+  0,
+  0,
+  0,
+  0
+ ],
+ "projectile_hit_events": 0,
+ "projectile_hit_by_target_type": {},
+ "new_armor_hits": 0,
+ "new_armor_hits_by_plate": {},
+ "new_armor_hit_rate": null,
+ "aim_errors": {
+  "n": 0,
+  "yaw_deg_mean": null,
+  "pitch_deg_mean": null
+ },
+ "detector_stats": null,
+ "detector_ms_mean": null,
+ "watch": {
+  "counts": {
+   "/gimbal/yaw": 1328,
+   "/gimbal/pitch": 1329,
+   "/sim/armor_hit_count": 1328,
+   "/sim/armor_hit_rate": 1328,
+   "/detector/armors": 53,
+   "/tracker/target": 823
+  },
+  "last": {
+   "/gimbal/yaw": {
+    "wall": 1798715800.5939403,
+    "data": {
+     "data": 0.0
+    }
+   },
+   "/gimbal/pitch": {
+    "wall": 1798715800.593975,
+    "data": {
+     "data": 0.0
+    }
+   },
+   "/sim/armor_hit_count": {
+    "wall": 1798715800.5940108,
+    "data": {
+     "data": 0
+    }
+   },
+   "/sim/armor_hit_rate": {
+    "wall": 1798715800.5940464,
+    "data": {
+     "data": 0.0
+    }
+   },
+   "/detector/armors": {
+    "wall": 1798715800.356337,
+    "data": {
+     "header": {
+      "stamp": {
+       "sec": 10,
+       "nanosec": 249500000
+      },
+      "frame_id": "camera_optical_frame"
+     },
+     "armors": [
+      {
+       "number": "outpost",
+       "type": "small",
+       "distance_to_image_center": 154.31346130371094,
+       "distance_to_camera_center": 0.0,
+       "pose": {
+        "position": {
+         "x": -0.12344933990892003,
+         "y": -0.23765946359249576,
+         "z": 2.7313365326995966
+        },
+        "orientation": {
+         "x": -0.4753684746146995,
+         "y": 0.2669597128389756,
+         "z": 0.5234737943225944,
+         "w": 0.654776688437311
+        }
+       },
+       "yaw_raw": -0.31078845262527466,
+       "yaw_best": 0.3501381278038025,
+       "measurement_covariance": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "new_armor": false
+      }
+     ]
+    }
+   },
+   "/tracker/target": {
+    "wall": 1798715800.5952857,
+    "data": {
+     "header": {
+      "stamp": {
+       "sec": 10,
+       "nanosec": 627000000
+      },
+      "frame_id": "odom"
+     },
+     "tracking": false,
+     "id": "",
+     "armors_num": 0,
+     "type": "",
+     "position": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "velocity": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "yaw": 0.0,
+     "v_yaw": 0.0,
+     "radius_1": 0.0,
+     "radius_2": 0.0,
+     "dz": 0.0,
+     "dz_list": [],
+     "new_armor": false
+    }
+   }
+  },
+  "examples": {
+   "/gimbal/yaw": [
+    {
+     "data": 0.0
+    },
+    {
+     "data": 0.0
+    },
+    {
+     "data": 0.0
+    },
+    {
+     "data": 0.0
+    },
+    {
+     "data": 0.0
+    }
+   ],
+   "/gimbal/pitch": [
+    {
+     "data": 0.0
+    },
+    {
+     "data": 0.0
+    },
+    {
+     "data": 0.0
+    },
+    {
+     "data": 0.0
+    },
+    {
+     "data": 0.0
+    }
+   ],
+   "/sim/armor_hit_count": [
+    {
+     "data": 0
+    },
+    {
+     "data": 0
+    },
+    {
+     "data": 0
+    },
+    {
+     "data": 0
+    },
+    {
+     "data": 0
+    }
+   ],
+   "/sim/armor_hit_rate": [
+    {
+     "data": 0.0
+    },
+    {
+     "data": 0.0
+    },
+    {
+     "data": 0.0
+    },
+    {
+     "data": 0.0
+    },
+    {
+     "data": 0.0
+    }
+   ],
+   "/detector/armors": [
+    {
+     "header": {
+      "stamp": {
+       "sec": 1,
+       "nanosec": 637500000
+      },
+      "frame_id": "camera_optical_frame"
+     },
+     "armors": []
+    },
+    {
+     "header": {
+      "stamp": {
+       "sec": 1,
+       "nanosec": 711500000
+      },
+      "frame_id": "camera_optical_frame"
+     },
+     "armors": []
+    },
+    {
+     "header": {
+      "stamp": {
+       "sec": 1,
+       "nanosec": 778000000
+      },
+      "frame_id": "camera_optical_frame"
+     },
+     "armors": []
+    },
+    {
+     "header": {
+      "stamp": {
+       "sec": 1,
+       "nanosec": 845000000
+      },
+      "frame_id": "camera_optical_frame"
+     },
+     "armors": [
+      {
+       "number": "outpost",
+       "type": "small",
+       "distance_to_image_center": 219.9131317138672,
+       "distance_to_camera_center": 0.0,
+       "pose": {
+        "position": {
+         "x": -0.1780235739017845,
+         "y": -0.36242098225689584,
+         "z": 2.8819980084806014
+        },
+        "orientation": {
+         "x": 0.51131869032559,
+         "y": -0.34968294716963916,
+         "z": 0.4884190791970802,
+         "w": 0.6145907878082417
+        }
+       },
+       "yaw_raw": -0.44903939962387085,
+       "yaw_best": -0.29100996255874634,
+       "measurement_covariance": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "new_armor": false
+      }
+     ]
+    },
+    {
+     "header": {
+      "stamp": {
+       "sec": 1,
+       "nanosec": 924000000
+      },
+      "frame_id": "camera_optical_frame"
+     },
+     "armors": [
+      {
+       "number": "outpost",
+       "type": "small",
+       "distance_to_image_center": 210.50921630859375,
+       "distance_to_camera_center": 0.0,
+       "pose": {
+        "position": {
+         "x": -0.12065797257718848,
+         "y": -0.35493462280331556,
+         "z": 2.7967436744119967
+        },
+        "orientation": {
+         "x": 0.46979076957778915,
+         "y": -0.4159707326755526,
+         "z": 0.5284852247882705,
+         "w": 0.5718114632965694
+        }
+       },
+       "yaw_raw": -0.19445474445819855,
+       "yaw_best": -0.09775032103061676,
+       "measurement_covariance": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "new_armor": false
+      }
+     ]
+    }
+   ],
+   "/tracker/target": [
+    {
+     "header": {
+      "stamp": {
+       "sec": 2,
+       "nanosec": 407000000
+      },
+      "frame_id": "odom"
+     },
+     "tracking": false,
+     "id": "",
+     "armors_num": 0,
+     "type": "",
+     "position": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "velocity": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "yaw": 0.0,
+     "v_yaw": 0.0,
+     "radius_1": 0.0,
+     "radius_2": 0.0,
+     "dz": 0.0,
+     "dz_list": [],
+     "new_armor": false
+    },
+    {
+     "header": {
+      "stamp": {
+       "sec": 2,
+       "nanosec": 413500000
+      },
+      "frame_id": "odom"
+     },
+     "tracking": false,
+     "id": "",
+     "armors_num": 0,
+     "type": "",
+     "position": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "velocity": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "yaw": 0.0,
+     "v_yaw": 0.0,
+     "radius_1": 0.0,
+     "radius_2": 0.0,
+     "dz": 0.0,
+     "dz_list": [],
+     "new_armor": false
+    },
+    {
+     "header": {
+      "stamp": {
+       "sec": 2,
+       "nanosec": 427000000
+      },
+      "frame_id": "odom"
+     },
+     "tracking": false,
+     "id": "",
+     "armors_num": 0,
+     "type": "",
+     "position": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "velocity": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "yaw": 0.0,
+     "v_yaw": 0.0,
+     "radius_1": 0.0,
+     "radius_2": 0.0,
+     "dz": 0.0,
+     "dz_list": [],
+     "new_armor": false
+    },
+    {
+     "header": {
+      "stamp": {
+       "sec": 2,
+       "nanosec": 433500000
+      },
+      "frame_id": "odom"
+     },
+     "tracking": false,
+     "id": "",
+     "armors_num": 0,
+     "type": "",
+     "position": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "velocity": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "yaw": 0.0,
+     "v_yaw": 0.0,
+     "radius_1": 0.0,
+     "radius_2": 0.0,
+     "dz": 0.0,
+     "dz_list": [],
+     "new_armor": false
+    },
+    {
+     "header": {
+      "stamp": {
+       "sec": 2,
+       "nanosec": 447000000
+      },
+      "frame_id": "odom"
+     },
+     "tracking": false,
+     "id": "",
+     "armors_num": 0,
+     "type": "",
+     "position": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "velocity": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "yaw": 0.0,
+     "v_yaw": 0.0,
+     "radius_1": 0.0,
+     "radius_2": 0.0,
+     "dz": 0.0,
+     "dz_list": [],
+     "new_armor": false
+    }
+   ]
+  }
+ },
+ "switches": {
+  "new_armor_enabled": false,
+  "armor_enabled": false
+ },
+ "target_cfg": null,
+ "monitor": {
+  "armors_msgs": 53,
+  "armors_empty": 19,
+  "armors_rate_hz": 5.298625413343368,
+  "armors_age_ms": {
+   "mean": 131.4245283018871,
+   "p90": 146.00000000000034,
+   "max": 160.50000000000074,
+   "n": 53
+  },
+  "target_msgs": 823,
+  "target_tracking": 0,
+  "tracking_ratio": 0.0,
+  "tracking_time_s": 0.0,
+  "first_tracking_s": null,
+  "tracking_ratio_after_lock": null,
+  "lost_events": 0,
+  "track_gaps_s": null,
+  "target_rate_hz": 82.27865500342627,
+  "target_ids": {
+   "": 823
+  },
+  "target_age_ms": null,
+  "center_err_cm": null,
+  "aim_miss_cm": null,
+  "aim_lat_cm": null,
+  "aim_rad_cm": null,
+  "aim_vert_cm": null,
+  "yaw_err_deg": null,
+  "vyaw_err_rad_s": null,
+  "plate_err_cm": null,
+  "plate_err_max_cm": null
+ },
+ "hit_events": []
+}

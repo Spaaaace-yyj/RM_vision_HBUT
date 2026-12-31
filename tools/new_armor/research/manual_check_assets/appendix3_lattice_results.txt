@@ -1,0 +1,13 @@
+photo      LEDs lit ring match digit match extras  pitch px/p pitch mm*
+red 1           109   62/64      44/44        0  42.6/ 43.2      6.53
+red 3           132   64/64      54/54        0  42.7/ 42.9      6.55
+red 4           154   64/64      60/60        0  43.8/ 44.4      6.55
+red 7           176   64/64      51/51        0  44.5/ 46.6      6.64
+blue 1          106   61/64      44/44        0  41.5/ 41.9      6.51
+blue 3          117   63/64      54/54        0  41.4/ 42.1      6.53
+blue 4          123   63/64      60/60        0  41.1/ 41.7      6.53
+blue 7          117   63/64      51/51        0  40.1/ 40.7      6.52
+
+* pitch_mm = fitted LED pitch / body scale (141 mm lug width, 125 mm body height).
+  Photos are close-up product renders; LEDs protrude forward, so ~2% > nominal 6.4 mm is expected.
+  Expected lit LEDs: ring 64 + digit 44/54/60/51 = 108/118/124/115 (see manual Appendix 3).

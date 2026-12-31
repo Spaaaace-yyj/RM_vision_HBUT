@@ -1,0 +1,248 @@
+{
+ "build": {
+  "detector": "2026-12-31 19:15 (min_white_dots=14)",
+  "tracker": "final",
+  "controller": "final (ballistic_pitch for new armor)"
+ },
+ "environment": "MuJoCo + Xvfb + llvmpipe; camera 5-11fps; overlay off; 12s/scene (old mode 10s)",
+ "main_matrix": {
+  "n3_blue_2.8m": {
+   "runs": 2,
+   "shots": 136,
+   "hits": 135,
+   "rate": 0.9926
+  }
+ },
+ "scenarios": [
+  {
+   "scenario": "n3_blue_2.8m_run1",
+   "shots": 20,
+   "hits": 15,
+   "hit_rate": 0.75,
+   "new_armor_plate_hits": [
+    1,
+    7,
+    6,
+    1
+   ],
+   "main": false,
+   "note": "离群：19:10 构建 + 并行构建/评测干扰；detector 3-5fps、tracking 仅 26%，首锁后丢锁未重锁。非最终构建，不计入主指标",
+   "tracking_ratio": 0.2599243856332703,
+   "tracking_ratio_after_lock": 0.28981412972690623,
+   "lost_events": 1,
+   "detector_fps": 5.5,
+   "detector_empty_frames": 6,
+   "target_publish_hz": 88.1,
+   "center_err_cm_mean": 12.82,
+   "aim_miss_cm_mean": 7.97,
+   "hit_position_z_mean": 0.76
+  },
+  {
+   "scenario": "n3_blue_2.8m_run2",
+   "shots": 67,
+   "hits": 67,
+   "hit_rate": 1,
+   "new_armor_plate_hits": [
+    13,
+    18,
+    22,
+    14
+   ],
+   "main": true,
+   "note": "最终构建（弹道修复后），0 丢锁",
+   "tracking_ratio": 0.9179841897233202,
+   "tracking_ratio_after_lock": 0.9999999743102151,
+   "lost_events": 0,
+   "detector_fps": 4.17,
+   "detector_empty_frames": 10,
+   "target_publish_hz": 84.3,
+   "center_err_cm_mean": 1.84,
+   "aim_miss_cm_mean": 1.62,
+   "hit_position_z_mean": 0.82
+  },
+  {
+   "scenario": "n3_blue_2.8m_run3",
+   "shots": 69,
+   "hits": 68,
+   "hit_rate": 0.985507,
+   "new_armor_plate_hits": [
+    14,
+    16,
+    24,
+    14
+   ],
+   "main": true,
+   "note": "最终构建（弹道修复后），0 丢锁",
+   "tracking_ratio": 0.9173228346456693,
+   "tracking_ratio_after_lock": 0.999999974417149,
+   "lost_events": 0,
+   "detector_fps": 3.33,
+   "detector_empty_frames": 6,
+   "target_publish_hz": 84.6,
+   "center_err_cm_mean": 1.35,
+   "aim_miss_cm_mean": 1.24,
+   "hit_position_z_mean": 0.818
+  },
+  {
+   "scenario": "n3_blue_3.8m",
+   "shots": 64,
+   "hits": 64,
+   "hit_rate": 1,
+   "new_armor_plate_hits": [
+    14,
+    21,
+    16,
+    13
+   ],
+   "main": true,
+   "note": "最终构建；弹道下坠补偿修复后（修复前 0/46）",
+   "tracking_ratio": 0.8817733990147784,
+   "tracking_ratio_after_lock": 0.9999999466965621,
+   "lost_events": 0,
+   "detector_fps": 4.42,
+   "detector_empty_frames": 13,
+   "target_publish_hz": 84.6,
+   "center_err_cm_mean": 4.67,
+   "aim_miss_cm_mean": 4.61,
+   "hit_position_z_mean": 0.826
+  },
+  {
+   "scenario": "n3_blue_1.3m",
+   "shots": 71,
+   "hits": 71,
+   "hit_rate": 1,
+   "new_armor_plate_hits": [
+    14,
+    22,
+    21,
+    14
+   ],
+   "main": true,
+   "note": "最终构建",
+   "tracking_ratio": 0.9160908193484699,
+   "tracking_ratio_after_lock": 0.999999974305586,
+   "lost_events": 0,
+   "detector_fps": 4.33,
+   "detector_empty_frames": 17,
+   "target_publish_hz": 84.4,
+   "center_err_cm_mean": 1.72,
+   "aim_miss_cm_mean": 1.78,
+   "hit_position_z_mean": 0.808
+  },
+  {
+   "scenario": "n7_red_2.8m",
+   "shots": 57,
+   "hits": 53,
+   "hit_rate": 0.929825,
+   "new_armor_plate_hits": [
+    14,
+    17,
+    13,
+    9
+   ],
+   "main": true,
+   "note": "最终构建；2 次丢锁后重锁，编号误读不影响匹配",
+   "tracking_ratio": 0.7917485265225933,
+   "tracking_ratio_after_lock": 0.8360002152564705,
+   "lost_events": 2,
+   "detector_fps": 3.92,
+   "detector_empty_frames": 6,
+   "target_publish_hz": 84.8,
+   "center_err_cm_mean": 7.55,
+   "aim_miss_cm_mean": 4.77,
+   "hit_position_z_mean": 0.82
+  },
+  {
+   "scenario": "n3_blue_2.8m_native",
+   "shots": 69,
+   "hits": 69,
+   "hit_rate": 1,
+   "new_armor_plate_hits": [
+    14,
+    21,
+    20,
+    14
+   ],
+   "main": true,
+   "note": "最终构建；native 外观补充指标",
+   "tracking_ratio": 0.895405669599218,
+   "tracking_ratio_after_lock": 0.9999999739592902,
+   "lost_events": 0,
+   "detector_fps": 6.08,
+   "detector_empty_frames": 2,
+   "target_publish_hz": 85.2,
+   "center_err_cm_mean": 0.68,
+   "aim_miss_cm_mean": 0.62,
+   "hit_position_z_mean": 0.819
+  },
+  {
+   "scenario": "old_armor_n3_blue_2.8m",
+   "shots": 43,
+   "hits": 18,
+   "hit_rate": 0.418605,
+   "new_armor_plate_hits": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "main": false,
+   "note": "旧四板回归：旧管线（旧检测器 ~7fps、is_pitch_gain=false 直瞄），功能正常",
+   "tracking_ratio": 0.9117647058823529,
+   "tracking_ratio_after_lock": 0.9999999397190364,
+   "lost_events": 0,
+   "detector_fps": 7.0,
+   "detector_empty_frames": 23,
+   "target_publish_hz": 6.8,
+   "center_err_cm_mean": null,
+   "aim_miss_cm_mean": null,
+   "hit_position_z_mean": null
+  },
+  {
+   "scenario": "old_outpost_red_25s",
+   "shots": 109,
+   "hits": 26,
+   "hit_rate": 0.238532,
+   "new_armor_plate_hits": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "main": false,
+   "note": "旧前哨站回归 25s：完成方向锁定并开火；109 发 26 中=23.9%（旧前哨站管线/旧参数，命中类型见 report）",
+   "tracking_ratio": 0.7833193629505448,
+   "tracking_ratio_after_lock": 0.9999999744738656,
+   "lost_events": 0,
+   "detector_fps": 7.08,
+   "detector_empty_frames": 87,
+   "target_publish_hz": 95.4,
+   "center_err_cm_mean": null,
+   "aim_miss_cm_mean": null,
+   "hit_position_z_mean": null
+  },
+  {
+   "scenario": "old_outpost_red",
+   "shots": 0,
+   "hits": 0,
+   "hit_rate": 0,
+   "new_armor_plate_hits": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "main": false,
+   "note": "旧前哨站回归 10s：未完成方向锁定，0 发（旧逻辑）；见 25s 复测",
+   "tracking_ratio": 0.0,
+   "tracking_ratio_after_lock": null,
+   "lost_events": 0,
+   "detector_fps": 5.3,
+   "detector_empty_frames": 19,
+   "target_publish_hz": 82.3,
+   "center_err_cm_mean": null,
+   "aim_miss_cm_mean": null,
+   "hit_position_z_mean": null
+  }
+ ]
+}

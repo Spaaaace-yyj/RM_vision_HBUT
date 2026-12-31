@@ -262,6 +262,14 @@ private:
 
     // 前哨站模式：三块装甲板高度各不相同（相对板0 的高度差）
     bool outpost_mode_ = false;
+    // ===== 2027 新装甲（点阵屏）瞄准 =====
+    // 控制器按 Target.new_armor 自动启用新装甲路径（时间戳年龄补偿、未锁定时停火）。
+    // new_armor_mode 仅用于实车/launch 强制；默认 false，不影响旧四板/前哨站。
+    bool new_armor_mode_ = false;
+    bool new_armor_ballistic_pitch_ = true; // 新装甲启用弹道下坠补偿（旧模式默认不变）
+    bool new_armor_active_ = false;         // 当前回调是否为新装甲目标（决定弹道补偿）
+    double new_armor_extra_delay_ = 0.0;   // 额外延迟补偿 [s]（实测标定用）
+    double new_armor_max_stamp_age_ = 0.5; // 目标时间戳过旧视为无效 [s]
     // 跟随仿真器的靶标开关：只勾一个时切换模式，两个都勾/都不勾则保持原模式。
     void applyTargetMode(bool armor_on, bool outpost_on);
     bool mpc_enable_param_ = true;   // 参数里的原始值，切回四板时恢复

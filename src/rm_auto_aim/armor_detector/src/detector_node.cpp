@@ -382,6 +382,8 @@ namespace rm_auto_aim
                     // Fill basic info
                     armor_msg.type = ARMOR_TYPE_STR[static_cast<int>(armor.type)];
                     armor_msg.number = armor.number;
+                    // 2027 新装甲板标识：新装甲 number 可能为空/误读，tracker 据此改走几何匹配。
+                    armor_msg.new_armor = armor.is_new_armor;
 
                     // Fill pose
                     armor_msg.pose.position.x = tvec.at<double>(0);
@@ -742,22 +744,23 @@ namespace rm_auto_aim
 
         // 新装甲模式的可视化：/detector/result_img（绿色四边形 + 黄/白角点 + “红 1 号”标签）
         // 即使 debug=false 也发布，方便 tracker_debug_overlay 直接显示；不访问旧 detector 字段。
+        // 性能：没有订阅者时不画图也不编码发布（仿真里 overlay 关掉后省下整帧拷贝/绘制/传输）。
         if (new_armor_mode_ && new_armor_detector_) {
             ensureResultImagePublisher();
-            cv::Mat bgr = new_bgr.empty() ? cv::Mat() : new_bgr.clone();
-            if (bgr.empty()) {
-                cv::cvtColor(img, bgr, cv::COLOR_RGB2BGR);
-            }
-            new_armor_detector_->drawResults(bgr);
-            cv::circle(bgr, cam_center_, 5, cv::Scalar(255, 0, 0), 2);
-            std::stringstream latency_ss;
-            latency_ss << "Latency: " << std::fixed << std::setprecision(2) << latency << "ms";
-            cv::putText(
-                bgr, latency_ss.str(), cv::Point(10, 30), cv::FONT_HERSHEY_SIMPLEX, 1.0,
-                cv::Scalar(0, 255, 0), 2);
-            cv::Mat rgb;
-            cv::cvtColor(bgr, rgb, cv::COLOR_BGR2RGB);
-            if (result_img_pub_) {
+            if (result_img_pub_ && result_img_pub_.getNumSubscribers() > 0) {
+                cv::Mat bgr = new_bgr.empty() ? cv::Mat() : new_bgr.clone();
+                if (bgr.empty()) {
+                    cv::cvtColor(img, bgr, cv::COLOR_RGB2BGR);
+                }
+                new_armor_detector_->drawResults(bgr);
+                cv::circle(bgr, cam_center_, 5, cv::Scalar(255, 0, 0), 2);
+                std::stringstream latency_ss;
+                latency_ss << "Latency: " << std::fixed << std::setprecision(2) << latency << "ms";
+                cv::putText(
+                    bgr, latency_ss.str(), cv::Point(10, 30), cv::FONT_HERSHEY_SIMPLEX, 1.0,
+                    cv::Scalar(0, 255, 0), 2);
+                cv::Mat rgb;
+                cv::cvtColor(bgr, rgb, cv::COLOR_BGR2RGB);
                 result_img_pub_.publish(
                     cv_bridge::CvImage(img_msg->header, "rgb8", rgb).toImageMsg());
             }

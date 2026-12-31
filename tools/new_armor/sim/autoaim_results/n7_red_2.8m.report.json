@@ -1,0 +1,1603 @@
+{
+ "source": "monitor",
+ "mode": "cxx",
+ "scenario": "n7_red_2.8m",
+ "detector": null,
+ "duration_wall": 12.002923011779785,
+ "sim_time": 12.627,
+ "frames_seen": 62,
+ "stats_latest": {
+  "epoch": 1,
+  "shots": 57,
+  "hits": 53,
+  "hit_rate": 0.929825,
+  "plate_hits": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "outpost_plate_hits": [
+   0,
+   0,
+   0
+  ],
+  "rune_hits": 0,
+  "rune_rate": 0,
+  "rune_plate_hits": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "new_armor_plate_hits": [
+   14,
+   17,
+   13,
+   9
+  ]
+ },
+ "stats_count": 1536,
+ "shots_from_stats": 57,
+ "hits_from_stats": 53,
+ "hit_rate_from_stats": 0.929825,
+ "stats_new_armor_plate_hits": [
+  14,
+  17,
+  13,
+  9
+ ],
+ "projectile_hit_events": 56,
+ "projectile_hit_by_target_type": {
+  "new_armor": 53,
+  "environment": 3
+ },
+ "new_armor_hits": 53,
+ "new_armor_hits_by_plate": {
+  "3": 9,
+  "2": 13,
+  "1": 17,
+  "0": 14
+ },
+ "new_armor_hit_rate": 0.9298245614035088,
+ "aim_errors": {
+  "n": 0,
+  "yaw_deg_mean": null,
+  "pitch_deg_mean": null
+ },
+ "detector_stats": null,
+ "detector_ms_mean": null,
+ "watch": {
+  "counts": {
+   "/tracker/target": 1018,
+   "/gimbal/yaw": 1519,
+   "/gimbal/pitch": 1520,
+   "/sim/armor_hit_count": 1521,
+   "/sim/armor_hit_rate": 1518,
+   "/detector/armors": 47
+  },
+  "last": {
+   "/tracker/target": {
+    "wall": 1798716118.2726033,
+    "data": {
+     "header": {
+      "stamp": {
+       "sec": 12,
+       "nanosec": 627000000
+      },
+      "frame_id": "odom"
+     },
+     "tracking": false,
+     "id": "",
+     "armors_num": 0,
+     "type": "",
+     "position": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "velocity": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "yaw": 0.0,
+     "v_yaw": 0.0,
+     "radius_1": 0.0,
+     "radius_2": 0.0,
+     "dz": 0.0,
+     "dz_list": [],
+     "new_armor": true
+    }
+   },
+   "/gimbal/yaw": {
+    "wall": 1798716118.2683496,
+    "data": {
+     "data": 0.05181715766964524
+    }
+   },
+   "/gimbal/pitch": {
+    "wall": 1798716118.2677255,
+    "data": {
+     "data": -0.01122492141123797
+    }
+   },
+   "/sim/armor_hit_count": {
+    "wall": 1798716118.2684085,
+    "data": {
+     "data": 53
+    }
+   },
+   "/sim/armor_hit_rate": {
+    "wall": 1798716118.2684655,
+    "data": {
+     "data": 0.9298245614035088
+    }
+   },
+   "/detector/armors": {
+    "wall": 1798716118.2108946,
+    "data": {
+     "header": {
+      "stamp": {
+       "sec": 12,
+       "nanosec": 402500000
+      },
+      "frame_id": "camera_optical_frame"
+     },
+     "armors": [
+      {
+       "number": "7",
+       "type": "small",
+       "distance_to_image_center": 132.5183563232422,
+       "distance_to_camera_center": 0.0,
+       "pose": {
+        "position": {
+         "x": 0.1547057008861337,
+         "y": 0.15871906808071845,
+         "z": 2.6298562208652814
+        },
+        "orientation": {
+         "x": 0.44002056248058996,
+         "y": -0.42712473638313736,
+         "z": 0.5536337782403493,
+         "w": 0.5634145931329934
+        }
+       },
+       "yaw_raw": 0.03650134056806564,
+       "yaw_best": 0.028927067294716835,
+       "measurement_covariance": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "new_armor": true
+      }
+     ]
+    }
+   }
+  },
+  "examples": {
+   "/tracker/target": [
+    {
+     "header": {
+      "stamp": {
+       "sec": 2,
+       "nanosec": 460000000
+      },
+      "frame_id": "odom"
+     },
+     "tracking": false,
+     "id": "",
+     "armors_num": 0,
+     "type": "",
+     "position": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "velocity": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "yaw": 0.0,
+     "v_yaw": 0.0,
+     "radius_1": 0.0,
+     "radius_2": 0.0,
+     "dz": 0.0,
+     "dz_list": [],
+     "new_armor": true
+    },
+    {
+     "header": {
+      "stamp": {
+       "sec": 2,
+       "nanosec": 467000000
+      },
+      "frame_id": "odom"
+     },
+     "tracking": false,
+     "id": "",
+     "armors_num": 0,
+     "type": "",
+     "position": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "velocity": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "yaw": 0.0,
+     "v_yaw": 0.0,
+     "radius_1": 0.0,
+     "radius_2": 0.0,
+     "dz": 0.0,
+     "dz_list": [],
+     "new_armor": true
+    },
+    {
+     "header": {
+      "stamp": {
+       "sec": 2,
+       "nanosec": 480000000
+      },
+      "frame_id": "odom"
+     },
+     "tracking": false,
+     "id": "",
+     "armors_num": 0,
+     "type": "",
+     "position": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "velocity": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "yaw": 0.0,
+     "v_yaw": 0.0,
+     "radius_1": 0.0,
+     "radius_2": 0.0,
+     "dz": 0.0,
+     "dz_list": [],
+     "new_armor": true
+    },
+    {
+     "header": {
+      "stamp": {
+       "sec": 2,
+       "nanosec": 487000000
+      },
+      "frame_id": "odom"
+     },
+     "tracking": false,
+     "id": "",
+     "armors_num": 0,
+     "type": "",
+     "position": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "velocity": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "yaw": 0.0,
+     "v_yaw": 0.0,
+     "radius_1": 0.0,
+     "radius_2": 0.0,
+     "dz": 0.0,
+     "dz_list": [],
+     "new_armor": true
+    },
+    {
+     "header": {
+      "stamp": {
+       "sec": 2,
+       "nanosec": 500000000
+      },
+      "frame_id": "odom"
+     },
+     "tracking": false,
+     "id": "",
+     "armors_num": 0,
+     "type": "",
+     "position": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "velocity": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "yaw": 0.0,
+     "v_yaw": 0.0,
+     "radius_1": 0.0,
+     "radius_2": 0.0,
+     "dz": 0.0,
+     "dz_list": [],
+     "new_armor": true
+    }
+   ],
+   "/gimbal/yaw": [
+    {
+     "data": 0.0
+    },
+    {
+     "data": 0.0
+    },
+    {
+     "data": 0.0
+    },
+    {
+     "data": 0.0
+    },
+    {
+     "data": 0.0
+    }
+   ],
+   "/gimbal/pitch": [
+    {
+     "data": 0.0
+    },
+    {
+     "data": 0.0
+    },
+    {
+     "data": 0.0
+    },
+    {
+     "data": 0.0
+    },
+    {
+     "data": 0.0
+    }
+   ],
+   "/sim/armor_hit_count": [
+    {
+     "data": 0
+    },
+    {
+     "data": 0
+    },
+    {
+     "data": 0
+    },
+    {
+     "data": 0
+    },
+    {
+     "data": 0
+    }
+   ],
+   "/sim/armor_hit_rate": [
+    {
+     "data": 0.0
+    },
+    {
+     "data": 0.0
+    },
+    {
+     "data": 0.0
+    },
+    {
+     "data": 0.0
+    },
+    {
+     "data": 0.0
+    }
+   ],
+   "/detector/armors": [
+    {
+     "header": {
+      "stamp": {
+       "sec": 2,
+       "nanosec": 437000000
+      },
+      "frame_id": "camera_optical_frame"
+     },
+     "armors": [
+      {
+       "number": "7",
+       "type": "small",
+       "distance_to_image_center": 135.02511596679688,
+       "distance_to_camera_center": 0.0,
+       "pose": {
+        "position": {
+         "x": -0.12936543450235702,
+         "y": 0.1896676745995547,
+         "z": 2.666972805800099
+        },
+        "orientation": {
+         "x": 0.5947221504192929,
+         "y": -0.21554034305338382,
+         "z": 0.3824991030063364,
+         "w": 0.6734555371488379
+        }
+       },
+       "yaw_raw": -0.6902625560760498,
+       "yaw_best": -0.6894979476928711,
+       "measurement_covariance": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "new_armor": true
+      },
+      {
+       "number": "7",
+       "type": "small",
+       "distance_to_image_center": 143.1222686767578,
+       "distance_to_camera_center": 0.0,
+       "pose": {
+        "position": {
+         "x": 0.15721806748328604,
+         "y": 0.19058046039057996,
+         "z": 2.7086593740686147
+        },
+        "orientation": {
+         "x": 0.1527376553007372,
+         "y": -0.6273571015493086,
+         "z": 0.6904137952367647,
+         "w": 0.3262254851106059
+        }
+       },
+       "yaw_raw": 0.8732947111129761,
+       "yaw_best": 0.8735576272010803,
+       "measurement_covariance": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "new_armor": true
+      }
+     ]
+    },
+    {
+     "header": {
+      "stamp": {
+       "sec": 2,
+       "nanosec": 506000000
+      },
+      "frame_id": "camera_optical_frame"
+     },
+     "armors": [
+      {
+       "number": "7",
+       "type": "small",
+       "distance_to_image_center": 129.7552032470703,
+       "distance_to_camera_center": 0.0,
+       "pose": {
+        "position": {
+         "x": -0.11122378820439739,
+         "y": 0.19032445555973337,
+         "z": 2.664405239156517
+        },
+        "orientation": {
+         "x": 0.5711171391638786,
+         "y": -0.2549011934843041,
+         "z": 0.4169235101949363,
+         "w": 0.6595645393441625
+        }
+       },
+       "yaw_raw": -0.5692989826202393,
+       "yaw_best": -0.5714219212532043,
+       "measurement_covariance": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "new_armor": true
+      },
+      {
+       "number": "7",
+       "type": "small",
+       "distance_to_image_center": 146.5865478515625,
+       "distance_to_camera_center": 0.0,
+       "pose": {
+        "position": {
+         "x": 0.16836868492871973,
+         "y": 0.19050328218736995,
+         "z": 2.722450181819372
+        },
+        "orientation": {
+         "x": 0.09172423677217786,
+         "y": -0.6535019286287286,
+         "z": 0.7011324157308385,
+         "w": 0.27006523152477935
+        }
+       },
+       "yaw_raw": 1.052823781967163,
+       "yaw_best": 1.0488284826278687,
+       "measurement_covariance": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "new_armor": true
+      }
+     ]
+    },
+    {
+     "header": {
+      "stamp": {
+       "sec": 2,
+       "nanosec": 572500000
+      },
+      "frame_id": "camera_optical_frame"
+     },
+     "armors": [
+      {
+       "number": "7",
+       "type": "small",
+       "distance_to_image_center": 124.95455169677734,
+       "distance_to_camera_center": 0.0,
+       "pose": {
+        "position": {
+         "x": -0.091115246327978,
+         "y": 0.188766728165343,
+         "z": 2.6306605144878774
+        },
+        "orientation": {
+         "x": 0.5476508354825699,
+         "y": -0.29031752965013735,
+         "z": 0.44730142230406944,
+         "w": 0.6447602127751382
+        }
+       },
+       "yaw_raw": -0.46795955300331116,
+       "yaw_best": -0.4628365933895111,
+       "measurement_covariance": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "new_armor": true
+      },
+      {
+       "number": "7",
+       "type": "small",
+       "distance_to_image_center": 150.2987518310547,
+       "distance_to_camera_center": 0.0,
+       "pose": {
+        "position": {
+         "x": 0.1811139461312861,
+         "y": 0.19073612921100197,
+         "z": 2.7477100006118493
+        },
+        "orientation": {
+         "x": 0.06317010890048734,
+         "y": -0.6639320780599223,
+         "z": 0.704279445491277,
+         "w": 0.24329857320385886
+        }
+       },
+       "yaw_raw": 1.1441090106964111,
+       "yaw_best": 1.1300864219665527,
+       "measurement_covariance": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "new_armor": true
+      }
+     ]
+    },
+    {
+     "header": {
+      "stamp": {
+       "sec": 2,
+       "nanosec": 639000000
+      },
+      "frame_id": "camera_optical_frame"
+     },
+     "armors": [
+      {
+       "number": "7",
+       "type": "small",
+       "distance_to_image_center": 120.5670394897461,
+       "distance_to_camera_center": 0.0,
+       "pose": {
+        "position": {
+         "x": -0.07118473100082373,
+         "y": 0.18982610435097835,
+         "z": 2.636945211605314
+        },
+        "orientation": {
+         "x": 0.5218710519999082,
+         "y": -0.32579956060103527,
+         "z": 0.4771274516148792,
+         "w": 0.6275783985385193
+        }
+       },
+       "yaw_raw": -0.3475143313407898,
+       "yaw_best": -0.3513164818286896,
+       "measurement_covariance": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "new_armor": true
+      }
+     ]
+    },
+    {
+     "header": {
+      "stamp": {
+       "sec": 2,
+       "nanosec": 711000000
+      },
+      "frame_id": "camera_optical_frame"
+     },
+     "armors": [
+      {
+       "number": "7",
+       "type": "small",
+       "distance_to_image_center": 116.71414947509766,
+       "distance_to_camera_center": 0.0,
+       "pose": {
+        "position": {
+         "x": -0.04813272346516897,
+         "y": 0.19003450820179285,
+         "z": 2.633969282964358
+        },
+        "orientation": {
+         "x": 0.4925870289855596,
+         "y": -0.3625277691971044,
+         "z": 0.5073046608056931,
+         "w": 0.6071026408779416
+        }
+       },
+       "yaw_raw": -0.22478564083576202,
+       "yaw_best": -0.23236306011676788,
+       "measurement_covariance": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "new_armor": true
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "switches": {
+  "new_armor_enabled": true,
+  "armor_enabled": true
+ },
+ "target_cfg": {
+  "number": 7,
+  "color": "red",
+  "x": -2.0,
+  "y": 0.0,
+  "z": 0.0,
+  "r1": 0.2,
+  "r2": 0.2,
+  "h1": 0.8,
+  "h2": 0.8,
+  "tilt": 15.0,
+  "speed": 1.65,
+  "angle": 0.0,
+  "whiteness": 0.06
+ },
+ "monitor": {
+  "armors_msgs": 47,
+  "armors_empty": 6,
+  "armors_rate_hz": 3.915705626972318,
+  "armors_age_ms": {
+   "mean": 175.8191489361707,
+   "p90": 208.99999999999963,
+   "max": 225.50000000000026,
+   "n": 47
+  },
+  "target_msgs": 1018,
+  "target_tracking": 806,
+  "tracking_ratio": 0.7917485265225933,
+  "tracking_time_s": 8.059519529342651,
+  "first_tracking_s": 2.3623764514923096,
+  "tracking_ratio_after_lock": 0.8360002152564705,
+  "lost_events": 2,
+  "track_gaps_s": {
+   "mean": 1.3307440280914307,
+   "p90": 1.3307440280914307,
+   "max": 1.3307440280914307,
+   "n": 1
+  },
+  "target_rate_hz": 84.8125176225068,
+  "target_ids": {
+   "": 212,
+   "7": 806
+  },
+  "target_age_ms": {
+   "mean": 0.08870967741976132,
+   "p90": 1.7763568394002505e-12,
+   "max": 10.000000000000675,
+   "n": 806
+  },
+  "center_err_cm": {
+   "mean": 7.546091735504327,
+   "p90": 5.800892645463284,
+   "max": 67.82261870458758,
+   "n": 806
+  },
+  "aim_miss_cm": {
+   "mean": 4.773065091265794,
+   "p90": 11.506031445869041,
+   "max": 32.19293901435717,
+   "n": 806
+  },
+  "aim_lat_cm": {
+   "mean": 1.4671844099913325,
+   "p90": 6.454045634187386,
+   "max": 15.915125524806168,
+   "n": 806
+  },
+  "aim_rad_cm": {
+   "mean": -0.18866952309154483,
+   "p90": 3.318447343457831,
+   "max": 29.063513477425644,
+   "n": 806
+  },
+  "aim_vert_cm": {
+   "mean": -0.08434016962954127,
+   "p90": 0.37393980817375105,
+   "max": 1.358578252687366,
+   "n": 806
+  },
+  "yaw_err_deg": {
+   "mean": 6.114122113453939,
+   "p90": 18.25261546110346,
+   "max": 44.58522629768545,
+   "n": 806
+  },
+  "vyaw_err_rad_s": {
+   "mean": 0.3145941149284348,
+   "p90": 0.2573001454035124,
+   "max": 3.0105952581440834,
+   "n": 806
+  },
+  "plate_err_cm": {
+   "mean": 6.829247470986614,
+   "p90": 9.980970257958338,
+   "max": 50.40126088301719,
+   "n": 806
+  },
+  "plate_err_max_cm": {
+   "mean": 9.22011934537168,
+   "p90": 13.531840171478887,
+   "max": 66.95169851002355,
+   "n": 806
+  }
+ },
+ "hit_events": [
+  {
+   "shot_id": 7,
+   "sim_time": 3.9385,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 2,
+   "geom": "new_armor_hitbox_2",
+   "position": [
+    -2.20368545819,
+    -0.0441456083033,
+    0.816519676562
+   ],
+   "_wall": 1798716109.5849612
+  },
+  {
+   "shot_id": 8,
+   "sim_time": 4.0055,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 2,
+   "geom": "new_armor_hitbox_2",
+   "position": [
+    -2.19348212989,
+    -0.0721302673685,
+    0.817392431746
+   ],
+   "_wall": 1798716109.655393
+  },
+  {
+   "shot_id": 9,
+   "sim_time": 4.534,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 1,
+   "geom": "new_armor_hitbox_1",
+   "position": [
+    -2.20206699579,
+    0.0610892400669,
+    0.818288676335
+   ],
+   "_wall": 1798716110.1818318
+  },
+  {
+   "shot_id": 10,
+   "sim_time": 4.601,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 1,
+   "geom": "new_armor_hitbox_1",
+   "position": [
+    -2.20340815436,
+    0.0463300446621,
+    0.817804831174
+   ],
+   "_wall": 1798716110.248842
+  },
+  {
+   "shot_id": 11,
+   "sim_time": 4.6675,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 1,
+   "geom": "new_armor_hitbox_1",
+   "position": [
+    -2.20489143757,
+    0.0254223644188,
+    0.817987774618
+   ],
+   "_wall": 1798716110.3152437
+  },
+  {
+   "shot_id": 12,
+   "sim_time": 4.734,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 1,
+   "geom": "new_armor_hitbox_1",
+   "position": [
+    -2.20549297511,
+    0.00596085541893,
+    0.818030012859
+   ],
+   "_wall": 1798716110.381345
+  },
+  {
+   "shot_id": 13,
+   "sim_time": 4.801,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 1,
+   "geom": "new_armor_hitbox_1",
+   "position": [
+    -2.20520846704,
+    -0.0179999860684,
+    0.81792015634
+   ],
+   "_wall": 1798716110.4486659
+  },
+  {
+   "shot_id": 14,
+   "sim_time": 4.8675,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 1,
+   "geom": "new_armor_hitbox_1",
+   "position": [
+    -2.20393814753,
+    -0.0394415320499,
+    0.817652890127
+   ],
+   "_wall": 1798716110.514945
+  },
+  {
+   "shot_id": 15,
+   "sim_time": 4.934,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 1,
+   "geom": "new_armor_hitbox_1",
+   "position": [
+    -2.20220025753,
+    -0.0575763378702,
+    0.817310175088
+   ],
+   "_wall": 1798716110.581583
+  },
+  {
+   "shot_id": 16,
+   "sim_time": 5.495,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 0,
+   "geom": "new_armor_hitbox_0",
+   "position": [
+    -2.20180161957,
+    0.0622158006348,
+    0.817989995967
+   ],
+   "_wall": 1798716111.141992
+  },
+  {
+   "shot_id": 17,
+   "sim_time": 5.562,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 0,
+   "geom": "new_armor_hitbox_0",
+   "position": [
+    -2.20342726042,
+    0.0450859298279,
+    0.818229677137
+   ],
+   "_wall": 1798716111.2084725
+  },
+  {
+   "shot_id": 18,
+   "sim_time": 5.6285,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 0,
+   "geom": "new_armor_hitbox_0",
+   "position": [
+    -2.20453570205,
+    0.0300392049312,
+    0.818236998568
+   ],
+   "_wall": 1798716111.274817
+  },
+  {
+   "shot_id": 19,
+   "sim_time": 5.695,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 0,
+   "geom": "new_armor_hitbox_0",
+   "position": [
+    -2.2054123853,
+    0.00734844521221,
+    0.818401143367
+   ],
+   "_wall": 1798716111.3461788
+  },
+  {
+   "shot_id": 20,
+   "sim_time": 5.762,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 0,
+   "geom": "new_armor_hitbox_0",
+   "position": [
+    -2.20530487092,
+    -0.0126540879823,
+    0.818506817764
+   ],
+   "_wall": 1798716111.4094813
+  },
+  {
+   "shot_id": 21,
+   "sim_time": 5.8285,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 0,
+   "geom": "new_armor_hitbox_0",
+   "position": [
+    -2.20436452126,
+    -0.033165778804,
+    0.818392622917
+   ],
+   "_wall": 1798716111.4752104
+  },
+  {
+   "shot_id": 22,
+   "sim_time": 5.895,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 0,
+   "geom": "new_armor_hitbox_0",
+   "position": [
+    -2.20256110331,
+    -0.0542573800235,
+    0.818152817585
+   ],
+   "_wall": 1798716111.5421343
+  },
+  {
+   "shot_id": 23,
+   "sim_time": 6.435,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 3,
+   "geom": "new_armor_hitbox_3",
+   "position": [
+    -2.20131261388,
+    0.0652903048034,
+    0.819119726372
+   ],
+   "_wall": 1798716112.0819297
+  },
+  {
+   "shot_id": 24,
+   "sim_time": 6.502,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 3,
+   "geom": "new_armor_hitbox_3",
+   "position": [
+    -2.20301176061,
+    0.0479500667703,
+    0.819462847114
+   ],
+   "_wall": 1798716112.1485906
+  },
+  {
+   "shot_id": 25,
+   "sim_time": 6.5685,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 3,
+   "geom": "new_armor_hitbox_3",
+   "position": [
+    -2.20453761441,
+    0.0271429115439,
+    0.819783855037
+   ],
+   "_wall": 1798716112.2146056
+  },
+  {
+   "shot_id": 26,
+   "sim_time": 6.635,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 3,
+   "geom": "new_armor_hitbox_3",
+   "position": [
+    -2.20528763224,
+    0.00346157782974,
+    0.819983669218
+   ],
+   "_wall": 1798716112.2811396
+  },
+  {
+   "shot_id": 27,
+   "sim_time": 6.702,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 3,
+   "geom": "new_armor_hitbox_3",
+   "position": [
+    -2.20520306016,
+    -0.0068942786614,
+    0.820249763439
+   ],
+   "_wall": 1798716112.3496957
+  },
+  {
+   "shot_id": 28,
+   "sim_time": 6.7685,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 3,
+   "geom": "new_armor_hitbox_3",
+   "position": [
+    -2.20449446272,
+    -0.0277458478001,
+    0.82010595762
+   ],
+   "_wall": 1798716112.414854
+  },
+  {
+   "shot_id": 29,
+   "sim_time": 6.835,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 3,
+   "geom": "new_armor_hitbox_3",
+   "position": [
+    -2.20280709062,
+    -0.0498039865392,
+    0.819775079982
+   ],
+   "_wall": 1798716112.4816546
+  },
+  {
+   "shot_id": 30,
+   "sim_time": 6.9025,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 3,
+   "geom": "new_armor_hitbox_3",
+   "position": [
+    -2.19363878815,
+    -0.0692293010899,
+    0.820225803777
+   ],
+   "_wall": 1798716112.5490215
+  },
+  {
+   "shot_id": 31,
+   "sim_time": 7.435,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 2,
+   "geom": "new_armor_hitbox_2",
+   "position": [
+    -2.20236822088,
+    0.055448212924,
+    0.818359553787
+   ],
+   "_wall": 1798716113.0815942
+  },
+  {
+   "shot_id": 32,
+   "sim_time": 7.502,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 2,
+   "geom": "new_armor_hitbox_2",
+   "position": [
+    -2.2043576724,
+    0.0329469055725,
+    0.818514565355
+   ],
+   "_wall": 1798716113.1494226
+  },
+  {
+   "shot_id": 33,
+   "sim_time": 7.5685,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 2,
+   "geom": "new_armor_hitbox_2",
+   "position": [
+    -2.20533802807,
+    0.0111106314482,
+    0.818632257229
+   ],
+   "_wall": 1798716113.215226
+  },
+  {
+   "shot_id": 34,
+   "sim_time": 7.635,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 2,
+   "geom": "new_armor_hitbox_2",
+   "position": [
+    -2.20527303643,
+    -0.0123565898681,
+    0.818932026562
+   ],
+   "_wall": 1798716113.2819424
+  },
+  {
+   "shot_id": 35,
+   "sim_time": 7.702,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 2,
+   "geom": "new_armor_hitbox_2",
+   "position": [
+    -2.20433272773,
+    -0.0314242852734,
+    0.819075545697
+   ],
+   "_wall": 1798716113.3486502
+  },
+  {
+   "shot_id": 36,
+   "sim_time": 7.7685,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 2,
+   "geom": "new_armor_hitbox_2",
+   "position": [
+    -2.20258119339,
+    -0.0520782209951,
+    0.818852528872
+   ],
+   "_wall": 1798716113.4150343
+  },
+  {
+   "shot_id": 37,
+   "sim_time": 8.2865,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 1,
+   "geom": "new_armor_hitbox_1",
+   "position": [
+    -2.18080714758,
+    0.100138448547,
+    0.822034662201
+   ],
+   "_wall": 1798716113.9289505
+  },
+  {
+   "shot_id": 38,
+   "sim_time": 8.353,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 1,
+   "geom": "new_armor_hitbox_1",
+   "position": [
+    -2.19105681606,
+    0.0836332901129,
+    0.822158675784
+   ],
+   "_wall": 1798716113.9947252
+  },
+  {
+   "shot_id": 39,
+   "sim_time": 8.419,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 1,
+   "geom": "new_armor_hitbox_1",
+   "position": [
+    -2.20137327308,
+    0.0586669659221,
+    0.822499096916
+   ],
+   "_wall": 1798716114.0614166
+  },
+  {
+   "shot_id": 40,
+   "sim_time": 8.4855,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 1,
+   "geom": "new_armor_hitbox_1",
+   "position": [
+    -2.20331855979,
+    0.038520325761,
+    0.82340907631
+   ],
+   "_wall": 1798716114.1288002
+  },
+  {
+   "shot_id": 41,
+   "sim_time": 8.5525,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 1,
+   "geom": "new_armor_hitbox_1",
+   "position": [
+    -2.20449255203,
+    0.0197132601357,
+    0.824160302374
+   ],
+   "_wall": 1798716114.1953065
+  },
+  {
+   "shot_id": 42,
+   "sim_time": 8.619,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 1,
+   "geom": "new_armor_hitbox_1",
+   "position": [
+    -2.20482617286,
+    -0.00240491577227,
+    0.824885653757
+   ],
+   "_wall": 1798716114.2609978
+  },
+  {
+   "shot_id": 43,
+   "sim_time": 9.2355,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 0,
+   "geom": "new_armor_hitbox_0",
+   "position": [
+    -2.19184412892,
+    0.0843509884917,
+    0.816625809185
+   ],
+   "_wall": 1798716114.8819525
+  },
+  {
+   "shot_id": 44,
+   "sim_time": 9.302,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 0,
+   "geom": "new_armor_hitbox_0",
+   "position": [
+    -2.20167899695,
+    0.0646795410431,
+    0.816184031081
+   ],
+   "_wall": 1798716114.9532285
+  },
+  {
+   "shot_id": 45,
+   "sim_time": 9.3685,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 0,
+   "geom": "new_armor_hitbox_0",
+   "position": [
+    -2.20378371215,
+    0.044160141379,
+    0.816466428375
+   ],
+   "_wall": 1798716115.015088
+  },
+  {
+   "shot_id": 46,
+   "sim_time": 9.435,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 0,
+   "geom": "new_armor_hitbox_0",
+   "position": [
+    -2.20535525232,
+    0.0205314187876,
+    0.816651560647
+   ],
+   "_wall": 1798716115.0815952
+  },
+  {
+   "shot_id": 47,
+   "sim_time": 9.5015,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 0,
+   "geom": "new_armor_hitbox_0",
+   "position": [
+    -2.21233702373,
+    0.000580998591783,
+    0.815747176469
+   ],
+   "_wall": 1798716115.1488678
+  },
+  {
+   "shot_id": 48,
+   "sim_time": 9.5685,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 0,
+   "geom": "new_armor_hitbox_0",
+   "position": [
+    -2.20528231642,
+    -0.0210336500172,
+    0.816513489671
+   ],
+   "_wall": 1798716115.2147908
+  },
+  {
+   "shot_id": 49,
+   "sim_time": 9.635,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 0,
+   "geom": "new_armor_hitbox_0",
+   "position": [
+    -2.20378221267,
+    -0.0436780257778,
+    0.816217170753
+   ],
+   "_wall": 1798716115.28145
+  },
+  {
+   "shot_id": 52,
+   "sim_time": 12.0385,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 1,
+   "geom": "new_armor_hitbox_1",
+   "position": [
+    -2.20626387103,
+    0.054811686649,
+    0.833198087707
+   ],
+   "_wall": 1798716117.6813986
+  },
+  {
+   "shot_id": 53,
+   "sim_time": 12.1055,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 1,
+   "geom": "new_armor_hitbox_1",
+   "position": [
+    -2.1930714258,
+    0.0661865049337,
+    0.831977436632
+   ],
+   "_wall": 1798716117.748297
+  },
+  {
+   "shot_id": 54,
+   "sim_time": 12.1725,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 1,
+   "geom": "new_armor_hitbox_1",
+   "position": [
+    -2.1904786399,
+    0.0794835931725,
+    0.831500935246
+   ],
+   "_wall": 1798716117.8147893
+  },
+  {
+   "shot_id": 50,
+   "sim_time": 12.209,
+   "armor_hit": false,
+   "target_type": "environment",
+   "armor_index": -1,
+   "geom": "floor",
+   "position": [
+    5.39139349178,
+    0.0785964641947,
+    -0.000145501817337
+   ],
+   "_wall": 1798716117.8547745
+  },
+  {
+   "shot_id": 55,
+   "sim_time": 12.239,
+   "armor_hit": true,
+   "target_type": "new_armor",
+   "armor_index": 1,
+   "geom": "new_armor_hitbox_1",
+   "position": [
+    -2.18999619497,
+    0.0966780178673,
+    0.831775787479
+   ],
+   "_wall": 1798716117.8813415
+  },
+  {
+   "shot_id": 51,
+   "sim_time": 12.276,
+   "armor_hit": false,
+   "target_type": "environment",
+   "armor_index": -1,
+   "geom": "floor",
+   "position": [
+    5.39088579299,
+    0.12957063641,
+    -2.97256092468e-05
+   ],
+   "_wall": 1798716117.9216933
+  },
+  {
+   "shot_id": 56,
+   "sim_time": 12.611,
+   "armor_hit": false,
+   "target_type": "environment",
+   "armor_index": -1,
+   "geom": "floor",
+   "position": [
+    5.43325934351,
+    0.421561942298,
+    -0.000827573192204
+   ],
+   "_wall": 1798716118.25542
+  }
+ ]
+}

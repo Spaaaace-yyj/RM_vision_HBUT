@@ -1,0 +1,20 @@
+[autoaim] mode=cxx scenario=old_armor_n3_blue_2.8m seconds=10 domain=87 display=:97 out=/tmp/final_old_armor_n3_blue_2.8m
+[autoaim] simulator pid=126311 (duration 19.0s)
+[autoaim] bringup pid=126337: ros2 launch bringup armor_launch.py use_mujoco:=True use_sim_time:=True tracker_overlay_debug:=False
+---- driver log (tail) ----
+[INFO] [1798715779.196700025] [new_armor_self_aim]: watching /tracker/target (auto_aim_interfaces/msg/Target)
+[INFO] [1798715779.197272163] [new_armor_self_aim]: watching /gimbal/yaw (std_msgs/msg/Float64)
+[INFO] [1798715779.197721236] [new_armor_self_aim]: watching /gimbal/pitch (std_msgs/msg/Float64)
+[INFO] [1798715779.198152750] [new_armor_self_aim]: watching /sim/armor_hit_count (std_msgs/msg/UInt64)
+[INFO] [1798715779.198569382] [new_armor_self_aim]: watching /sim/armor_hit_rate (std_msgs/msg/Float64)
+
+=== self_aim report ===
+source=monitor scenario=old_armor_n3_blue_2.8m sim_time=10.66s frames=46
+stats: shots=29 hits=8 hit_rate=0.275862 new_armor_plate_hits=[0, 0, 0, 0]
+projectile_hit events=25 by_type={'armor': 8, 'environment': 17} new_armor_hits=0 by_plate={}
+watched topic counts: {'/detector/armors': 39, '/tracker/target': 39, '/gimbal/yaw': 1218, '/gimbal/pitch': 1220, '/sim/armor_hit_count': 1219, '/sim/armor_hit_rate': 1218}
+tracker: msgs=39 tracking=36 ratio=0.9230769230769231 after_lock=0.8903983196913972 lost_events=1 gaps={'mean': 1.1796340942382812, 'p90': 1.1796340942382812, 'max': 1.1796340942382812, 'n': 1} ids={'2': 36, '': 3} rate=3.9Hz age={'mean': 165.5555555555559, 'p90': 196.0000000000015, 'max': 205.00000000000006, 'n': 36}
+detector: msgs=39 empty=14 rate=3.9Hz age={'mean': 167.52564102564142, 'p90': 196.50000000000034, 'max': 208.00000000000108, 'n': 39}
+-> /tmp/final_old_armor_n3_blue_2.8m/report.json
+[autoaim] report: /tmp/final_old_armor_n3_blue_2.8m/report.json
+[autoaim] done -> /tmp/final_old_armor_n3_blue_2.8m

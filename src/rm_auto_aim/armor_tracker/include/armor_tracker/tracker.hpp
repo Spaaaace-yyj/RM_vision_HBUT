@@ -15,7 +15,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <deque>
 #include <iostream>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -140,6 +142,50 @@ namespace rm_auto_aim
 
         void update(const Armors::SharedPtr& armors_msg);
 
+        // ===== 2027 新装甲板（点阵屏）跟踪支持 =====
+        // 新装甲 number 可能为空/1↔3↔7 误读，不能按 number 过滤候选；
+        // 打开后改为按几何（预测板位置 + 朝向）匹配，并启用位置/朝向门限。
+        // 旧的旧四板/前哨站路径 (new_armor_mode_ == false) 行为完全不变。
+        void setNewArmorMode(bool on) { new_armor_mode_ = on; }
+        bool isNewArmorMode() const { return new_armor_mode_; }
+        // 切换跟踪模式/重新初始化时清状态机，下一次检测帧重新 init。
+        void reset()
+        {
+            tracker_state = LOST;
+            detect_count_ = 0;
+            lost_count_ = 0;
+        }
+        void setMatchParams(double max_match_distance, double max_match_yaw_diff)
+        {
+            max_match_distance_ = max_match_distance;
+            max_match_yaw_diff_ = max_match_yaw_diff;
+        }
+        // 新装甲四板固定半径（默认 0.2 m，官方新装甲四板同半径同高）。
+        // <=0 时退回由 EKF 估计半径（旧行为）。
+        void setNewArmorFixedRadius(double radius) { new_armor_fixed_radius_ = radius; }
+        // 新装甲观测噪声（方差），按仿真/实车 PnP 噪声标定。
+        void setNewArmorNoise(double r_azimuth, double r_pitch, double r_distance_base,
+                              double r_yaw_base)
+        {
+            r_params.r_azimuth = r_azimuth;
+            r_params.r_pitch = r_pitch;
+            r_params.r_distance_base = r_distance_base;
+            r_params.r_yaw_base = r_yaw_base;
+        }
+        // 新装甲鲁棒更新门限：残差超过门限的观测量（PnP 距离/朝向离群）会被降权而不是拖走状态。
+        // yaw 离群时忽略 yaw 分量；range 离群时忽略距离分量（保留方位/俯仰/朝向）。
+        void setNewArmorRobustGates(double range_gate, double yaw_gate)
+        {
+            robust_range_gate_ = range_gate;
+            robust_yaw_gate_ = yaw_gate;
+        }
+        void setNewArmorPosGate(double pos_gate) { robust_pos_gate_ = pos_gate; }
+        void setNewArmorLateralGate(double lateral_gate) { robust_lateral_gate_ = lateral_gate; }
+        // 进入 TRACKING 前的最短稳定观测时长 [s]：低帧率/突发帧时避免 2-3 帧就带着
+        // 未收敛的 yaw/v_yaw 开火（第一把锁质量决定整局命中率）。
+        void setNewArmorMinDetectTime(double t) { detect_min_time_s_ = t; }
+        double current_dt_ = 0.2;  // 由节点在每次 update 前写入图像间隔
+
         ExtendedKalmanFilter ekf;
 
         int tracking_thres;
@@ -173,6 +219,12 @@ namespace rm_auto_aim
         double dz = 0.0;
         double another_r = 0.0;
 
+        // 新装甲模式最近一次匹配诊断（供节点节流打印）
+        int last_candidate_num = 0;
+        double last_best_pos_diff = -1.0;
+        double last_best_yaw_diff = -1.0;
+        bool last_match_ok = false;
+
         std::vector<Eigen::Vector4d> armorXYZAList(const Eigen::VectorXd& x) const;
 
     private:
@@ -180,9 +232,21 @@ namespace rm_auto_aim
 
         void updateArmorsNum(const Armor& a);
 
-        bool updateOneArmor(const Armor& a);
+        bool updateOneArmor(const Armor& a, int forced_id = -1);
 
         int matchArmorId(const Armor& a, const Eigen::VectorXd& x) const;
+
+        struct ArmorMatch
+        {
+            int id = -1;
+            double pos_diff = 1e9;
+            double yaw_diff = 1e9;
+            double view_diff = 1e9;
+            double score = 1e9;
+        };
+        ArmorMatch matchArmorNew(const Armor& a, const Eigen::VectorXd& x) const;
+
+        void updateTrackedIdVote(const std::string& number);
 
         Eigen::Vector4d makeArmorYpdaMeasurement(const Armor& a) const;
 
@@ -213,8 +277,19 @@ namespace rm_auto_aim
 
         int detect_count_ = 0;
         int lost_count_ = 0;
+        double detect_elapsed_ = 0.0;
+        double detect_min_time_s_ = 0.7;
 
         double last_yaw_ = 0.0;
+
+        bool new_armor_mode_ = false;
+        double new_armor_fixed_radius_ = 0.2;
+        double robust_range_gate_ = 0.20;
+        double robust_yaw_gate_ = 0.50;
+        double robust_pos_gate_ = 0.15;
+        double robust_lateral_gate_ = 0.15;
+        double info_lateral_diff = 0.0;
+        std::deque<std::string> recent_numbers_;
 
         MeasurementNoiseParams r_params;
     };
