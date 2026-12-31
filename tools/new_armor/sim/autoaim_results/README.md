@@ -83,6 +83,23 @@ cd tools/new_armor/sim
 ```
 `report.json` 中的 `monitor` 字段给出跟踪率/误差/帧率；`summary.json` 为本目录所有场景汇总。
 
+### 3.1 桌面实时看效果（4060 / 核显，三条命令）
+
+```bash
+# 终端 1：仿真（默认 n3_blue_2.8m；4060 优先，viewer 60fps / 相机 60fps）
+~/RM_vision_HBUT/run_sim_gpu.sh
+# 终端 2：自瞄管线
+~/RM_vision_HBUT/run_vision.sh
+# 终端 3：命中率基准（自动追加到 tools/new_armor/sim/autoaim_results/benchmark_results.csv）
+python3 ~/RM_vision_HBUT/tools/new_armor/sim/autoaim/benchmark.py --seconds 60 --tag "我的测试"
+```
+
+- 三个终端默认 `ROS_DOMAIN_ID=10`；不要与上面的 `run_autoaim.sh`（私有 Xvfb，domain 87）同时跑。
+- `run_sim_gpu.sh` 不改系统显卡模式：优先 4060 PRIME offload；若驱动升级后未重启导致 `nvidia-smi` 失败，会自动使用 `~/.cache/rm_vision/nvidia-<内核模块版本>/` 匹配内核的 GL 库；否则用 Mesa 核显。重启后自动走系统驱动。
+- 实测（RTX 4060，viewer 60fps / 相机 60fps，overlay 开，12 s）：**91 发 90 中 = 98.9%**（95%CI 94.0–99.8%），四板 [21,27,21,21]，检测 20–36Hz；核显（相机 30fps）2.8m 10 s 55/55=100%（overlay 关）/ 64 发 63 中=98.4%（overlay 开）。
+- 窗口里：`Control mode = AUTO (ROS2)`，`Camera view` 可切 `Gimbal`（或按 `F`），左侧 `Armor hit rate` 曲线看命中率；`rqt_image_view /detector/result_img` 可看第一人称检测框。
+- 首次 4060 GUI 实测已写入 `benchmark_results.csv`（tag `4060_gui_12s`：12 s / 91 发 / 90 中 / 98.9% / 四板 [21,27,21,21]）。
+
 ## 4. 低帧率/异常离群说明
 
 - **run1（75%，20 发 15 中，非最终构建）**：19:10 检测库、且当时有并行构建/测试干扰；检测仅 5.5 Hz 且跟踪只占 26%

@@ -4,6 +4,8 @@
 在私有 Xvfb 虚拟屏上以 Mesa llvmpipe 软渲染运行，**不占用用户桌面 `DISPLAY=:1`**。
 所有 GT 由仿真器发布的状态重建，不依赖像素。
 
+> **桌面实时看效果**：用仓库根目录 `run_sim_gpu.sh`（终端 1，4060/核显自动，viewer 60fps）+ `run_vision.sh`（终端 2），见 [`../README.md`](../README.md) §2.0 与本仓库 `autoaim_results/README.md` §3.1；本目录的 `run_autoaim.sh` 继续用私有 Xvfb/domain 87 做可复现矩阵评测。
+
 > 结果与指标见 [`REPORT.md`](REPORT.md)。评测结论与已知限制都在那里。
 
 ---

@@ -41,8 +41,11 @@ source install/setup.bash
 
 ## 3. 启动与模式切换
 
+> 桌面实时看效果（4060/核显，推荐）：终端 1 运行 `~/RM_vision_HBUT/run_sim_gpu.sh`，终端 2 运行 `~/RM_vision_HBUT/run_vision.sh`（默认 `ROS_DOMAIN_ID=10`）；详见 `tools/new_armor/README.md` §2.0。
+> 下面的 `run_autoaim.sh` 是私有 Xvfb 上的自动评测（domain 87），两者不要同时运行。
+
 ```bash
-# 仿真（私有 Xvfb 由 sim-harness 脚本管理，不占用桌面 DISPLAY=:1）
+# 自动评测（私有 Xvfb 由 sim-harness 脚本管理，不占用桌面 DISPLAY=:1）
 cd tools/new_armor/sim
 ./run_autoaim.sh --mode cxx --scenario n3_blue_2.8m_native --seconds 14 --domain 87
 ```

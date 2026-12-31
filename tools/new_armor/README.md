@@ -37,6 +37,32 @@
 
 ## 2. 快速开始
 
+### 2.0 桌面实时看效果（三条命令，和旧版一致）
+
+```bash
+# 终端 1：2027 新装甲仿真（默认 2.8m 蓝 3；优先 4060，viewer 60fps / 相机 60fps）
+~/RM_vision_HBUT/run_sim_gpu.sh
+# 换场景 / 第一人称：
+#   ~/RM_vision_HBUT/run_sim_gpu.sh n3_blue_3.8m
+#   ~/RM_vision_HBUT/run_sim_gpu.sh n3_blue_2.8m --view gimbal
+
+# 终端 2：自瞄管线（检测 -> 跟踪 -> 云台/开火）
+~/RM_vision_HBUT/run_vision.sh
+# 等价于：
+cd ~/RM_vision_HBUT && source /opt/ros/humble/setup.bash && source install/setup.bash
+ros2 launch bringup armor_launch.py use_mujoco:=True use_sim_time:=True
+
+# 终端 3（可选）：新装甲命中率基准（命中率 + 95%CI + 四板分布 + 落点分析，追加 CSV）
+python3 ~/RM_vision_HBUT/tools/new_armor/sim/autoaim/benchmark.py --seconds 60 --tag "我的测试"
+```
+
+- 三个终端默认都在 `ROS_DOMAIN_ID=10`（本机 `~/.bashrc`、`run_sim_gpu.sh`、`run_vision.sh` 一致）；启动顺序**先仿真器、再自瞄**。
+- 窗口里：`Control mode` 应为 `AUTO (ROS2)`；`Camera view` 切 `Gimbal`（或按 `F`）；左侧 `Armor hit rate [%]` 曲线看命中率。
+- `run_sim_gpu.sh` 渲染策略（**不改系统显卡模式**）：优先 4060 PRIME offload；若 `nvidia-smi` 不可用（例如驱动升级后尚未重启），自动尝试 `~/.cache/rm_vision/nvidia-<内核模块版本>/` 中与内核匹配的旧版 GL 库；都没有则回退 Mesa/Intel 核显。**不会**强制 llvmpipe 软件渲染。
+- 实测（RTX 4060，viewer 60fps / 相机 60fps，overlay 开）：2.8m 12s **91 发 90 中 = 98.9%**（95%CI 94.0–99.8%），四板 [21,27,21,21]，检测 20–36Hz；核显（相机 30fps）实测 98.4–100%、检测约 9–13Hz。
+- 不要同时运行 `run_autoaim.sh`（私有 Xvfb，domain 87）；GUI 脚本用 domain 10。
+
+### 2.1 C++ 自瞄视频演示（主推，全 C++）
 ### 2.1 C++ 自瞄视频演示（主推，全 C++）
 
 ```bash
@@ -162,7 +188,8 @@ cd tools/new_armor/sim && ./run_autoaim.sh --mode cxx --scenario n3_blue_2.8m_na
 | `detector/run_video.py` | 视频 CLI：标注视频 + 逐帧 JSON（原图坐标）+ 指标 |
 | `detector/{README.md,ALGORITHM.md,params_default.json}` | 用法/指标/局限、算法与 C++ 移植要点、参数快照 |
 | `demo/` | **C++ 自瞄全片 720p 演示** `rm_pick_test_aim_720p.mp4`（15 MB，H.264）、逐帧自瞄 JSON `rm_pick_test_aim.json`、代表帧 `aim_*.jpg`、GIF `aim_36-42s.gif`、九宫格 `aim_contact_sheet.jpg` |
-| `sim/` | 真实 MuJoCo 采集/GT/评测/自瞄脚本、`REPORT.md`（§12 最终自瞄）、`README.md`、`data/`（样本+GT）、`results/`、**`autoaim_results/`（本轮自瞄完整报告+原始数据）** |
+| `sim/` | 真实 MuJoCo 采集/GT/评测/自瞄脚本、`REPORT.md`（§12 最终自瞄）、`README.md`、`data/`（样本+GT）、`results/`、**`autoaim_results/`（本轮自瞄完整报告+原始数据 + `benchmark.py` 基准测试）** |
+| `run_sim_gpu.sh` / `run_vision.sh`（仓库根目录） | 桌面实时观看：终端 1 启动 2027 新装甲仿真（4060/核显自动，viewer 60fps）；终端 2 启动自瞄管线（domain 10） |
 | `research/` | 参考视频解析、`ref_gt.json`（187 样本/240 quad）、`ref_samples/`、`RESEARCH.md`、`ref_eval_report.md`、角点语义证据、**官方手册尺寸核对 `MANUAL_DIMENSIONS_CHECK.md` + `manual_check_assets/`** |
 | `ros/` | C++ 接入说明 `README.md`、`eval_sim_cpp.py`、`samples/`、`eval_sim_minimal.json`、最终评测 `eval_sim_cpp_*_final.json`、**检测器打磨记录 `DETECTOR_SIM_TUNING.md`** |
 | `BRIEF.md` | 任务简报（历史规划记录；最终结果以本 README 与各子目录报告为准） |

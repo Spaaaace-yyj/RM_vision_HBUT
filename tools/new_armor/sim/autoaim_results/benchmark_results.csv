@@ -1,0 +1,2 @@
+time,tag,scenario,seconds,shots,hits,hit_rate,ci_low,ci_high,fire_rate,plate0,plate1,plate2,plate3,miss_high,miss_low,miss_side,z_at_target_mean,target_angular_speed,target_x,target_plane_x
+2026-12-31T19:49:31,4060_gui_12s,n3_blue_2.8m,12.0,91,90,98.9,94.03,99.81,7.58,21,27,21,21,0,0,0,0.0,1.65,-2.0,-2.2
