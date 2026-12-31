@@ -985,6 +985,24 @@ CandidateEval evaluateCandidate(
   }
   const cv::Mat & rmap = used_white ? rwhite : rresp;
 
+  // 实拍连续亮环：bloom 会把灯环外缘外扩约 10%，fitRingResp 拟合到的是 Bloom 外缘。
+  // 必须在采样灯环/内区/数字之前就把网格收回到真实灯环，否则远帧/小板的数字与内区
+  // 全落在 Bloom 上（interior_median 接近 ring_peak、digit 相关下降，被验收条件误杀）。
+  // 仿真白点路径由单应拟合，不做该修正。
+  if (!used_white) {
+    double u0 = 0.0, v0 = 0.0;
+    fitPoint(fit, 0.0, 0.0, u0, v0);
+    const double cx = prm.resp_scale_corr_x, cy = prm.resp_scale_corr_y;
+    for (int c = 0; c < 3; ++c) {
+      fit.h[0 * 3 + c] = cx * fit.h[0 * 3 + c] + (1.0 - cx) * u0 * fit.h[2 * 3 + c];
+      fit.h[1 * 3 + c] = cy * fit.h[1 * 3 + c] + (1.0 - cy) * v0 * fit.h[2 * 3 + c];
+    }
+    fit.sx *= cx;
+    fit.sy *= cy;
+    fit.dx = u0 - 0.5 * (kCanonW - 1);
+    fit.dy = v0 - 0.5 * (kCanonH - 1);
+  }
+
   // 灯环采样统计
   std::vector<float> ring_vals, gap_vals;
   const int gap_rad = used_white ? 0 : prm.cell_radius;
@@ -1005,14 +1023,14 @@ CandidateEval evaluateCandidate(
   const double ring_coverage = static_cast<double>(ring_covered) /
                                static_cast<double>(std::max<size_t>(1, ring_vals.size()));
 
-  // 内区（数字 ROI ±38mm）亮占比 / 中位数
+  // 内区（数字 ROI：x ±32mm、z ±37mm；避开灯环 Bloom，同时容纳 1/3/4/7 数字）
   constexpr int kRoiN = 80;
   std::vector<float> roi;
   roi.reserve(kRoiN * kRoiN);
   for (int iy = 0; iy < kRoiN; ++iy) {
-    const double z = 38.0 - 76.0 * static_cast<double>(iy) / static_cast<double>(kRoiN - 1);
+    const double z = 37.0 - 74.0 * static_cast<double>(iy) / static_cast<double>(kRoiN - 1);
     for (int ix = 0; ix < kRoiN; ++ix) {
-      const double x = -38.0 + 76.0 * static_cast<double>(ix) / static_cast<double>(kRoiN - 1);
+      const double x = -32.0 + 64.0 * static_cast<double>(ix) / static_cast<double>(kRoiN - 1);
       double u = 0.0, v = 0.0;
       fitPoint(fit, x, z, u, v);
       const int ui = std::max(0, std::min(kCanonW - 1, static_cast<int>(std::lround(u))));
@@ -1081,22 +1099,7 @@ CandidateEval evaluateCandidate(
   // 最终角点：把物理灯环外缘 (±56.2, ±49.8 mm) 经 (s,dx,dy) + H^-1 映射回原图
   cv::Mat Hinv;
   cv::invert(H, Hinv);
-  // 实拍连续亮环：bloom 使灯环外缘外扩，只在输出角点上做经验收缩（绕板中心缩放），
-  // 灯环/数字采样仍用未收缩的网格。仿真白点灯环由单应拟合，不做修正。
   RingFit corner_fit = fit;
-  if (!used_white) {
-    double u0 = 0.0, v0 = 0.0;
-    fitPoint(fit, 0.0, 0.0, u0, v0);
-    const double cx = prm.resp_scale_corr_x, cy = prm.resp_scale_corr_y;
-    for (int c = 0; c < 3; ++c) {
-      corner_fit.h[0 * 3 + c] = cx * fit.h[0 * 3 + c] + (1.0 - cx) * u0 * fit.h[2 * 3 + c];
-      corner_fit.h[1 * 3 + c] = cy * fit.h[1 * 3 + c] + (1.0 - cy) * v0 * fit.h[2 * 3 + c];
-    }
-    corner_fit.sx = fit.sx * cx;
-    corner_fit.sy = fit.sy * cy;
-    corner_fit.dx = u0 - 0.5 * (kCanonW - 1);
-    corner_fit.dy = v0 - 0.5 * (kCanonH - 1);
-  }
   cv::Point2f corners[4];
   const double px[4] = {-rw * 0.5, rw * 0.5, rw * 0.5, -rw * 0.5};
   const double pz[4] = {rh * 0.5, rh * 0.5, -rh * 0.5, -rh * 0.5};
@@ -1127,6 +1130,15 @@ CandidateEval evaluateCandidate(
   }
 
   // ---- 验收条件 ----
+  // 数字不可辨时（实拍远帧/小板的 1/3/7 常混淆）降级为无编号，但检测仍保留；
+  // 无编号必须满足更强的灯环证据，避免红桶/蓝贴纸等实心亮物混入。
+  const bool digit_ok =
+    sc_norm >= prm.min_digit_score && mg_norm >= prm.min_digit_margin &&
+    dcov[static_cast<size_t>(best_d)] >= prm.min_digit_coverage;
+  std::string number_out = kDigitNames[best_d];
+  if (!digit_ok) {
+    number_out.clear();
+  }
   bool ok = true;
   if (ring_peak < prm.min_ring_peak) ok = false;
   if (ring_coverage < prm.min_ring_coverage) ok = false;
@@ -1134,9 +1146,10 @@ CandidateEval evaluateCandidate(
   if (interior_bright > prm.max_interior_bright) ok = false;
   if (interior_bright < prm.min_interior_bright) ok = false;
   if (interior_median > prm.max_interior_median_ratio * ring_peak) ok = false;
-  if (sc_norm < prm.min_digit_score) ok = false;
-  if (mg_norm < prm.min_digit_margin) ok = false;
-  if (dcov[static_cast<size_t>(best_d)] < prm.min_digit_coverage) ok = false;
+  if (!digit_ok) {
+    if (ring_peak < prm.no_number_min_ring_peak) ok = false;
+    if (ring_coverage < prm.no_number_min_ring_coverage) ok = false;
+  }
   if (corner_ok && !validQuad(corners, prm.min_side_px, prm.max_side_px, prm.min_aspect,
                               prm.max_aspect)) {
     ok = false;
@@ -1172,7 +1185,7 @@ CandidateEval evaluateCandidate(
   a.is_new_armor = true;
   a.type = ArmorType::SMALL;
   a.color = color;
-  a.number = kDigitNames[best_d];
+  a.number = number_out;
   a.confidence = static_cast<float>(clampD(0.65 * sc_norm + 0.35 * mg_norm, 0.0, 1.0));
   for (int k = 0; k < 4; ++k) {
     a.corners[k] = corners[k];

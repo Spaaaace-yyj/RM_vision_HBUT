@@ -1,4 +1,7 @@
-# RM 2027 新装甲板检测器 — 纯传统视觉 Python 原型
+# RM 2027 新装甲板检测器 — 纯传统视觉 Python 原型（legacy，可选）
+
+> **注意：运行主路径已改为 C++**：检测/PnP/跟踪/瞄准/视频/ROS 均在 `src/rm_auto_aim/armor_detector/`（`new_armor_offline`、`new_armor_aim_video`、`new_armor_mode`）。
+> 本目录 Python 实现仅保留作为离线研究/评测原型（仿真/参考伪 GT 评测脚本仍会调用它），**C++ 自瞄视频与 ROS 运行不依赖 Python**。
 
 > **最终版本**：`new_armor_detector.py` sha256 `fe3f657a0466baaa68f869279690280cde4bb60435df0ec6c8d15c94e14eae60`
 > （lead 的全片 4K demo 与 sim-harness 评测均基于此版本）；`run_video.py` sha256 `9555e1df7dae5eff…`。

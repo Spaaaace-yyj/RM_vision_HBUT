@@ -75,13 +75,17 @@ public:
     double min_ring_coverage = 0.50;
 
     // ---- 验证 ----
-    double max_interior_bright = 0.88;   // 内区亮像素占比上限（拒实心桶/白块）
+    double max_interior_bright = 0.93;   // 内区亮像素占比上限（拒实心桶/白块）
     double min_interior_bright = 0.004;  // 内区至少要有点阵数字
-    double max_interior_median_ratio = 0.78;  // 内区中位数 / 灯环峰值 上限
+    double max_interior_median_ratio = 0.90;  // 内区中位数 / 灯环峰值 上限
     double min_white_map_level = 90.0;   // white 图灯环平均亮度达到此值才优先用 white 图
     double min_digit_score = 0.12;       // (best_on - best_off) / ring_peak
     double min_digit_margin = 0.035;     // (best - second) / ring_peak
     double min_digit_coverage = 0.55;    // 最佳数字 ON cells 中亮像素比例
+    // 数字置信不足时降级为“无编号”仍保留检测（实拍远帧 bloom 下数字常不可辨），
+    // 但要求更强的灯环证据，避免红桶/蓝贴纸等实心亮物被当板。
+    double no_number_min_ring_peak = 85.0;
+    double no_number_min_ring_coverage = 0.80;
     double min_color_ratio = 1.05;
 
     // ---- 输出 ----

@@ -39,6 +39,14 @@ target_include_directories(new_armor_offline PRIVATE ${OpenCV_INCLUDE_DIRS})
 set_target_properties(new_armor_offline PROPERTIES BUILD_RPATH "$ORIGIN")
 install(TARGETS new_armor_offline DESTINATION lib/${PROJECT_NAME})
 
+## ===== 新装甲板 C++ 离线自瞄视频演示（检测 -> PnP -> 跟踪 -> 弹道瞄准）=====
+add_executable(new_armor_aim_video tools/new_armor_aim_video.cpp)
+target_link_libraries(new_armor_aim_video ${PROJECT_NAME})
+target_include_directories(new_armor_aim_video PRIVATE ${OpenCV_INCLUDE_DIRS})
+ament_target_dependencies(new_armor_aim_video rclcpp)
+set_target_properties(new_armor_aim_video PROPERTIES BUILD_RPATH "$ORIGIN")
+install(TARGETS new_armor_aim_video DESTINATION lib/${PROJECT_NAME})
+
 ## ===== 内嵌相机模式：链接 MindVision SDK =====
 ## use_embedded_camera:=true 时，检测节点自己调 SDK 取图，跳过 /image_raw 话题。
 ## 找不到 SDK 只告警，不影响原来的订阅模式。

@@ -13,7 +13,8 @@
 | `.../include/armor_detector/new_armor_glyphs.hpp` | 自动生成的 26px 位图字形（红/蓝/号/1/3/4/7），用于标签“红 1 号 / 蓝 7 号” |
 | `.../include/armor_detector/pnp_solver.hpp` + `src/pnp_solver.cpp` | 新装甲 PnP（默认 112.4×99.6 mm ring_outer，可参数化为 111×96）；旧 SMALL/LARGE 路径不变；无 TF 时回退相机坐标系（离线工具/视频用） |
 | `.../include/armor_detector/detector_node.hpp` + `src/detector_node.cpp` | `new_armor_mode` 参数、`/sim/new_armor_enabled` 自动切换（三模式：NEW_ARMOR/OUTPOST/ARMOR）、新装甲发布 `/detector/armors`、`/detector/result_img`、`/detector/marker`；new 模式不访问旧 detector 调试数据 |
-| `.../tools/new_armor_offline.cpp` + `CMakeLists.txt` | C++ 离线工具 `new_armor_offline`（图片/目录/视频 → 标注图/视频 + JSON + 汇总） |
+| `.../tools/new_armor_offline.cpp` + `CMakeLists.txt` | C++ 离线检测工具 `new_armor_offline`（图片/目录/视频 → 标注图/视频 + JSON + 汇总） |
+| `.../tools/new_armor_aim_video.cpp` + `CMakeLists.txt` | **C++ 自瞄视频工具 `new_armor_aim_video`**：检测 → PnP → 速度跟踪 → 提前量+弹道下坠 → 模拟云台限速/FIRE → 720p 标注视频 + 逐帧 JSON（全 C++，用测评视频直接看自瞄效果） |
 | `src/bringup/config/params.yaml` | 新增 `new_armor_mode: false` 与 `new_armor.*` 参数段；旧四板/前哨站参数未改 |
 | `src/bringup/launch/armor_launch.py` | 仅把 `emulate_tty=True` 改为 `False`（本沙箱 pty 兼容，不影响逻辑） |
 | `tools/new_armor/ros/eval_sim_cpp.py` | 用仿真 GT 评测 C++ 检测器（召回/颜色/编号/角点/误检/漏检原因） |
@@ -89,15 +90,23 @@ $BIN --input frame.png --response-thres 30 --close-ksize 9 --edge-frac 0.6 ...
 
 ### 6.1 实拍 4K 视频（`/home/twy/下载/rm_pick_test.mp4`）
 
+> 2026-12-31 14:00 更新：把实拍 bloom 收缩（0.90/0.94）提前到灯环采样/内区/数字之前以后，实拍远帧漏检基本修复；
+> 1s 抽样 49 帧：**48/49 帧检出红 1**（此前 11/49）；38s 角点 73.7×71.2 px、46s 65.2×64.2 px、10s 55.3×59.3 px。
+
 | 帧 | 结果 | 角点尺寸 | 置信度 |
 |---|---|---|---|
-| 38 s | red 1 | 75.3×71.2 px（目标≈76×74；未修正前 84×76） | 0.33 |
-| 42 s | red 1 | 72.5×76.0 px | 0.34 |
-| 46 s | red 1 | 64.3×65.2 px | 0.33 |
-| 10 s / 48 s | 未检出（车远/板小或已出画） | – | – |
+| 38 s | red 1 | 73.7×71.2 px（目标≈76×74；未修正前 84×76） | 0.20 |
+| 42 s | red 1 | 73.0×75.6 px | 0.21 |
+| 46 s | red 1 | 65.2×64.2 px | 0.21 |
+| 10 s | red 1 | 55.3×59.3 px | 0.12 |
+| 48 s | red 1 | ~66×62 px | 0.24 |
 
-- 片段 36–48 s（`--stride 15 --max-width 1920`，195 帧）：53 帧检出，全部 `red 1`，无误检；平均 41.4 ms/帧（1920 宽）。
-- 4K 单帧：约 95–180 ms（8U 优化后，原 345 ms）；1080p/1920 约 40–80 ms；仿真 1280×1024 约 14–55 ms。
+- 4K 单帧：约 60–75 ms（C++ 多线程/8U 优化后，原 345 ms）；1080p/1920 约 40–80 ms；仿真 1280×1024 约 14–55 ms。
+- **C++ 自瞄视频演示**（`new_armor_aim_video`，全片 1460 帧，stride=2）：
+  跟踪覆盖 1266/1460（86.7%）、FIRE 1160 帧（79.5% 全片，91.6% 跟踪帧）、检测均值 74 ms/帧；
+  输出 `tools/new_armor/demo/rm_pick_test_aim_720p.mp4`（15 MB，H.264）、`rm_pick_test_aim.json`。
+  注：视频无真实云台/相机内参，PnP 默认 fx=fy=2304、cx=1920、cy=1080 近似；云台与 FIRE 为限速+误差阈值仿真，
+  目标编号在 HUD 用稳定多数投票；真实部署需标定内参并在实车闭环验证。
 - 参考视频 187 样本（inpaint，伪 GT）标定：修正前 pred/GT 尺寸比 1.19w/1.17h；修正后对角点收缩约 0.90/0.94（仍有 ~1.07/1.10 偏大；小目标 22–53 px 召回低，属已知局限）。
 - 样例：`samples/real_f38_red1.jpg`、`samples/real_f46_red1.jpg`。
 
