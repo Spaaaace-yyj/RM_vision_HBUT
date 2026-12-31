@@ -108,16 +108,20 @@ GimbalControllerNode::GimbalControllerNode() : Node("GimbalControllerNode")
 static double shortestAngularDistance(double from, double to)
 {
     double diff = to - from;
-    while (diff > M_PI) diff -= 2.0 * M_PI;
-    while (diff < -M_PI) diff += 2.0 * M_PI;
-    return diff;
+    if (!std::isfinite(diff))
+    {
+        return 0.0;
+    }
+    return std::remainder(diff, 2.0 * M_PI);
 }
 
 static double limitRad(double angle)
 {
-    while (angle > M_PI) angle -= 2.0 * M_PI;
-    while (angle < -M_PI) angle += 2.0 * M_PI;
-    return angle;
+    if (!std::isfinite(angle))
+    {
+        return 0.0;
+    }
+    return std::remainder(angle, 2.0 * M_PI);
 }
 
 GimbalControllerNode::AimReference GimbalControllerNode::calcAimReferenceAtTime(
@@ -157,11 +161,7 @@ GimbalControllerNode::AimReference GimbalControllerNode::calcAimReferenceAtTime(
     for (size_t i = 0; i < a_n; ++i)
     {
         double tmp_yaw = yaw_pre + i * (2.0 * M_PI / static_cast<double>(a_n));
-        tmp_yaw = std::fmod(tmp_yaw + 2.0 * M_PI, 2.0 * M_PI);
-
-        double delta_to_0 = std::fabs(tmp_yaw - c_yaw);
-        double delta_to_2pi = std::fabs(tmp_yaw - (c_yaw + 2.0 * M_PI));
-        double delta_to_zero = std::min(delta_to_0, delta_to_2pi);
+        double delta_to_zero = std::fabs(shortestAngularDistance(c_yaw, tmp_yaw));
 
         if (delta_to_zero < min_yaw)
         {
@@ -450,11 +450,7 @@ void GimbalControllerNode::TargetCallback(auto_aim_interfaces::msg::Target::Shar
         for (size_t i = 0; i < a_n; i++)
         {
             double tmp_yaw = target_yaw + i * (2 * M_PI / a_n);
-            //限制范围
-            tmp_yaw = std::fmod(tmp_yaw + 2 * M_PI, 2 * M_PI);
-            double delta_to_0 = std::fabs(tmp_yaw - c_yaw);
-            double delta_to_2pi = std::fabs(tmp_yaw - (c_yaw + 2 * M_PI));
-            double delta_to_zero = std::min(delta_to_0, delta_to_2pi);
+            double delta_to_zero = std::fabs(shortestAngularDistance(c_yaw, tmp_yaw));
 
             if (delta_to_zero < min_yaw)
             {
@@ -545,9 +541,9 @@ void GimbalControllerNode::TargetCallback(auto_aim_interfaces::msg::Target::Shar
             yaw,
             r1,
             r2,
-            point_c_pre.x,
-            point_c_pre.y,
-            point_c_pre.z,
+            xc,
+            yc,
+            za,
             vx,
             vy,
             vz,
@@ -570,6 +566,8 @@ void GimbalControllerNode::TargetCallback(auto_aim_interfaces::msg::Target::Shar
             min_yaw = center_ref.min_yaw;
             send_yaw = center_ref.yaw;
             send_pitch = center_ref.pitch;
+            yaw_ref_ = send_yaw;
+            pitch_ref_ = send_pitch;
         }
 
         if (trajectory_ready &&
@@ -679,10 +677,11 @@ void GimbalControllerNode::TargetCallback(auto_aim_interfaces::msg::Target::Shar
         Eigen::Vector3d xyz(x, y, z);
         //装甲板尺寸内
         double shoot_diff = atan((armor_witch / 2) / xyz.norm());
-        debug_msg.target_yaw2real_error = std::fabs(yaw_ref_ - gimbal_yaw_);
+        const double yaw_error = std::fabs(shortestAngularDistance(gimbal_yaw_, yaw_ref_));
+        debug_msg.target_yaw2real_error = yaw_error;
         static int loss_cnt = 0;
         //如果云台yaw、pitch与当前目标yaw、pitch的差值小于阈值，则认为云台已经对准目标，可以进行射击
-        if (std::fabs(yaw_ref_ - gimbal_yaw_) < fire_angle_threshold_
+        if (yaw_error < fire_angle_threshold_
             // std::fabs(pitch_ref_ - gimbal_pitch_) < fire_angle_threshold_ * shoot_diff
         )
         {
