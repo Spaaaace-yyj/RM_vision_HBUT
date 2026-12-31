@@ -1,10 +1,12 @@
 #include "../include/gimbal_controller/coordsolver.h"
+#include <algorithm>
 #include <cmath>
 #include <stdexcept>
 
 // 需要根据实际情况调整的常量
 constexpr double STANDARD_GRAVITY = 9.80665;     // 重力加速度（单位：m/s²）
 constexpr double MIN_HORIZONAL_DISTANCE = 1e-3;  // 视为垂直的最小水平距离（单位：m）
+constexpr double MIN_HORIZONTAL_SPEED = 1e-6;    // 防止水平速度归零导致除零的最小阈值（单位：m/s）
 constexpr double SAFE_SQUARED_NORM = 1e-6;       // 安全模长平方阈值
 
 CoordSolver::CoordSolver(int max_iter, float stop_error, int rk_iterations)
@@ -45,9 +47,11 @@ double CoordSolver::dynamicCalcPitchOffset(const Eigen::Vector3d& xyz) const
     }
 
     const double dist_vertical = xyz.z();
-    const double dist_horizonal = std::sqrt(squared_norm - dist_vertical*dist_vertical);
+    const double dist_horizonal = std::hypot(xyz.x(), xyz.y());
     
-    if(dist_horizonal < MIN_HORIZONAL_DISTANCE){
+    if(dist_horizonal < MIN_HORIZONAL_DISTANCE ||
+       !std::isfinite(bullet_speed) ||
+       bullet_speed <= MIN_HORIZONTAL_SPEED){
         return 0.0;
     }
 
@@ -60,6 +64,9 @@ double CoordSolver::dynamicCalcPitchOffset(const Eigen::Vector3d& xyz) const
 
     for(int i = 0; i < max_iterations; ++i){
         const double y = simulateTrajectory(current_pitch * DEG2RAD, delta_x);
+        if(!std::isfinite(y)){
+            break;
+        }
         const double error = dist_vertical - y;
         
         if(std::abs(error) <= stop_error){
@@ -82,17 +89,27 @@ double CoordSolver::dynamicCalcPitchOffset(const Eigen::Vector3d& xyz) const
 // 私有成员函数实现
 double CoordSolver::simulateTrajectory(double pitch_rad, double delta_x) const
 {
-    double x = 0.0, y = 0.0;
+    double y = 0.0;
     double u = bullet_speed * std::cos(pitch_rad);
     double v = bullet_speed * std::sin(pitch_rad);
     const double k = air_resistance_coeff;
 
+    if(!std::isfinite(u) || !std::isfinite(v) || u <= MIN_HORIZONTAL_SPEED){
+        return y;
+    }
+
     for(int step = 0; step < runge_kutta_iterations; ++step){
+        const double slope_start = v / u;
         const auto [du, dv] = rungeKuttaStep(u, v, delta_x, k);
-        u += du;
-        v += dv;
-        y += v * delta_x;
-        x += delta_x;
+        const double u_next = u + du;
+        const double v_next = v + dv;
+        if(!std::isfinite(u_next) || !std::isfinite(v_next) || u_next <= MIN_HORIZONTAL_SPEED){
+            break;
+        }
+        const double slope_end = v_next / u_next;
+        y += 0.5 * (slope_start + slope_end) * delta_x;
+        u = u_next;
+        v = v_next;
     }
     return y;
 }
@@ -100,12 +117,19 @@ double CoordSolver::simulateTrajectory(double pitch_rad, double delta_x) const
 std::pair<double, double> CoordSolver::rungeKuttaStep(
     double u, double v, double dx, double k) const
 {
-    const auto calc_du = [k](double u, double v) {
-        return -k * u * std::sqrt(u*u + v*v);
+    // 按水平位移 x 积分：dt = dx / u，du/dx = -k * sqrt(u^2 + v^2)，
+    // dv/dx = (-g - k * v * sqrt(u^2 + v^2)) / u
+    const auto safe_u = [](double u_val) {
+        return std::max(u_val, MIN_HORIZONTAL_SPEED);
     };
 
-    const auto calc_dv = [k](double u, double v) {
-        return -STANDARD_GRAVITY - k * v * std::sqrt(u*u + v*v);
+    const auto calc_du = [k](double u_val, double v_val) {
+        return -k * std::hypot(u_val, v_val);
+    };
+
+    const auto calc_dv = [k, &safe_u](double u_val, double v_val) {
+        const double u_clamped = safe_u(u_val);
+        return (-STANDARD_GRAVITY - k * v_val * std::hypot(u_val, v_val)) / u_clamped;
     };
 
     // K1
